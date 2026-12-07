@@ -43,16 +43,22 @@ _Numbered R1, R2, R3, …_
   - `awful update` — fetch new data (R1, R2).
   - `awful round [<year>] <n>` — show a given round (of the current season, or of `<year>`) and its predictions (R16).
   - `awful engines` — show each engine's historical results (R9).
+  - `awful consensus` — show, set or reset each engine's consensus weight (R20).
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
 - **R16 — Historical rounds.** Display any stored round from history, e.g. `awful round 2021 6` shows Round 6 of 2021, in the same format as a current round. Completed games also show the result (which team won, or a draw, and by how much) and the final scores.
 - **R17 — Named engines.** Every prediction engine has a unique, human-readable name (e.g. "Ladder"). The name is used wherever an engine's predictions or results are displayed.
-- **R18 — Consensus prediction.** Combine the engines' predictions for a game into a single consensus:
-  - **Winner:** the team tipped by the majority of engines. All engines are weighted equally for now.
-  - **Margin:** the average predicted margin of the engines that tipped the consensus winner (ignoring engines that don't predict a margin).
-  - **Ties:** if the vote is split evenly, the team whose backers predict the larger average margin wins; failing that, the home team.
-- **R19 — Home ground prediction engine.** An engine named **"Home ground"** tips the team playing at one of its regular home grounds, by a margin derived from historical home-ground advantage (8 points). Home grounds: the MCG for Collingwood, Richmond, Melbourne and Hawthorn; Docklands for St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; each other club's main ground. Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. Special cases:
+- **R18 — Consensus prediction.** Combine the engines' predictions for a game into a single consensus, using each engine's consensus weight (R20):
+  - **Winner:** the team backed by the greater share of engine weight. The game's line shows that share as a percentage (when there's more than one engine).
+  - **Margin:** the weighted average predicted margin of the engines that tipped the consensus winner (ignoring engines that don't predict a margin).
+  - **Ties:** if the weight is split evenly, the team whose backers predict the larger average margin wins; failing that, the home team.
+- **R19 — Home Ground prediction engine.** An engine named **"Home Ground"** tips the team playing at one of its regular home grounds, by a margin derived from historical home-ground advantage (8 points). Home Grounds: the MCG for Collingwood, Richmond, Melbourne and Hawthorn; Docklands for St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; each other club's main ground. Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. Special cases:
   - **Shared ground** (the venue is home to both teams, e.g. Collingwood v Richmond at the MCG): tip the listed home team, at half the usual margin.
   - **Neutral ground** (the venue is home to neither team, e.g. Adelaide v Melbourne in Darwin): tip the listed home team, by 1 point.
+- **R20 — Consensus weights.** Each engine has a consensus weight: the percentage of the decision it accounts for. Weights total 100%.
+  - **Defaults:** Ladder 60%, Home Ground 40%.
+  - **`awful consensus`** displays each engine's weight, and whether it is the default or the user's own.
+  - **`awful consensus set ENGINE=PERCENT...`** changes weights (e.g. `awful consensus set "Ladder=70" "Home Ground=30"`) and persists them in the local database. Engines not mentioned are scaled proportionally so the total stays 100%; an explicit set that doesn't total 100% is rejected.
+  - **`awful consensus reset`** restores the defaults.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 

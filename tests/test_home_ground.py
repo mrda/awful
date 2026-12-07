@@ -44,7 +44,7 @@ def tip(engine, home, away, venue):
 
 
 def test_registered_after_ladder():
-    assert [c.name for c in engine_classes()] == ["Ladder", "Home ground"]
+    assert [c.name for c in engine_classes()] == ["Ladder", "Home Ground"]
 
 
 def test_listed_home_team_at_home(engine):

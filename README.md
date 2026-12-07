@@ -2,7 +2,7 @@
 
 A small app for predicting Australian Football League (AFL) game results.
 
-awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Two engines are built in: **Ladder** and **Home ground**.
+awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Two engines are built in: **Ladder** and **Home Ground**.
 
 > **Status:** early development. Data, ladder, round views and the first prediction engine work today; engine scoring is next. A web app is planned for later. See [What's coming](#whats-coming).
 
@@ -13,6 +13,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 - [Usage](#usage)
   - [See the current round](#see-the-current-round)
   - [Look up any round](#look-up-any-round)
+  - [Weight the consensus](#weight-the-consensus)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
   - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
@@ -70,9 +71,10 @@ $ awful --help
 │ --help           <bool>  Show this message and exit.                         │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
-│ update   Fetch new fixture and results data.                                 │
-│ round    Show a round and its predictions.                                   │
-│ engines  Show each prediction engine's historical results.                   │
+│ update     Fetch new fixture and results data.                               │
+│ round      Show a round and its predictions.                                 │
+│ engines    Show each prediction engine's historical results.                 │
+│ consensus  Show or change how much each engine counts towards the consensus. │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -89,48 +91,48 @@ $ awful
 
                                                            Consensus
 Wed 17 Mar
-7:30pm AEDT             Sydney     v     Geelong           SYD by 6     2/2  S.C.G.
+7:30pm AEDT             Sydney     v     Geelong           SYD by 5     100%  S.C.G.
   Ladder                                                     SYD by 3
-  Home ground                                                SYD by 8
+  Home Ground                                                SYD by 8
 
 Thu 18 Mar
-5:10pm AWST          Fremantle     v     Western Bulldogs  FRE by 8     2/2  Perth Stadium
+5:10pm AWST          Fremantle     v     Western Bulldogs  FRE by 7     100%  Perth Stadium
   Ladder                                                     FRE by 7
-  Home ground                                                FRE by 8
+  Home Ground                                                FRE by 8
 
 Fri 19 Mar
-7:50pm AEDT           Hawthorn     v     Brisbane Lions    HAW by 8     1/2  M.C.G.
+7:50pm AEDT           Hawthorn     v     Brisbane Lions    BRI by 1      60%  M.C.G.
   Ladder                                                     BRI by 1
-  Home ground                                                HAW by 8
+  Home Ground                                                HAW by 8
 
 Sat 20 Mar
-12:35pm AEDT          Richmond     v     Carlton           RIC by 8     1/2  M.C.G.
+12:35pm AEDT          Richmond     v     Carlton           CAR by 7      60%  M.C.G.
   Ladder                                                     CAR by 7
-  Home ground                                                RIC by 8
+  Home Ground                                                RIC by 8
 
-3:45pm ACDT           Adelaide     v     GWS Giants        ADE by 7     2/2  Adelaide Oval
+3:45pm ACDT           Adelaide     v     GWS Giants        ADE by 7     100%  Adelaide Oval
   Ladder                                                     ADE by 6
-  Home ground                                                ADE by 8
+  Home Ground                                                ADE by 8
 
-7:40pm AEDT           St Kilda     v     Collingwood       COL by 5     2/2  M.C.G.
+7:40pm AEDT           St Kilda     v     Collingwood       COL by 4     100%  M.C.G.
   Ladder                                                     COL by 2
-  Home ground                                                COL by 8
+  Home Ground                                                COL by 8
 
 Sun 21 Mar
-1:10pm AEDT    North Melbourne     v     Port Adelaide     NOR by 4     2/2  Docklands
+1:10pm AEDT    North Melbourne     v     Port Adelaide     NOR by 4     100%  Docklands
   Ladder                                                     NOR by 1
-  Home ground                                                NOR by 8
+  Home Ground                                                NOR by 8
 
-3:15pm AEDT          Melbourne     v     Essendon          MEL by 10    2/2  M.C.G.
+3:15pm AEDT          Melbourne     v     Essendon          MEL by 10    100%  M.C.G.
   Ladder                                                     MEL by 11
-  Home ground                                                MEL by 8
+  Home Ground                                                MEL by 8
 
-3:10pm AWST         West Coast     v     Gold Coast        WCE by 8     1/2  Perth Stadium
+3:10pm AWST         West Coast     v     Gold Coast        GCS by 3      60%  Perth Stadium
   Ladder                                                     GCS by 3
-  Home ground                                                WCE by 8
+  Home Ground                                                WCE by 8
 ```
 
-Each game's line shows the **consensus**: the team most engines tip, with the average margin of the engines backing it. When there's more than one engine, a count such as `3/4` shows how many agree. Beneath each game, one indented line per engine shows that engine's own tip and margin. Engines are weighted equally; an even split goes to the side whose backers predict the bigger margin, then to the home team.
+Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `60%`. Beneath each game, one indented line per engine shows that engine's own tip and margin. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
@@ -154,43 +156,43 @@ $ awful round 2021 6
 
                                                                     Consensus
 Fri 23 Apr
-7:50pm AEST       GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 22 ✓    1/2  Manuka Oval
+7:50pm AEST       GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 22 ✓     60%  Manuka Oval
   Ladder                                                              WBD by 22 ✓
-  Home ground                                                         GWS by 1 ✗
+  Home Ground                                                         GWS by 1 ✗
 
 Sat 24 Apr
-1:45pm AEST          Geelong  136–39   West Coast        GEE by 97  GEE by 8 ✓     1/2  Kardinia Park
+1:45pm AEST          Geelong  136–39   West Coast        GEE by 97  WCE by 4 ✗      60%  Kardinia Park
   Ladder                                                              WCE by 4 ✗
-  Home ground                                                         GEE by 8 ✓
+  Home Ground                                                         GEE by 8 ✓
 
-1:45pm AEST       Gold Coast  100–60   Sydney            GCS by 40  SYD by 24 ✗    1/2  Carrara
+1:45pm AEST       Gold Coast  100–60   Sydney            GCS by 40  SYD by 24 ✗     60%  Carrara
   Ladder                                                              SYD by 24 ✗
-  Home ground                                                         GCS by 8 ✓
+  Home Ground                                                         GCS by 8 ✓
 
-4:35pm AEST          Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 8 ✗     1/2  Docklands
+4:35pm AEST          Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 2 ✓      60%  Docklands
   Ladder                                                              BRI by 2 ✓
-  Home ground                                                         CAR by 8 ✗
+  Home Ground                                                         CAR by 8 ✗
 
-7:25pm AEST        Melbourne   82–48   Richmond          MEL by 34  MEL by 5 ✓     2/2  M.C.G.
+7:25pm AEST        Melbourne   82–48   Richmond          MEL by 34  MEL by 5 ✓     100%  M.C.G.
   Ladder                                                              MEL by 6 ✓
-  Home ground                                                         MEL by 4 ✓
+  Home Ground                                                         MEL by 4 ✓
 
-6:15pm AWST        Fremantle   99–48   North Melbourne   FRE by 51  FRE by 13 ✓    2/2  Perth Stadium
+6:15pm AWST        Fremantle   99–48   North Melbourne   FRE by 51  FRE by 14 ✓    100%  Perth Stadium
   Ladder                                                              FRE by 18 ✓
-  Home ground                                                         FRE by 8 ✓
+  Home Ground                                                         FRE by 8 ✓
 
 Sun 25 Apr
-12:30pm AEST        Hawthorn  102–99   Adelaide          HAW by 3   ADE by 20 ✗    1/2  York Park
+12:30pm AEST        Hawthorn  102–99   Adelaide          HAW by 3   ADE by 20 ✗     60%  York Park
   Ladder                                                              ADE by 20 ✗
-  Home ground                                                         HAW by 1 ✓
+  Home Ground                                                         HAW by 1 ✓
 
-3:20pm AEST      Collingwood  85–109   Essendon          ESS by 24  COL by 8 ✗     1/2  M.C.G.
+3:20pm AEST      Collingwood  85–109   Essendon          ESS by 24  ESS by 4 ✓      60%  M.C.G.
   Ladder                                                              ESS by 4 ✓
-  Home ground                                                         COL by 8 ✗
+  Home Ground                                                         COL by 8 ✗
 
-6:10pm ACST    Port Adelaide   93–39   St Kilda          POR by 54  POR by 13 ✓    2/2  Adelaide Oval
+6:10pm ACST    Port Adelaide   93–39   St Kilda          POR by 54  POR by 14 ✓    100%  Adelaide Oval
   Ladder                                                              POR by 18 ✓
-  Home ground                                                         POR by 8 ✓
+  Home Ground                                                         POR by 8 ✓
 ```
 
 Drawn games show `Draw` in the result column.
@@ -203,14 +205,14 @@ $ awful round 2021 6        # in a 60-column terminal
 
                                   Consensus
 Fri 23 Apr
-7:50pm AEST    GWS  65–104   WBD  WBD by 22 ✓    1/2
+7:50pm AEST    GWS  65–104   WBD  WBD by 22 ✓     60%
   Ladder                            WBD by 22 ✓
-  Home ground                       GWS by 1 ✗
+  Home Ground                       GWS by 1 ✗
 
 Sat 24 Apr
-1:45pm AEST    GEE  136–39   WCE  GEE by 8 ✓     1/2
+1:45pm AEST    GEE  136–39   WCE  WCE by 4 ✗      60%
   Ladder                            WCE by 4 ✗
-  Home ground                       GEE by 8 ✓
+  Home Ground                       GEE by 8 ✓
 ...
 ```
 
@@ -221,6 +223,38 @@ $ awful round 1990 1
 ✗ No 1990 round 1 in the local data.
   awful keeps the last 10 completed seasons; stored: 2017–2027.
 ```
+
+### Weight the consensus
+
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 60% and Home Ground 40%. `awful consensus` shows the current weights:
+
+```
+$ awful consensus
+Consensus weights
+
+Engine       Weight
+Ladder          60%  ━━━━━━━━━━━━────────  default
+Home Ground     40%  ━━━━━━━━────────────  default
+
+Change with  awful consensus set "Ladder=60" "Home Ground=40"
+Reset with   awful consensus reset
+```
+
+Change them with `awful consensus set ENGINE=PERCENT...`. Engine names aren't case-sensitive; quote names with spaces. Your weights are saved in the database and used for every consensus from then on:
+
+```sh
+awful consensus set "Ladder=70" "Home Ground=30"
+```
+
+Engines you leave out are scaled so the total stays 100%:
+
+```
+$ awful consensus set Ladder=75
+✓ Consensus weights saved
+  Adjusted Home Ground to 25% so the total is 100%.
+```
+
+Setting every engine explicitly to something other than 100% in total is rejected. `awful consensus reset` restores the defaults.
 
 ### Update the data
 
@@ -278,7 +312,7 @@ awful never sends contact details unless you set this variable.
 - **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
 - **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips.
 - **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team. Its predicted margin is 2 points per ladder position between the teams (1 point per position in the first two rounds, when last season's ladder is a weaker guide), fitted to 2018–2026 results.
-- **Home ground engine:** tips the team playing at its home ground, by 8 points, which is the average home-ground advantage in 2017–2026. The MCG is home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; other clubs have their own grounds (the SCG for Sydney, for example). Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. If the ground is home to both teams (Collingwood v Richmond at the MCG), it tips the listed home team by half that. If it's home to neither (Adelaide v Melbourne in Darwin), it tips the listed home team by 1 point.
+- **Home Ground engine:** tips the team playing at its home ground, by 8 points, which is the average home-ground advantage in 2017–2026. The MCG is home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; other clubs have their own grounds (the SCG for Sydney, for example). Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. If the ground is home to both teams (Collingwood v Richmond at the MCG), it tips the listed home team by half that. If it's home to neither (Adelaide v Melbourne in Darwin), it tips the listed home team by 1 point.
 
 ## What's coming
 

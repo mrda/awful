@@ -105,3 +105,23 @@ def test_migration_canonicalises_existing_venues(tmp_path):
     assert db.season_games(conn, 2019)[0].venue == "Docklands"
     assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
     conn.close()
+
+
+def test_engine_weights_round_trip(conn):
+    assert db.engine_weights(conn) == {}
+    db.set_engine_weights(conn, {"Ladder": 70.0, "Home Ground": 30.0})
+    assert db.engine_weights(conn) == {"Ladder": 70.0, "Home Ground": 30.0}
+    db.set_engine_weights(conn, {"Ladder": 100.0})
+    assert db.engine_weights(conn) == {"Ladder": 100.0}
+    db.clear_engine_weights(conn)
+    assert db.engine_weights(conn) == {}
+
+
+def test_engine_weights_persist(tmp_path):
+    path = tmp_path / "w.db"
+    conn = db.connect(path)
+    db.set_engine_weights(conn, {"Ladder": 55.0, "Home Ground": 45.0})
+    conn.close()
+    conn = db.connect(path)
+    assert db.engine_weights(conn) == {"Ladder": 55.0, "Home Ground": 45.0}
+    conn.close()

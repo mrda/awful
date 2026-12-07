@@ -99,7 +99,7 @@ def test_round_with_year(squiggle):
     assert result.exit_code == 0, result.output
     assert "2026 · Opening Round" in result.output
     assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
-    assert "Ladder" in result.output and "Home ground" in result.output
+    assert "Ladder" in result.output and "Home Ground" in result.output
 
 
 def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):
@@ -128,3 +128,53 @@ def test_round_usage():
     result = runner.invoke(app, ["round", "--help"])
     assert "[YEAR] ROUND" in result.output
     assert runner.invoke(app, ["round"]).exit_code != 0
+
+
+# --- awful consensus (SPEC R20) ------------------------------------------------
+
+
+def test_consensus_shows_defaults(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
+    assert result.exit_code == 0, result.output
+    assert "Ladder" in result.output and "60%" in result.output
+    assert "Home Ground" in result.output and "40%" in result.output
+    assert "default" in result.output
+
+
+def test_consensus_set_persists(tmp_path):
+    path = str(tmp_path / "c.db")
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "ladder=70", "Home Ground=30"])
+    assert result.exit_code == 0, result.output
+    shown = runner.invoke(app, ["--db", path, "consensus"]).output
+    assert "70%" in shown and "30%" in shown and "custom" in shown
+
+
+def test_consensus_set_rebalances_unmentioned(tmp_path):
+    path = str(tmp_path / "c.db")
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=75"])
+    assert result.exit_code == 0, result.output
+    assert "Adjusted Home Ground to 25%" in result.output
+    conn = db.connect(tmp_path / "c.db")
+    assert db.engine_weights(conn) == {"Ladder": 75.0, "Home Ground": 25.0}
+    conn.close()
+
+
+@pytest.mark.parametrize(
+    "args",
+    [["Ladder=70", "Home Ground=20"], ["Nope=10"], ["Ladder=abc"], ["Ladder=120"], ["Ladder"]],
+)
+def test_consensus_set_rejects_bad_input(tmp_path, args):
+    path = str(tmp_path / "c.db")
+    result = runner.invoke(app, ["--db", path, "consensus", "set", *args])
+    assert result.exit_code != 0
+    conn = db.connect(tmp_path / "c.db")
+    assert db.engine_weights(conn) == {}
+    conn.close()
+
+
+def test_consensus_reset(tmp_path):
+    path = str(tmp_path / "c.db")
+    runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
+    result = runner.invoke(app, ["--db", path, "consensus", "reset"])
+    assert result.exit_code == 0
+    assert "60%" in result.output and "custom" not in result.output
