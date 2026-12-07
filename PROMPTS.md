@@ -81,3 +81,5 @@ A log of the prompts used to develop this project.
 39. Provide me a status of where we are at with our milestones
 
 40. let's do m6
+
+41. That's great, but can you add a predicted margin for the ladder prediction engine that is displayed next to the prediction?
