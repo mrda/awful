@@ -95,3 +95,7 @@ A log of the prompts used to develop this project.
 46. Squish the last 3 commits
 
 47. ok, let's create a "consensus percentage" capability. We need a table which documents how much consideration is given to a prediction engine, and then use that to determine consensus for each game. Let's start by saying that "Ladder" should be 60% of the decision making, and "Home Ground" should be 40% (note I'd like "Home ground" to be "Home Ground" everywhere too). The user should have a new command "awful consensus" to display the consensus ratings, and a subcommand to change the ratings, which would then be persisted in the database.
+
+48. Let's checkpoint these commits
+
+49. Let's push (mea culpa)
