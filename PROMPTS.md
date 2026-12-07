@@ -17,3 +17,27 @@ A log of the prompts used to develop this project.
 7. Also add a guideline that all development should be done in a visrtualenv, and that any dependencies installed should only be done in the venv too.
 
 8. Let's do our first local git commit, so we have a baselkine for development. We won't push to github until later.
+
+9. Let's start a SPEC.md file. We'll have the following sections: Purpose, Tech Constraints, Requirements, Out of Scope, Acceptance Criteria, Future Work (noting that Future Work is a list of future ideas that I'm thinking about including, but aren't to be implemented yet).
+
+10. Purpose: 'awful' is a small app for predicting Australian Football League (AFL) game results. There is a CLI and a web app.
+
+11. Under Tech Constraints list python3 for the engine and CLI, using uv & virtualenvs. For the web app, html, css, javascript. For local storage, sqlite.
+
+12. All Requirements, Out of Scope, Future Work should be numbered like this: RX, OX, FX where X is a number identifer.
+
+13. Let's add some requirements. R1: If there is no local database, retrieve the last 10 years of men's AFL game data from a public source, like api.squiggle.com.au, and then store it in a local sqlite database. R2: If there is a local database already, check the public source to see if there is newer data available, and if so, add that to the local database. This needs to include up and coming games, i.e. games that are scheduled for the current season but have not yet been played. R3: Create APIs to access that local database so we can retrieve data that would be helpful for tipping predictions. For example, what are the current premiership table positions of two teams? What is the head-to-head record for these two teams? What is this team's record at this ground? What is the win-loss streak for this team up to this point in the season? There will be more such requirements that come later. R4: We will have a pluggable prediction framework with a common API. For these 2 teams at this ground, what does this prediction framework say will be the winner? We will then have multiple prediction engines that can answer that question (we will specify the functionality of the prediction engines later). R5: When starting awful it shall determine what the current round is (if run during the AFL season) and display the games for the current round. R6: For the current round, we will display the predictions made by each of the prediction engines.
+
+14. if run outside the season, and the fixture is available, show the first round of the next season. But if not, display the historical results of the prediction engines.
+
+15. The "last 10 years" should include the last 10 completed seasons of data.
+
+16. The first prediction engine should simply be based on which team is higher on the ladder currently. For the first round of the season, simply use the ladder positions of where the teams ended up at the end of the previous season. What I've implicitly said is that we will build the CLI first. Please have a think and see what I'm missing for a first pass.
+
+17. All your suggestions sound great, include that. Add your suggestions to out of scope. And leave Acceptance Criteria empty for now. You can add finals to the out of scope for now too.
+
+18. ok, let's plan out how we are going to build this
+
+19. Let's include the webapp as future work
+
+20. let's checkpoint all the work we've done so far

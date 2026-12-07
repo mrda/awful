@@ -1,0 +1,68 @@
+# awful — Specification
+
+## Purpose
+
+'awful' is a small app for predicting Australian Football League (AFL) game results. There is a CLI and a web app.
+
+## Tech Constraints
+
+- **Engine & CLI:** Python 3 (>= 3.14), managed with uv; all development and dependencies confined to the project virtualenv (`.venv`).
+- **Web app:** HTML, CSS and JavaScript.
+- **Local storage:** SQLite.
+- **Version control:** Git.
+
+## Requirements
+
+_Numbered R1, R2, R3, …_
+
+- **R1 — Initial data load.** If there is no local database, retrieve the last 10 completed seasons of men's AFL game data, plus the current season's played and scheduled games, from a public source (e.g. api.squiggle.com.au) and store it in a local SQLite database.
+- **R2 — Incremental update.** If a local database already exists, check the public source for newer data and, if available, add it to the local database. This includes upcoming games, i.e. games scheduled for the current season that have not yet been played.
+- **R3 — Data query APIs.** Provide APIs over the local database to retrieve data useful for tipping predictions. For example:
+  - The current premiership table positions of two teams.
+  - The head-to-head record between two teams.
+  - A team's record at a given ground.
+  - A team's win–loss streak up to this point in the season.
+
+  More such queries will be specified later.
+- **R4 — Pluggable prediction framework.** Provide a prediction framework with a common API that answers: for these two teams at this ground, who will win? Multiple prediction engines will implement this API (engine functionality to be specified later). Each prediction returns a winner (never a draw), plus an optional confidence and margin.
+- **R5 — Current round.** On startup, awful determines the current round (when run during the AFL season) and displays that round's games. When run outside the season:
+  - If the next season's fixture is available, display the first round of the next season (the Opening Round, i.e. Round 0, if the fixture has one; otherwise Round 1).
+  - Otherwise, display the historical results of the prediction engines.
+- **R6 — Round predictions.** For the current round, display the predictions made by each prediction engine.
+- **R7 — Ladder prediction engine.** The first prediction engine tips the team currently higher on the ladder. For the first round of a season (Opening Round, i.e. Round 0, and Round 1), it uses each team's final ladder position from the previous season. A team with no previous-season position (e.g. Tasmania in 2028) ranks last.
+- **R8 — Ladder calculation.** Compute the ladder from stored results (4 points for a win, 2 for a draw, ties broken by percentage) so it works offline and for any past round.
+- **R9 — Engine evaluation.** Score each engine by replaying it over past seasons and counting correct tips; a drawn game counts as a correct tip for every engine (standard tipping rules). These scores are the "historical results" shown in R5.
+- **R10 — Current round determination.** The current round is the earliest home-and-away round with unplayed games, using Melbourne time. Once all home-and-away games are played, R5's off-season behaviour applies.
+- **R11 — Offline operation.** If the public source is unreachable, use the local data and show a "stale data" notice rather than failing.
+- **R12 — Data source etiquette.** Requests to Squiggle send an identifying User-Agent, as Squiggle requests, in the form `awful/<version> (michael@the-davies.net)`.
+- **R13 — Database location.** Store the database in the per-user data folder (`~/.local/share/awful/awful.db`), overridable with a command-line flag.
+- **R14 — CLI commands.** Polished terminal output using `rich`.
+  - `awful` — show the current round and each engine's predictions (R5, R6).
+  - `awful update` — fetch new data (R1, R2).
+  - `awful round <n>` — show a given round and its predictions.
+  - `awful engines` — show each engine's historical results (R9).
+- **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
+
+**Delivery:** The CLI is built first; the web app is future work (F1).
+
+## Out of Scope
+
+_Numbered O1, O2, O3, …_
+
+- **O1** — AFLW.
+- **O2** — User accounts.
+- **O3** — Tipping competitions.
+- **O4** — Betting odds.
+- **O5** — Finals.
+
+## Acceptance Criteria
+
+_TBD_
+
+## Future Work
+
+> Ideas under consideration for later. **Not to be implemented yet.**
+
+_Numbered F1, F2, F3, …_
+
+- **F1 — Web app.** A web front end (HTML, CSS, JavaScript) offering the CLI's functionality.
