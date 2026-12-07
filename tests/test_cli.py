@@ -1,16 +1,36 @@
+import httpx
+import pytest
+from conftest import squiggle_transport
 from typer.testing import CliRunner
 
-from awful import __version__
+import awful.cli
+from awful import __version__, db
 from awful.cli import app
+from awful.config import default_db_path
+from awful.squiggle import SquiggleClient
 
 runner = CliRunner()
+
+
+@pytest.fixture
+def squiggle(monkeypatch):
+    """Point the CLI at saved fixtures; set .overrides to simulate failures."""
+
+    class Fake:
+        overrides: dict = {}
+
+    def client():
+        return SquiggleClient(transport=squiggle_transport(overrides=Fake.overrides))
+
+    monkeypatch.setattr(awful.cli, "_client", client)
+    return Fake
 
 
 def test_help_lists_commands():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("update", "round", "engines"):
-        assert command in result.output
+    for text in ("update", "round", "engines", "--db"):
+        assert text in result.output
 
 
 def test_version():
@@ -19,9 +39,52 @@ def test_version():
     assert __version__ in result.output
 
 
-def test_default_runs():
+def test_round_rejects_negative():
+    assert runner.invoke(app, ["round", "-1"]).exit_code != 0
+
+
+def test_default_loads_data_on_first_run(squiggle):
+    result = runner.invoke(app, [])
+    assert result.exit_code == 0, result.output
+    assert default_db_path().exists()
+    conn = db.connect(default_db_path())
+    assert not db.is_empty(conn)
+    conn.close()
+
+
+def test_db_option(squiggle, tmp_path):
+    path = tmp_path / "custom.db"
+    assert runner.invoke(app, ["--db", str(path), "update"]).exit_code == 0
+    assert path.exists()
+    assert not default_db_path().exists()
+
+
+def test_update_reports_success(squiggle):
+    result = runner.invoke(app, ["update"])
+    assert result.exit_code == 0
+    assert "Up to date" in result.output
+
+
+def test_offline_with_no_data_fails_clearly(squiggle):
+    squiggle.overrides = {"teams": httpx.ConnectError("offline")}
+    result = runner.invoke(app, [])
+    assert result.exit_code == 1
+    assert "Couldn't download AFL data" in result.output
+
+
+def test_offline_with_data_shows_stale_notice(squiggle):
+    runner.invoke(app, ["update"])
+    squiggle.overrides = {"teams": httpx.ConnectError("offline")}
+    result = runner.invoke(app, ["update"])
+    assert result.exit_code == 1
+    assert "Stale data" in result.output
+    # Plain `awful` still works from local data within the sync interval.
     assert runner.invoke(app, []).exit_code == 0
 
 
-def test_round_rejects_negative():
-    assert runner.invoke(app, ["round", "-1"]).exit_code != 0
+@pytest.mark.parametrize(
+    ("years", "expected"),
+    [([2027], "2027"), ([2027, 2025], "2025, 2027"), ([2019, 2017, 2018], "2017–2019")],
+)
+def test_format_years(years, expected):
+    assert awful.cli._format_years(years) == expected

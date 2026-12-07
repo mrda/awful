@@ -16,7 +16,7 @@
 _Numbered R1, R2, R3, …_
 
 - **R1 — Initial data load.** If there is no local database, retrieve the last 10 completed seasons of men's AFL game data, plus the current season's played and scheduled games, from a public source (e.g. api.squiggle.com.au) and store it in a local SQLite database.
-- **R2 — Incremental update.** If a local database already exists, check the public source for newer data and, if available, add it to the local database. This includes upcoming games, i.e. games scheduled for the current season that have not yet been played.
+- **R2 — Incremental update.** If a local database already exists, check the public source for newer data and, if available, add it to the local database. This includes upcoming games, i.e. games scheduled for the current season that have not yet been played. Plain `awful` checks at most once an hour; `awful update` always checks.
 - **R3 — Data query APIs.** Provide APIs over the local database to retrieve data useful for tipping predictions. For example:
   - The current premiership table positions of two teams.
   - The head-to-head record between two teams.

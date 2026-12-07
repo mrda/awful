@@ -1,11 +1,20 @@
 """Command-line interface for awful."""
 
+import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.console import Console
 
-from awful import __version__
+from awful import __version__, db
+from awful.config import default_db_path
+from awful.squiggle import SquiggleClient
+from awful.sync import SyncResult, needs_sync, sync
 
 app = typer.Typer(
     name="awful",
@@ -15,10 +24,64 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 console = Console()
+err_console = Console(stderr=True)
+
+
+@dataclass
+class State:
+    db_path: Path
+
+
+def _client() -> SquiggleClient:
+    return SquiggleClient()
 
 
 def _not_yet(feature: str) -> None:
     console.print(f"[bold]{feature}[/bold] [dim]— coming soon.[/dim]")
+
+
+def _format_time(when: datetime) -> str:
+    local = when.astimezone()
+    return local.strftime("%-d %b %Y, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
+
+
+def _format_years(years: list[int]) -> str:
+    """Compact season list: 2017–2027, or 2025, 2027 when not contiguous."""
+    years = sorted(years)
+    if len(years) > 2 and years == list(range(years[0], years[-1] + 1)):
+        return f"{years[0]}–{years[-1]}"
+    return ", ".join(str(y) for y in years)
+
+
+def _run_sync(conn: sqlite3.Connection) -> SyncResult:
+    first_load = db.is_empty(conn)
+    verb = "Downloading" if first_load else "Checking for"
+    with console.status(f"{verb} AFL data…") as status:
+
+        def on_season(year: int) -> None:
+            status.update(f"{verb} AFL data · {year} season")
+
+        with _client() as client:
+            return sync(conn, client, on_season=on_season)
+
+
+def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
+    """Explain a failed sync; exit if there's nothing local to fall back on (SPEC R11)."""
+    if db.is_empty(conn):
+        err_console.print("[bold red]✗[/] Couldn't download AFL data.")
+        err_console.print(f"[dim]  {result.error}[/dim]")
+        err_console.print("[dim]  Check your connection, then run [bold]awful update[/bold].[/dim]")
+        raise typer.Exit(1)
+    last = db.last_sync(conn)
+    since = f"last updated {_format_time(last)}" if last else "may be incomplete"
+    err_console.print(f"[yellow]⚠[/] Stale data — couldn't reach Squiggle; {since}.")
+
+
+@contextmanager
+def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
+    state: State = ctx.obj
+    with closing(db.connect(state.db_path)) as conn:
+        yield conn
 
 
 def _version_callback(value: bool) -> None:
@@ -30,6 +93,15 @@ def _version_callback(value: bool) -> None:
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
+    db_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--db",
+            help="Database file to use.",
+            show_default=f"{default_db_path()}".replace(str(Path.home()), "~"),
+            dir_okay=False,
+        ),
+    ] = None,
     version: Annotated[
         bool,
         typer.Option(
@@ -41,14 +113,29 @@ def main(
     ] = False,
 ) -> None:
     """Show the current round and each engine's predictions."""
+    ctx.obj = State(db_path=db_path or default_db_path())
     if ctx.invoked_subcommand is None:
+        with _open(ctx) as conn:
+            if needs_sync(conn):
+                result = _run_sync(conn)
+                if not result.ok:
+                    _report_offline(conn, result)
         _not_yet("Current round")
 
 
 @app.command()
-def update() -> None:
+def update(ctx: typer.Context) -> None:
     """Fetch new fixture and results data."""
-    _not_yet("Update")
+    with _open(ctx) as conn:
+        result = _run_sync(conn)
+        if not result.ok:
+            _report_offline(conn, result)
+            raise typer.Exit(1)
+    if result.years_fetched:
+        seasons = _format_years(result.years_fetched)
+        console.print(f"[green]✓[/] Up to date · {seasons} · {result.games_stored:,} games")
+    else:
+        console.print("[green]✓[/] Up to date")
 
 
 @app.command("round")

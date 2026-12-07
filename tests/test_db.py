@@ -1,0 +1,78 @@
+import dataclasses
+
+import pytest
+from conftest import load_fixture
+
+from awful import db
+from awful.squiggle import Game, Team
+
+
+@pytest.fixture
+def conn(tmp_path):
+    conn = db.connect(tmp_path / "nested" / "awful.db")
+    yield conn
+    conn.close()
+
+
+def games(year: int) -> list[Game]:
+    return [Game.from_api(g) for g in load_fixture(f"games_{year}")["games"]]
+
+
+def test_connect_creates_schema(conn, tmp_path):
+    assert (tmp_path / "nested" / "awful.db").exists()
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    assert db.is_empty(conn)
+
+
+def test_reconnect_keeps_data(tmp_path):
+    path = tmp_path / "awful.db"
+    with db.connect(path) as conn:
+        db.replace_season(conn, 2026, games(2026))
+    conn.close()
+    conn = db.connect(path)
+    assert len(db.season_games(conn, 2026)) == 218
+    conn.close()
+
+
+def test_games_round_trip(conn):
+    original = games(2026)
+    db.replace_season(conn, 2026, original)
+    assert sorted(db.season_games(conn, 2026), key=lambda g: g.id) == sorted(
+        original, key=lambda g: g.id
+    )
+
+
+def test_replace_season_updates_and_removes(conn):
+    original = games(2027)
+    db.replace_season(conn, 2027, original)
+    changed = dataclasses.replace(original[0], venue="Somewhere New")
+    db.replace_season(conn, 2027, [changed, *original[2:]])
+    stored = {g.id: g for g in db.season_games(conn, 2027)}
+    assert stored[changed.id].venue == "Somewhere New"
+    assert original[1].id not in stored
+    assert len(stored) == len(original) - 1
+
+
+def test_replace_season_leaves_other_seasons(conn):
+    db.replace_season(conn, 2026, games(2026))
+    db.replace_season(conn, 2027, [])
+    assert len(db.season_games(conn, 2026)) == 218
+
+
+def test_replace_season_rejects_wrong_year(conn):
+    with pytest.raises(ValueError):
+        db.replace_season(conn, 2025, games(2026))
+
+
+def test_is_season_complete(conn):
+    db.replace_season(conn, 2026, games(2026))
+    db.replace_season(conn, 2027, games(2027))
+    assert db.is_season_complete(conn, 2026)
+    assert not db.is_season_complete(conn, 2027)
+    assert not db.is_season_complete(conn, 2020)
+
+
+def test_teams_upsert(conn):
+    db.upsert_teams(conn, [Team(1, "Adelaide", "ADE", 1991, 9999)])
+    db.upsert_teams(conn, [Team(1, "Adelaide Crows", "ADE", 1991, 9999)])
+    assert [t.name for t in db.teams(conn)] == ["Adelaide Crows"]

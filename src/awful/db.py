@@ -1,0 +1,217 @@
+"""SQLite storage for teams and games."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from awful.squiggle import Game, Team
+
+SCHEMA_VERSION = 1
+
+_SCHEMA_V1 = """
+CREATE TABLE teams (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL,
+    abbrev      TEXT NOT NULL,
+    debut       INTEGER NOT NULL,
+    retirement  INTEGER NOT NULL
+);
+
+CREATE TABLE games (
+    id          INTEGER PRIMARY KEY,
+    year        INTEGER NOT NULL,
+    round       INTEGER NOT NULL,
+    roundname   TEXT NOT NULL,
+    is_final    INTEGER NOT NULL,
+    start_unix  INTEGER NOT NULL,
+    venue       TEXT NOT NULL,
+    hteam_id    INTEGER,
+    ateam_id    INTEGER,
+    hscore      INTEGER NOT NULL,
+    ascore      INTEGER NOT NULL,
+    complete    INTEGER NOT NULL,
+    winner_id   INTEGER,
+    updated     TEXT NOT NULL
+);
+
+CREATE INDEX games_year_round ON games (year, round);
+CREATE INDEX games_hteam ON games (hteam_id);
+CREATE INDEX games_ateam ON games (ateam_id);
+
+CREATE TABLE meta (
+    key    TEXT PRIMARY KEY,
+    value  TEXT NOT NULL
+);
+"""
+
+_MIGRATIONS = {1: _SCHEMA_V1}
+
+
+def connect(path: Path) -> sqlite3.Connection:
+    """Open (creating if needed) the database at `path` and bring its schema up to date."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    _migrate(conn)
+    return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    current = conn.execute("PRAGMA user_version").fetchone()[0]
+    for version in range(current + 1, SCHEMA_VERSION + 1):
+        with conn:
+            conn.executescript(_MIGRATIONS[version])
+            conn.execute(f"PRAGMA user_version = {version}")
+
+
+# --- meta -------------------------------------------------------------------
+
+
+def get_meta(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?, ?)"
+        " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
+
+
+def last_sync(conn: sqlite3.Connection) -> datetime | None:
+    value = get_meta(conn, "last_sync")
+    return datetime.fromisoformat(value) if value else None
+
+
+def set_last_sync(conn: sqlite3.Connection, when: datetime) -> None:
+    set_meta(conn, "last_sync", when.astimezone(UTC).isoformat())
+
+
+# --- writes -----------------------------------------------------------------
+
+
+def upsert_teams(conn: sqlite3.Connection, teams: Iterable[Team]) -> None:
+    conn.executemany(
+        "INSERT INTO teams (id, name, abbrev, debut, retirement)"
+        " VALUES (:id, :name, :abbrev, :debut, :retirement)"
+        " ON CONFLICT (id) DO UPDATE SET name = excluded.name, abbrev = excluded.abbrev,"
+        " debut = excluded.debut, retirement = excluded.retirement",
+        [
+            {
+                "id": t.id,
+                "name": t.name,
+                "abbrev": t.abbrev,
+                "debut": t.debut,
+                "retirement": t.retirement,
+            }
+            for t in teams
+        ],
+    )
+
+
+_GAME_COLUMNS = (
+    "id",
+    "year",
+    "round",
+    "roundname",
+    "is_final",
+    "start_unix",
+    "venue",
+    "hteam_id",
+    "ateam_id",
+    "hscore",
+    "ascore",
+    "complete",
+    "winner_id",
+    "updated",
+)
+
+
+def _game_params(g: Game) -> dict:
+    return {
+        "id": g.id,
+        "year": g.year,
+        "round": g.round,
+        "roundname": g.roundname,
+        "is_final": g.is_final,
+        "start_unix": int(g.start.timestamp()),
+        "venue": g.venue,
+        "hteam_id": g.hteam_id,
+        "ateam_id": g.ateam_id,
+        "hscore": g.hscore,
+        "ascore": g.ascore,
+        "complete": g.complete,
+        "winner_id": g.winner_id,
+        "updated": g.updated,
+    }
+
+
+def replace_season(conn: sqlite3.Connection, year: int, games: list[Game]) -> None:
+    """Make the stored games for `year` exactly match `games` (upsert, drop the rest)."""
+    if any(g.year != year for g in games):
+        raise ValueError(f"replace_season({year}) given games from another season")
+    columns = ", ".join(_GAME_COLUMNS)
+    placeholders = ", ".join(f":{c}" for c in _GAME_COLUMNS)
+    updates = ", ".join(f"{c} = excluded.{c}" for c in _GAME_COLUMNS if c != "id")
+    conn.executemany(
+        f"INSERT INTO games ({columns}) VALUES ({placeholders})"
+        f" ON CONFLICT (id) DO UPDATE SET {updates}",
+        [_game_params(g) for g in games],
+    )
+    keep = [g.id for g in games]
+    conn.execute(
+        "DELETE FROM games WHERE year = ? AND id NOT IN (SELECT value FROM json_each(?))",
+        (year, str(keep)),
+    )
+
+
+# --- reads ------------------------------------------------------------------
+
+
+def _row_to_game(row: sqlite3.Row) -> Game:
+    return Game(
+        id=row["id"],
+        year=row["year"],
+        round=row["round"],
+        roundname=row["roundname"],
+        is_final=row["is_final"],
+        start=datetime.fromtimestamp(row["start_unix"], tz=UTC),
+        venue=row["venue"],
+        hteam_id=row["hteam_id"],
+        ateam_id=row["ateam_id"],
+        hscore=row["hscore"],
+        ascore=row["ascore"],
+        complete=row["complete"],
+        winner_id=row["winner_id"],
+        updated=row["updated"],
+    )
+
+
+def season_games(conn: sqlite3.Connection, year: int) -> list[Game]:
+    rows = conn.execute(
+        "SELECT * FROM games WHERE year = ? ORDER BY start_unix, id", (year,)
+    ).fetchall()
+    return [_row_to_game(r) for r in rows]
+
+
+def teams(conn: sqlite3.Connection) -> list[Team]:
+    rows = conn.execute("SELECT * FROM teams ORDER BY name").fetchall()
+    return [Team(r["id"], r["name"], r["abbrev"], r["debut"], r["retirement"]) for r in rows]
+
+
+def is_season_complete(conn: sqlite3.Connection, year: int) -> bool:
+    """True if `year` is stored and every one of its games has been played."""
+    total, unplayed = conn.execute(
+        "SELECT COUNT(*), COUNT(*) FILTER (WHERE complete < 100) FROM games WHERE year = ?",
+        (year,),
+    ).fetchone()
+    return total > 0 and unplayed == 0
+
+
+def is_empty(conn: sqlite3.Connection) -> bool:
+    return conn.execute("SELECT NOT EXISTS (SELECT 1 FROM games)").fetchone()[0] == 1

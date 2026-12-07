@@ -36,7 +36,7 @@ tests/
 ## Data model
 
 - `teams(id, name, abbrev)` — Squiggle team IDs.
-- `games(id, year, round, roundname, is_final, start_utc, venue, hteam_id, ateam_id, hscore, ascore, complete, winner_id, updated)` — Squiggle game ID as primary key; upserted on every sync.
+- `games(id, year, round, roundname, is_final, start_unix, venue, hteam_id, ateam_id, hscore, ascore, complete, winner_id, updated)` — Squiggle game ID as primary key; upserted on every sync.
 - `meta(key, value)` — e.g. last successful sync time.
 
 Sync strategy: on first run, fetch the last 10 completed seasons plus the current season. On update, fetch any missing completed seasons, then re-fetch the whole current season (about 200 games) and upsert. That picks up results, fixture changes and newly scheduled games without relying on change tracking.
