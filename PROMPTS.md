@@ -63,3 +63,5 @@ A log of the prompts used to develop this project.
 30. Please display times in the localtime where the game is being played. For example "7:30pm ACST" or "2pm AEST"
 
 31. Let's add a new requirement to display historical data (so update SPEC.md). I'd like to be able to display a result from history, e.g. "awful round 2021 6" displays round 6 from 2021 in the same format as a round from the current year, but displays the game result, win, loss, draw and the final scores.
+
+32. push all these commits
