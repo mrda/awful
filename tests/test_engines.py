@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+import dataclasses
+
+import pytest
+from builders import ANTS, BEES, CATS, DOGS, game, store
+
+from awful import db
+from awful.engines import Engine, Matchup, Prediction, engine_classes, load_engines, predict_games
+from awful.engines import base as engines_base
+from awful.engines.ladder import LadderEngine
+
+NEWBIES = 5
+
+
+@pytest.fixture
+def conn(tmp_path):
+    conn = db.connect(tmp_path / "awful.db")
+    store(
+        conn,
+        [
+            # 2025 final ladder: Dogs 1st, Cats 2nd, Bees 3rd, Ants 4th.
+            game(2025, 1, DOGS, ANTS, 100, 10),
+            game(2025, 1, CATS, BEES, 90, 30),
+            game(2025, 2, DOGS, BEES, 100, 50),
+            game(2025, 2, CATS, ANTS, 80, 60),
+            game(2025, 25, ANTS, DOGS, 100, 1, is_final=2),  # finals don't count
+            # 2026: Ants win round 2, Bees lose it.
+            game(2026, 0, ANTS, BEES, 50, 40),
+            game(2026, 1, CATS, DOGS, 70, 60),
+            game(2026, 2, ANTS, CATS, 100, 20),
+            game(2026, 2, BEES, DOGS, 10, 90),
+            game(2026, 3, BEES, ANTS),
+            game(2026, 3, CATS, DOGS),
+        ],
+    )
+    yield conn
+    conn.close()
+
+
+def tip(conn, year, rnd, home, away):
+    matchup = Matchup(year, rnd, home, away, "M.C.G.", game(year, rnd, home, away).start)
+    return LadderEngine(conn).predict(matchup).winner_id
+
+
+def test_ladder_engine_is_registered_by_name():
+    assert [cls.name for cls in engine_classes()] == ["Ladder"]
+    assert LadderEngine.description
+
+
+@pytest.mark.parametrize("rnd", [0, 1])
+def test_first_rounds_use_last_seasons_final_ladder(conn, rnd):
+    assert tip(conn, 2026, rnd, ANTS, DOGS) == DOGS
+    assert tip(conn, 2026, rnd, BEES, ANTS) == BEES
+
+
+def test_later_rounds_use_ladder_going_into_the_round(conn):
+    # Going into round 2 (after rounds 0-1): Ants 1-0 (125%), Cats 1-0 (116.7%),
+    # Dogs 0-1 (85.7%), Bees 0-1 (80%).
+    assert tip(conn, 2026, 2, BEES, DOGS) == DOGS
+    # Going into round 3 (after rounds 0-2): Ants 2-0 top, Bees 0-2 bottom.
+    assert tip(conn, 2026, 3, BEES, ANTS) == ANTS
+
+
+def test_round_two_ignores_round_two_results(conn):
+    # Going into round 2: Ants 1-0 (125%), Cats 1-0 (116.7%), Dogs 0-1, Bees 0-1.
+    # Ants beat Cats in round 2, but the tip must not see that.
+    assert tip(conn, 2026, 2, CATS, ANTS) == ANTS
+    assert tip(conn, 2026, 3, CATS, ANTS) == ANTS
+
+
+def test_team_without_previous_season_ranks_last(conn):
+    assert tip(conn, 2026, 1, NEWBIES, ANTS) == ANTS
+    assert tip(conn, 2026, 1, ANTS, NEWBIES) == ANTS
+
+
+def test_ties_go_to_home_team(conn):
+    # Neither team has a 2030 ladder position.
+    assert tip(conn, 2031, 1, CATS, DOGS) == CATS
+
+
+def test_predict_games_skips_undecided_finals(conn):
+    engines = load_engines(conn)
+    decided = game(2026, 3, BEES, ANTS)
+    undecided = dataclasses.replace(game(2026, 25, ANTS, BEES), hteam_id=None, ateam_id=None)
+    tips = predict_games(engines, [decided, undecided])
+    assert set(tips) == {decided.id}
+    assert set(tips[decided.id]) == {"Ladder"}
+
+
+def test_matchup_requires_teams():
+    with pytest.raises(ValueError):
+        Matchup.from_game(dataclasses.replace(game(2026, 25, ANTS, BEES), hteam_id=None))
+
+
+def test_prediction_correctness():
+    tip_ants = Prediction(ANTS)
+    assert tip_ants.is_correct(game(2026, 1, ANTS, BEES, 90, 80)) is True
+    assert tip_ants.is_correct(game(2026, 1, ANTS, BEES, 80, 90)) is False
+    assert tip_ants.is_correct(game(2026, 1, ANTS, BEES, 80, 80)) is True  # draws count
+    assert tip_ants.is_correct(game(2026, 1, ANTS, BEES)) is None
+
+
+def test_engine_names_must_be_unique(monkeypatch):
+    monkeypatch.setattr(engines_base, "_REGISTRY", dict(engines_base._REGISTRY))
+
+    class Copycat(Engine):
+        name = "ladder"
+        description = ""
+
+        def predict(self, matchup):
+            return Prediction(matchup.home_id)
+
+    with pytest.raises(ValueError, match="already registered"):
+        engines_base.register(Copycat)
+
+
+def test_engines_must_have_a_name(monkeypatch):
+    monkeypatch.setattr(engines_base, "_REGISTRY", dict(engines_base._REGISTRY))
+
+    class Nameless(Engine):
+        description = ""
+
+        def predict(self, matchup):
+            return Prediction(matchup.home_id)
+
+    with pytest.raises(ValueError, match="must define a name"):
+        engines_base.register(Nameless)

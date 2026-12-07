@@ -75,3 +75,9 @@ A log of the prompts used to develop this project.
 36. Squash the unpushed 3 commits into one.
 
 37. and push that
+
+38. Prediction engines should be named, make that a requirement. The first prediction engine, based upon ladder position, should be called "Ladder". We'll use the name when displaying what each prediction engine predicts
+
+39. Provide me a status of where we are at with our milestones
+
+40. let's do m6

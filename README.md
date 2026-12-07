@@ -2,9 +2,9 @@
 
 A small app for predicting Australian Football League (AFL) game results.
 
-awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines that tip each game are on the way.
+awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner of every game; the first, **Ladder**, tips the team higher on the ladder.
 
-> **Status:** early development. The data layer, ladder and round views work today; the prediction engines are next. A web app is planned for later. See [What's coming](#whats-coming).
+> **Status:** early development. Data, ladder, round views and the first prediction engine work today; engine scoring is next. A web app is planned for later. See [What's coming](#whats-coming).
 
 ## Contents
 
@@ -87,25 +87,28 @@ Run `awful` with no arguments to see the round that matters right now:
 $ awful
 2027 · Round 1  next season
 
+                                                          Ladder
 Wed 17 Mar
-7:30pm AEDT            Sydney     v     Geelong           S.C.G.
+7:30pm AEDT            Sydney     v     Geelong           SYD     S.C.G.
 
 Thu 18 Mar
-5:10pm AWST         Fremantle     v     Western Bulldogs  Perth Stadium
+5:10pm AWST         Fremantle     v     Western Bulldogs  FRE     Perth Stadium
 
 Fri 19 Mar
-7:50pm AEDT          Hawthorn     v     Brisbane Lions    M.C.G.
+7:50pm AEDT          Hawthorn     v     Brisbane Lions    BRI     M.C.G.
 
 Sat 20 Mar
-12:35pm AEDT         Richmond     v     Carlton           M.C.G.
-3:45pm ACDT          Adelaide     v     GWS Giants        Adelaide Oval
-7:40pm AEDT          St Kilda     v     Collingwood       M.C.G.
+12:35pm AEDT         Richmond     v     Carlton           CAR     M.C.G.
+3:45pm ACDT          Adelaide     v     GWS Giants        ADE     Adelaide Oval
+7:40pm AEDT          St Kilda     v     Collingwood       COL     M.C.G.
 
 Sun 21 Mar
-1:10pm AEDT   North Melbourne     v     Port Adelaide     Docklands
-3:15pm AEDT         Melbourne     v     Essendon          M.C.G.
-3:10pm AWST        West Coast     v     Gold Coast        Perth Stadium
+1:10pm AEDT   North Melbourne     v     Port Adelaide     NOR     Docklands
+3:15pm AEDT         Melbourne     v     Essendon          MEL     M.C.G.
+3:10pm AWST        West Coast     v     Gold Coast        GCS     Perth Stadium
 ```
+
+Each prediction engine gets a column headed by its name, showing the team it tips.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
@@ -121,42 +124,44 @@ awful round 2021 6     # round 6 of 2021
 awful round 2026 0     # the 2026 Opening Round
 ```
 
-Played games show the final score, the winner in bold, and the result:
+Played games show the final score, the winner in bold, the result, and whether each engine's tip was right (✓) or wrong (✗). A draw counts as a correct tip for everyone, as in standard tipping competitions:
 
 ```
 $ awful round 2021 6
 2021 · Round 6
 
+                                                                   Ladder
 Fri 23 Apr
-7:50pm AEST      GWS Giants  65–104   Western Bulldogs  WBD by 39  Manuka Oval
+7:50pm AEST      GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD ✓   Manuka Oval
 
 Sat 24 Apr
-1:45pm AEST         Geelong  136–39   West Coast        GEE by 97  Kardinia Park
-1:45pm AEST      Gold Coast  100–60   Sydney            GCS by 40  Carrara
-4:35pm AEST         Carlton  85–103   Brisbane Lions    BRI by 18  Docklands
-7:25pm AEST       Melbourne   82–48   Richmond          MEL by 34  M.C.G.
-6:15pm AWST       Fremantle   99–48   North Melbourne   FRE by 51  Perth Stadium
+1:45pm AEST         Geelong  136–39   West Coast        GEE by 97  WCE ✗   Kardinia Park
+1:45pm AEST      Gold Coast  100–60   Sydney            GCS by 40  SYD ✗   Carrara
+4:35pm AEST         Carlton  85–103   Brisbane Lions    BRI by 18  BRI ✓   Docklands
+7:25pm AEST       Melbourne   82–48   Richmond          MEL by 34  MEL ✓   M.C.G.
+6:15pm AWST       Fremantle   99–48   North Melbourne   FRE by 51  FRE ✓   Perth Stadium
 
 Sun 25 Apr
-12:30pm AEST       Hawthorn  102–99   Adelaide          HAW by 3   York Park
-3:20pm AEST     Collingwood  85–109   Essendon          ESS by 24  M.C.G.
-6:10pm ACST   Port Adelaide   93–39   St Kilda          POR by 54  Adelaide Oval
+12:30pm AEST       Hawthorn  102–99   Adelaide          HAW by 3   ADE ✗   York Park
+3:20pm AEST     Collingwood  85–109   Essendon          ESS by 24  ESS ✓   M.C.G.
+6:10pm ACST   Port Adelaide   93–39   St Kilda          POR by 54  POR ✓   Adelaide Oval
 ```
 
 Drawn games show `Draw` in the result column.
 
-The layout adapts to your terminal. On narrower terminals the venue is dropped, then team names are abbreviated, so scores and results are never cut off:
+The layout adapts to your terminal. On narrower terminals the venue is dropped, then team names are abbreviated, so scores, results and tips are never cut off:
 
 ```
 $ awful round 2021 6        # in a 60-column terminal
 2021 · Round 6
 
+                                            Ladder
 Fri 23 Apr
-7:50pm AEST   GWS  65–104   WBD  WBD by 39
+7:50pm AEST   GWS  65–104   WBD  WBD by 39  WBD ✓
 
 Sat 24 Apr
-1:45pm AEST   GEE  136–39   WCE  GEE by 97
-1:45pm AEST   GCS  100–60   SYD  GCS by 40
+1:45pm AEST   GEE  136–39   WCE  GEE by 97  WCE ✗
+1:45pm AEST   GCS  100–60   SYD  GCS by 40  SYD ✗
 ...
 ```
 
@@ -222,6 +227,8 @@ awful never sends contact details unless you set this variable.
 - **Grounds:** Squiggle has used several names for some grounds over the years (Marvel Stadium and Docklands, for example). awful merges them so records at a ground aren't split.
 - **Ladder:** computed from stored results for any season and round (4 points for a win, 2 for a draw, ties broken by percentage). It is tested against Squiggle's official standings.
 - **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
+- **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips.
+- **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team.
 
 ## What's coming
 
@@ -234,8 +241,8 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 3. Local database and sync | Done |
 | 4. Ladder and tipping queries | Done |
 | 5. Current round and round view | Done |
-| 6. Prediction framework and ladder engine | Next |
-| 7. Engine evaluation (`awful engines`) | Planned |
+| 6. Prediction framework and Ladder engine | Done |
+| 7. Engine evaluation (`awful engines`) | Next |
 | 8. CLI polish | Planned |
 
 Until milestone 7, `awful engines` prints a placeholder. Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
@@ -268,6 +275,7 @@ src/awful/
   ladder.py     ladder at any round
   queries.py    head-to-head, ground records, streaks, ladder positions
   rounds.py     which round to show
+  engines/      prediction framework (base.py) and engines (ladder.py)
   venues.py     canonical ground names and time zones
   render.py     terminal views
 ```

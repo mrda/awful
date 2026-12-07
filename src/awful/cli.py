@@ -17,8 +17,9 @@ from typer.core import TyperCommand
 
 from awful import __version__, db
 from awful.config import default_db_path
+from awful.engines import load_engines, predict_games
 from awful.render import round_view
-from awful.rounds import get_round, round_to_show, season_year
+from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
@@ -94,6 +95,13 @@ def _teams(conn: sqlite3.Connection) -> dict[int, Team]:
     return {t.id: t for t in db.teams(conn)}
 
 
+def _show_round(conn: sqlite3.Connection, rnd: Round) -> None:
+    engines = load_engines(conn)
+    predictions = predict_games(engines, rnd.games)
+    names = [e.name for e in engines]
+    console.print(round_view(rnd, _teams(conn), console, predictions, names))
+
+
 def _version_callback(value: bool) -> None:
     if value:
         console.print(f"awful {__version__}")
@@ -134,7 +142,7 @@ def main(
             if rnd is None:
                 _not_yet("Engine results")  # R5 fallback; filled in by milestone 7
                 return
-            console.print(round_view(rnd, _teams(conn), console.width))
+            _show_round(conn, rnd)
 
 
 @app.command()
@@ -182,7 +190,7 @@ def round_(
         rnd = get_round(conn, year, number)
         if rnd is None:
             _report_missing_round(conn, year, number)
-        console.print(round_view(rnd, _teams(conn), console.width))
+        _show_round(conn, rnd)
 
 
 def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> None:

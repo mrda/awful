@@ -99,6 +99,7 @@ def test_round_with_year(squiggle):
     assert result.exit_code == 0, result.output
     assert "2026 · Opening Round" in result.output
     assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
+    assert "Ladder" in result.output
 
 
 def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):
