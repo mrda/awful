@@ -230,5 +230,9 @@ def is_season_complete(conn: sqlite3.Connection, year: int) -> bool:
     return total > 0 and unplayed == 0
 
 
+def stored_years(conn: sqlite3.Connection) -> list[int]:
+    return [r[0] for r in conn.execute("SELECT DISTINCT year FROM games ORDER BY year")]
+
+
 def is_empty(conn: sqlite3.Connection) -> bool:
     return conn.execute("SELECT NOT EXISTS (SELECT 1 FROM games)").fetchone()[0] == 1
