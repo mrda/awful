@@ -1,0 +1,148 @@
+{
+ "teams": [
+  {
+   "abbrev": "ADE",
+   "debut": 1991,
+   "id": 1,
+   "logo": "/wp-content/themes/squiggle/assets/images/Adelaide.png",
+   "name": "Adelaide",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "BRI",
+   "debut": 1987,
+   "id": 2,
+   "logo": "/wp-content/themes/squiggle/assets/images/Brisbane.png",
+   "name": "Brisbane Lions",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "CAR",
+   "debut": 1897,
+   "id": 3,
+   "logo": "/wp-content/themes/squiggle/assets/images/Carlton.png",
+   "name": "Carlton",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "COL",
+   "debut": 1897,
+   "id": 4,
+   "logo": "/wp-content/themes/squiggle/assets/images/Collingwood.png",
+   "name": "Collingwood",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "ESS",
+   "debut": 1897,
+   "id": 5,
+   "logo": "/wp-content/themes/squiggle/assets/images/Essendon.png",
+   "name": "Essendon",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "FRE",
+   "debut": 1995,
+   "id": 6,
+   "logo": "/wp-content/themes/squiggle/assets/images/Fremantle.png",
+   "name": "Fremantle",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "GEE",
+   "debut": 1897,
+   "id": 7,
+   "logo": "/wp-content/themes/squiggle/assets/images/Geelong.png",
+   "name": "Geelong",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "GCS",
+   "debut": 2011,
+   "id": 8,
+   "logo": "/wp-content/themes/squiggle/assets/images/GoldCoast.png",
+   "name": "Gold Coast",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "GWS",
+   "debut": 2012,
+   "id": 9,
+   "logo": "/wp-content/themes/squiggle/assets/images/Giants.png",
+   "name": "Greater Western Sydney",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "HAW",
+   "debut": 1925,
+   "id": 10,
+   "logo": "/wp-content/themes/squiggle/assets/images/Hawthorn.png",
+   "name": "Hawthorn",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "MEL",
+   "debut": 1897,
+   "id": 11,
+   "logo": "/wp-content/themes/squiggle/assets/images/Melbourne.png",
+   "name": "Melbourne",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "NOR",
+   "debut": 1925,
+   "id": 12,
+   "logo": "/wp-content/themes/squiggle/assets/images/NorthMelbourne.png",
+   "name": "North Melbourne",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "POR",
+   "debut": 1997,
+   "id": 13,
+   "logo": "/wp-content/themes/squiggle/assets/images/PortAdelaide.png",
+   "name": "Port Adelaide",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "RIC",
+   "debut": 1908,
+   "id": 14,
+   "logo": "/wp-content/themes/squiggle/assets/images/Richmond.png",
+   "name": "Richmond",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "STK",
+   "debut": 1897,
+   "id": 15,
+   "logo": "/wp-content/themes/squiggle/assets/images/StKilda.png",
+   "name": "St Kilda",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "SYD",
+   "debut": 1897,
+   "id": 16,
+   "logo": "/wp-content/themes/squiggle/assets/images/Sydney.png",
+   "name": "Sydney",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "WCE",
+   "debut": 1987,
+   "id": 17,
+   "logo": "/wp-content/themes/squiggle/assets/images/WestCoast.png",
+   "name": "West Coast",
+   "retirement": 9999
+  },
+  {
+   "abbrev": "WBD",
+   "debut": 1925,
+   "id": 18,
+   "logo": "/wp-content/themes/squiggle/assets/images/Bulldogs.png",
+   "name": "Western Bulldogs",
+   "retirement": 9999
+  }
+ ]
+}

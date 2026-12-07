@@ -34,7 +34,7 @@ _Numbered R1, R2, R3, …_
 - **R9 — Engine evaluation.** Score each engine by replaying it over past seasons and counting correct tips; a drawn game counts as a correct tip for every engine (standard tipping rules). These scores are the "historical results" shown in R5.
 - **R10 — Current round determination.** The current round is the earliest home-and-away round with unplayed games, using Melbourne time. Once all home-and-away games are played, R5's off-season behaviour applies.
 - **R11 — Offline operation.** If the public source is unreachable, use the local data and show a "stale data" notice rather than failing.
-- **R12 — Data source etiquette.** Requests to Squiggle send an identifying User-Agent, as Squiggle requests, in the form `awful/<version> (michael@the-davies.net)`.
+- **R12 — Data source etiquette.** Requests to Squiggle send an identifying User-Agent, as Squiggle requests: `awful/<version>`, with contact details appended as `awful/<version> (<contact>)` when the user sets the `AWFUL_CONTACT` environment variable.
 - **R13 — Database location.** Store the database in the per-user data folder (`~/.local/share/awful/awful.db`), overridable with a command-line flag.
 - **R14 — CLI commands.** Polished terminal output using `rich`.
   - `awful` — show the current round and each engine's predictions (R5, R6).
