@@ -3,6 +3,8 @@
 Makes live network requests; only run deliberately:
 
     uv run python scripts/capture_fixtures.py 2026 2027
+
+Also saves official standings for the first year: final, and after STANDINGS_ROUND.
 """
 
 import json
@@ -10,6 +12,8 @@ import sys
 from pathlib import Path
 
 from awful.squiggle import SquiggleClient
+
+STANDINGS_ROUND = 10
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "squiggle"
 
@@ -26,6 +30,13 @@ def main(years: list[int]) -> None:
         save("teams", client.fetch("teams"))
         for year in years:
             save(f"games_{year}", client.fetch("games", year=year))
+        if years:
+            year = years[0]
+            save(f"standings_{year}", client.fetch("standings", year=year))
+            save(
+                f"standings_{year}_r{STANDINGS_ROUND}",
+                client.fetch("standings", year=year, round=STANDINGS_ROUND),
+            )
 
 
 if __name__ == "__main__":

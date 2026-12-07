@@ -55,3 +55,5 @@ A log of the prompts used to develop this project.
 26. please go ahead and request squiggle data
 
 27. implement m4
+
+28. Let's do the ladder check you suggest

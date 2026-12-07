@@ -104,3 +104,29 @@ def test_real_2026_season_is_consistent(conn):
     assert sum(e.points_for for e in rows) == sum(e.points_against for e in rows)
     assert sum(e.draws for e in rows) == 6  # three drawn games
     assert [e.position for e in rows] == list(range(1, 19))
+
+
+@pytest.mark.parametrize(
+    ("standings", "through_round"),
+    [("standings_2026", None), ("standings_2026_r10", 10)],
+    ids=["final", "after-round-10"],
+)
+def test_matches_official_standings(conn, standings, through_round):
+    games = [Game.from_api(g) for g in load_fixture("games_2026")["games"]]
+    db.replace_season(conn, 2026, games)
+    official = sorted(load_fixture(standings)["standings"], key=lambda s: s["rank"])
+    ours = ladder(conn, 2026, through_round)
+    assert [e.team_id for e in ours] == [s["id"] for s in official]
+    for entry, s in zip(ours, official, strict=True):
+        assert (entry.played, entry.wins, entry.losses, entry.draws) == (
+            s["played"],
+            s["wins"],
+            s["losses"],
+            s["draws"],
+        )
+        assert (entry.points_for, entry.points_against, entry.points) == (
+            s["for"],
+            s["against"],
+            s["pts"],
+        )
+        assert entry.percentage == pytest.approx(s["percentage"])
