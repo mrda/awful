@@ -13,7 +13,7 @@ from pathlib import Path
 from awful.squiggle import Game, Team
 from awful.venues import ALIASES, canonical
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _SCHEMA_V1 = """
 CREATE TABLE teams (
@@ -62,9 +62,17 @@ def _canonicalise_venues(conn: sqlite3.Connection) -> None:
     )
 
 
+_SCHEMA_V3 = """
+CREATE TABLE engine_weights (
+    engine  TEXT PRIMARY KEY,
+    weight  REAL NOT NULL CHECK (weight >= 0)
+);
+"""
+
 _MIGRATIONS = {
     1: lambda conn: conn.executescript(_SCHEMA_V1),
     2: _canonicalise_venues,
+    3: lambda conn: conn.execute(_SCHEMA_V3),
 }
 
 
@@ -108,6 +116,28 @@ def last_sync(conn: sqlite3.Connection) -> datetime | None:
 
 def set_last_sync(conn: sqlite3.Connection, when: datetime) -> None:
     set_meta(conn, "last_sync", when.astimezone(UTC).isoformat())
+
+
+# --- consensus weights ------------------------------------------------------
+
+
+def engine_weights(conn: sqlite3.Connection) -> dict[str, float]:
+    """Consensus weights the user has set, as percentages keyed by engine name."""
+    return {r["engine"]: r["weight"] for r in conn.execute("SELECT * FROM engine_weights")}
+
+
+def set_engine_weights(conn: sqlite3.Connection, weights: dict[str, float]) -> None:
+    """Replace all stored consensus weights."""
+    with conn:
+        conn.execute("DELETE FROM engine_weights")
+        conn.executemany(
+            "INSERT INTO engine_weights (engine, weight) VALUES (?, ?)", weights.items()
+        )
+
+
+def clear_engine_weights(conn: sqlite3.Connection) -> None:
+    with conn:
+        conn.execute("DELETE FROM engine_weights")
 
 
 # --- writes -----------------------------------------------------------------

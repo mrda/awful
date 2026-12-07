@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import ClassVar
 
+from awful import db
 from awful.squiggle import Game
 
 
@@ -56,7 +57,7 @@ class Prediction:
 class Consensus(Prediction):
     """The engines' combined view of a game (SPEC R18)."""
 
-    backers: int = 0  # engines that tipped the consensus winner
+    support: float = 0.0  # share of the total weight behind the winner, 0-1
     engines: int = 0  # engines that made a prediction
 
 
@@ -65,37 +66,41 @@ def consensus(
     predictions: Mapping[str, Prediction],
     weights: Mapping[str, float] | None = None,
 ) -> Consensus | None:
-    """Combine engine predictions: majority winner, average margin of its backers.
+    """Combine engine predictions into a weighted-majority tip (SPEC R18).
 
-    Engines are weighted equally unless `weights` (engine name -> weight) says otherwise.
-    An even split goes to the team whose backers predict the larger average margin, and
-    failing that to the home team. Returns None if there are no predictions.
+    Each engine's vote counts in proportion to its weight (engine name -> weight; equal
+    weights if None, and engines missing from `weights` count for nothing). The margin
+    is the weighted average margin of the engines backing the winner. A tied vote goes
+    to the side whose backers predict the larger margin, then to the home team.
+    Returns None if there are no predictions.
     """
     if not predictions:
         return None
-
-    def weight(name: str) -> float:
-        return 1.0 if weights is None else weights.get(name, 1.0)
+    weight = {name: 1.0 if weights is None else weights.get(name, 0.0) for name in predictions}
+    if not any(weight.values()):  # nothing carries weight: fall back to equal votes
+        weight = dict.fromkeys(predictions, 1.0)
 
     votes: dict[int, float] = {}
-    margins: dict[int, list[float]] = {}
+    margin_sums: dict[int, list[float]] = {}  # team -> [weighted margin sum, weight sum]
     for name, p in predictions.items():
-        votes[p.winner_id] = votes.get(p.winner_id, 0.0) + weight(name)
-        if p.margin is not None:
-            margins.setdefault(p.winner_id, []).append(p.margin)
+        votes[p.winner_id] = votes.get(p.winner_id, 0.0) + weight[name]
+        if p.margin is not None and weight[name] > 0:
+            sums = margin_sums.setdefault(p.winner_id, [0.0, 0.0])
+            sums[0] += p.margin * weight[name]
+            sums[1] += weight[name]
 
     def average_margin(team_id: int) -> float | None:
-        values = margins.get(team_id)
-        return sum(values) / len(values) if values else None
+        sums = margin_sums.get(team_id)
+        return sums[0] / sums[1] if sums else None
 
     def rank(team_id: int) -> tuple[float, float, bool]:
-        return (votes[team_id], average_margin(team_id) or 0.0, team_id == home_id)
+        return (round(votes[team_id], 9), average_margin(team_id) or 0.0, team_id == home_id)
 
     winner = max(votes, key=rank)
     return Consensus(
         winner_id=winner,
         margin=average_margin(winner),
-        backers=sum(1 for p in predictions.values() if p.winner_id == winner),
+        support=votes[winner] / sum(votes.values()),
         engines=len(predictions),
     )
 
@@ -108,6 +113,9 @@ class Engine(ABC):
 
     name: ClassVar[str]
     description: ClassVar[str]
+    # Default share of the consensus, as a percentage (SPEC R20). Users can override it
+    # with `awful consensus set`.
+    default_weight: ClassVar[float] = 0.0
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
@@ -137,6 +145,17 @@ def engine_classes() -> list[type[Engine]]:
 
 def load_engines(conn: sqlite3.Connection) -> list[Engine]:
     return [cls(conn) for cls in engine_classes()]
+
+
+def consensus_weights(conn: sqlite3.Connection) -> dict[str, float]:
+    """Each registered engine's consensus weight (percent): the user's, else the default."""
+    stored = db.engine_weights(conn)
+    return {cls.name: stored.get(cls.name, cls.default_weight) for cls in engine_classes()}
+
+
+def find_engine(name: str) -> type[Engine] | None:
+    """Look up a registered engine by name, ignoring case."""
+    return next((c for c in engine_classes() if c.name.casefold() == name.casefold()), None)
 
 
 def predict_games(engines: list[Engine], games: list[Game]) -> dict[int, dict[str, Prediction]]:

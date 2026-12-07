@@ -90,23 +90,23 @@ def test_game_line_shows_consensus_and_engine_lines_beneath():
     preds = tips_for(
         g,
         Ladder=Prediction(1, margin=10),
-        Home_ground=Prediction(1, margin=20),
+        Home_Ground=Prediction(1, margin=20),
         Coin_flip=Prediction(2),
     )
-    lines = render(rnd, 120, preds, ["Ladder", "Home ground", "Coin flip"]).splitlines()
+    lines = render(rnd, 120, preds, ["Ladder", "Home Ground", "Coin flip"]).splitlines()
     game_line = next(line for line in lines if "100–80" in line)
     assert "Consensus" in "\n".join(lines)
-    assert "ADE by 15 ✓" in game_line and "2/3" in game_line
+    assert "ADE by 15 ✓" in game_line and "67%" in game_line
     below = lines[lines.index(game_line) + 1 : lines.index(game_line) + 4]
     assert [line.split()[0] for line in below] == ["Ladder", "Home", "Coin"]
     assert all(line.startswith("  ") for line in below)
     assert "ADE by 10 ✓" in below[0] and "ADE by 20 ✓" in below[1] and "GWS ✗" in below[2]
 
 
-def test_single_engine_has_no_vote_count():
+def test_single_engine_has_no_support_share():
     g = played(100, 80)
     out = render(Round(2026, 1, "Round 1", [g]), 100, tips_for(g, Ladder=Prediction(1)), ["Ladder"])
-    assert "1/1" not in out
+    assert "100%" not in out
     assert "  Ladder" in out
 
 
@@ -127,3 +127,30 @@ def test_upcoming_tip_has_no_mark():
         ["Ladder"],
     )
     assert "GWS" in out and "✓" not in out and "✗" not in out
+
+
+def test_weights_change_consensus_and_share():
+    g = played(100, 80)
+    preds = tips_for(g, Ladder=Prediction(1, margin=10), Home_Ground=Prediction(2, margin=8))
+    rnd = Round(2026, 1, "Round 1", [g])
+    console = Console(width=120, record=True, color_system=None)
+    console.print(
+        round_view(
+            rnd, TEAMS, console, preds, ["Ladder", "Home Ground"], {"Ladder": 30, "Home Ground": 70}
+        )
+    )
+    game_line = next(line for line in console.export_text().splitlines() if "100–80" in line)
+    assert "GWS by 8 ✗" in game_line and "70%" in game_line
+
+
+def test_consensus_view():
+    from awful.render import consensus_view
+
+    console = Console(width=100, record=True, color_system=None)
+    console.print(consensus_view({"Ladder": 70, "Home Ground": 30}, {"Ladder"}, {}))
+    out = console.export_text()
+    assert "Ladder" in out and "70%" in out and "custom" in out and "default" in out
+    assert "⚠" not in out
+    console = Console(width=100, record=True, color_system=None)
+    console.print(consensus_view({"Ladder": 60, "Home Ground": 40, "New": 0}, set(), {}))
+    assert "⚠" not in console.export_text()

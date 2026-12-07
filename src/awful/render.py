@@ -89,13 +89,16 @@ def _tip(
 
 
 def _consensus(
-    game: Game, tips: dict[str, Prediction], teams: dict[int, Team]
+    game: Game,
+    tips: dict[str, Prediction],
+    teams: dict[int, Team],
+    weights: dict[str, float] | None,
 ) -> tuple[Text, Text]:
-    """The engines' consensus tip, and how many engines back it (blank for one engine)."""
-    combined = consensus(game.hteam_id, tips) if game.hteam_id is not None else None
+    """The consensus tip, and the share of engine weight behind it (blank for one engine)."""
+    combined = consensus(game.hteam_id, tips, weights) if game.hteam_id is not None else None
     if combined is None:
         return Text(), Text()
-    support = f"{combined.backers}/{combined.engines}" if combined.engines > 1 else ""
+    support = f"{combined.support:.0%}" if combined.engines > 1 else ""
     return _tip(game, combined, teams), Text(support, style="dim")
 
 
@@ -107,6 +110,7 @@ def _round_table(
     teams: dict[int, Team],
     predictions: dict[int, dict[str, Prediction]],
     engine_names: list[str],
+    weights: dict[str, float] | None,
     *,
     show_venue: bool,
     short: bool,
@@ -166,7 +170,7 @@ def _round_table(
             table.add_row(Text(day, style="bold"))
         elif tips and engine_names:
             table.add_row()  # breathing room between games with engine lines
-        tip, support = _consensus(game, tips, teams)
+        tip, support = _consensus(game, tips, teams, weights)
         row(_time(game), game=game, tip=tip, support=support)
         for name in engine_names if tips else []:
             row(
@@ -182,6 +186,7 @@ def round_view(
     console: Console,
     predictions: dict[int, dict[str, Prediction]] | None = None,
     engine_names: list[str] | None = None,
+    weights: dict[str, float] | None = None,
 ) -> RenderableType:
     """A round's games with the engines' consensus tip, and each engine's tip beneath (R6).
 
@@ -200,7 +205,50 @@ def round_view(
     ]
     unbounded = console.options.update_width(10_000)
     for layout in layouts:
-        table = _round_table(rnd, teams, predictions or {}, engine_names or [], **layout)
+        table = _round_table(rnd, teams, predictions or {}, engine_names or [], weights, **layout)
         if Measurement.get(console, unbounded, table).maximum <= console.width:
             break
     return Group(title, Text(), table)
+
+
+def _bar(share: float, width: int = 20) -> Text:
+    filled = round(share * width)
+    return Text.assemble(("━" * filled, "cyan"), ("─" * (width - filled), "grey30"))
+
+
+def _percent(value: float) -> str:
+    return f"{value:.1f}%".replace(".0%", "%")
+
+
+def consensus_view(
+    weights: dict[str, float], custom: set[str], descriptions: dict[str, str]
+) -> RenderableType:
+    """How much each engine counts towards the consensus (SPEC R20)."""
+    total = sum(weights.values())
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("Engine", no_wrap=True, style="bold")
+    table.add_column("Weight", justify="right", no_wrap=True)
+    table.add_column("", no_wrap=True)
+    table.add_column("", style="dim", no_wrap=True)
+    for name, weight in weights.items():
+        share = weight / total if total else 0.0
+        table.add_row(
+            name, _percent(weight), _bar(share), "custom" if name in custom else "default"
+        )
+
+    parts: list[RenderableType] = [Text("Consensus weights", style="bold"), Text(), table]
+    if abs(total - 100) > 1e-6:
+        parts += [
+            Text(),
+            Text(
+                f"⚠ Weights total {_percent(total)}; each engine's share is scaled to fit.",
+                style="yellow",
+            ),
+        ]
+    example = " ".join(f'"{name}={_percent(w)[:-1]}"' for name, w in weights.items())
+    parts += [
+        Text(),
+        Text.assemble(("Change with  ", "dim"), f"awful consensus set {example}"),
+        Text.assemble(("Reset with   ", "dim"), "awful consensus reset"),
+    ]
+    return Group(*parts)

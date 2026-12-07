@@ -175,7 +175,7 @@ def test_consensus_majority_and_backers_margin():
         },
     )
     assert (combined.winner_id, combined.margin) == (BEES, 15)
-    assert (combined.backers, combined.engines) == (2, 3)
+    assert combined.support == pytest.approx(2 / 3) and combined.engines == 3
 
 
 def test_consensus_margin_ignores_engines_without_one():
@@ -198,9 +198,50 @@ def test_consensus_even_split_without_margins_goes_home():
     assert consensus(ANTS, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == ANTS
 
 
-def test_consensus_weights():
-    tips = {"a": Prediction(ANTS), "b": Prediction(BEES), "c": Prediction(BEES)}
-    assert consensus(ANTS, tips, weights={"a": 3}).winner_id == ANTS
+def test_consensus_weights_decide_winner_and_support():
+    tips = {"Ladder": Prediction(ANTS, margin=10), "Home Ground": Prediction(BEES, margin=8)}
+    combined = consensus(ANTS, tips, {"Ladder": 60, "Home Ground": 40})
+    assert (combined.winner_id, combined.margin, combined.support) == (ANTS, 10, 0.6)
+    flipped = consensus(ANTS, tips, {"Ladder": 30, "Home Ground": 70})
+    assert (flipped.winner_id, flipped.margin, flipped.support) == (BEES, 8, 0.7)
+
+
+def test_consensus_margin_is_weighted_average_of_backers():
+    tips = {"a": Prediction(ANTS, margin=10), "b": Prediction(ANTS, margin=20)}
+    assert consensus(ANTS, tips, {"a": 75, "b": 25}).margin == pytest.approx(12.5)
+
+
+def test_consensus_even_weight_split_uses_margin_then_home():
+    tips = {"a": Prediction(ANTS, margin=5), "b": Prediction(BEES, margin=9)}
+    assert consensus(ANTS, tips, {"a": 50, "b": 50}).winner_id == BEES
+    level = {"a": Prediction(ANTS), "b": Prediction(BEES)}
+    assert consensus(BEES, level, {"a": 50, "b": 50}).winner_id == BEES
+
+
+def test_zero_weight_engine_does_not_count():
+    tips = {"a": Prediction(ANTS, margin=50), "b": Prediction(BEES, margin=5)}
+    combined = consensus(ANTS, tips, {"a": 0, "b": 100})
+    assert (combined.winner_id, combined.margin, combined.support) == (BEES, 5, 1.0)
+
+
+def test_all_zero_weights_fall_back_to_equal():
+    tips = {"a": Prediction(ANTS), "b": Prediction(ANTS), "c": Prediction(BEES)}
+    assert consensus(BEES, tips, {"a": 0, "b": 0, "c": 0}).winner_id == ANTS
+
+
+def test_default_weights(conn):
+    from awful.engines import consensus_weights
+
+    assert consensus_weights(conn) == {"Ladder": 60, "Home Ground": 40}
+    db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
+    assert consensus_weights(conn) == {"Ladder": 70, "Home Ground": 30}
+
+
+def test_find_engine_ignores_case():
+    from awful.engines import find_engine
+
+    assert find_engine("home ground").name == "Home Ground"
+    assert find_engine("nope") is None
 
 
 def test_consensus_of_nothing():

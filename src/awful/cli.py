@@ -17,8 +17,14 @@ from typer.core import TyperCommand
 
 from awful import __version__, db
 from awful.config import default_db_path
-from awful.engines import load_engines, predict_games
-from awful.render import round_view
+from awful.engines import (
+    consensus_weights,
+    engine_classes,
+    find_engine,
+    load_engines,
+    predict_games,
+)
+from awful.render import consensus_view, round_view
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
@@ -99,7 +105,8 @@ def _show_round(conn: sqlite3.Connection, rnd: Round) -> None:
     engines = load_engines(conn)
     predictions = predict_games(engines, rnd.games)
     names = [e.name for e in engines]
-    console.print(round_view(rnd, _teams(conn), console, predictions, names))
+    weights = consensus_weights(conn)
+    console.print(round_view(rnd, _teams(conn), console, predictions, names, weights))
 
 
 def _version_callback(value: bool) -> None:
@@ -208,3 +215,110 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
 def engines() -> None:
     """Show each prediction engine's historical results."""
     _not_yet("Engine results")
+
+
+# --- consensus weights (SPEC R20) ---------------------------------------------
+
+consensus_app = typer.Typer(
+    help="Show or change how much each engine counts towards the consensus.",
+    rich_markup_mode="rich",
+)
+app.add_typer(consensus_app, name="consensus")
+
+
+def _show_consensus(conn: sqlite3.Connection) -> None:
+    custom = set(db.engine_weights(conn)) & {c.name for c in engine_classes()}
+    descriptions = {c.name: c.description for c in engine_classes()}
+    console.print(consensus_view(consensus_weights(conn), custom, descriptions))
+
+
+@consensus_app.callback(invoke_without_command=True)
+def consensus_show(ctx: typer.Context) -> None:
+    """Show each engine's share of the consensus."""
+    if ctx.invoked_subcommand is None:
+        with _open(ctx) as conn:
+            _show_consensus(conn)
+
+
+def _parse_rating(text: str) -> tuple[str, float]:
+    name, sep, value = text.rpartition("=")
+    engine = find_engine(name.strip()) if sep else None
+    if engine is None:
+        known = ", ".join(f'"{c.name}"' for c in engine_classes())
+        raise typer.BadParameter(f"{text!r} — expected ENGINE=PERCENT; engines: {known}")
+    try:
+        weight = float(value.strip().removesuffix("%"))
+    except ValueError:
+        raise typer.BadParameter(f"{text!r} — {value!r} isn't a number") from None
+    if not 0 <= weight <= 100:
+        raise typer.BadParameter(f"{text!r} — percentages must be between 0 and 100")
+    return engine.name, weight
+
+
+class _SetCommand(TyperCommand):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["ENGINE=PERCENT..."]
+
+
+def _rebalance(current: dict[str, float], updates: dict[str, float]) -> dict[str, float]:
+    """Apply `updates`, scaling the engines not mentioned so the total is 100%.
+
+    Unmentioned engines keep their proportions to each other (or share equally if they
+    all have no weight). If every engine is mentioned, nothing is adjusted.
+    """
+    others = [name for name in current if name not in updates]
+    remaining = 100 - sum(updates.values())
+    if not others or remaining < 0:
+        return current | updates
+    base = sum(current[name] for name in others)
+    scaled = {
+        name: remaining * (current[name] / base if base else 1 / len(others)) for name in others
+    }
+    return current | updates | scaled
+
+
+@consensus_app.command("set", cls=_SetCommand)
+def consensus_set(
+    ctx: typer.Context,
+    ratings: Annotated[
+        list[str],
+        typer.Argument(
+            metavar="ENGINE=PERCENT...",
+            help='e.g. [bold]"Ladder=70" "Home Ground=30"[/]. Must total 100%.',
+            show_default=False,
+        ),
+    ],
+) -> None:
+    """Change engines' shares of the consensus; the new shares are saved.
+
+    Engines you don't mention are scaled to make the total 100%, e.g.
+    [bold]awful consensus set Ladder=80[/] gives the other engines 20% between them.
+    """
+    updates = dict(_parse_rating(r) for r in ratings)
+    with _open(ctx) as conn:
+        current = consensus_weights(conn)
+        weights = _rebalance(current, updates)
+        total = sum(weights.values())
+        if abs(total - 100) > 1e-6:
+            err_console.print(
+                f"[bold red]✗[/] Weights must total 100%, but these come to {total:g}%."
+            )
+            raise typer.Exit(1)
+        db.set_engine_weights(conn, weights)
+        console.print("[green]✓[/] Consensus weights saved")
+        adjusted = [n for n in weights if n not in updates and weights[n] != current[n]]
+        if adjusted:
+            names = ", ".join(f"{n} to {weights[n]:g}%" for n in adjusted)
+            console.print(f"[dim]  Adjusted {names} so the total is 100%.[/dim]")
+        console.print()
+        _show_consensus(conn)
+
+
+@consensus_app.command("reset")
+def consensus_reset(ctx: typer.Context) -> None:
+    """Restore every engine's default share of the consensus."""
+    with _open(ctx) as conn:
+        db.clear_engine_weights(conn)
+        console.print("[green]✓[/] Consensus weights reset to defaults")
+        console.print()
+        _show_consensus(conn)

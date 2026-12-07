@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
-"""The "Home ground" engine: tip the team playing at its home ground (SPEC R19)."""
+"""The "Home Ground" engine: tip the team playing at its home ground (SPEC R19)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ NEUTRAL_MARGIN = 1.0
 
 @register
 class HomeGroundEngine(Engine):
-    name = "Home ground"
+    name = "Home Ground"
+    default_weight = 40
     description = (
         "Tips the team playing at its home ground, by 8 points. If the ground is home to "
         "both teams, tips the listed home team by half that; if it's home to neither, "
