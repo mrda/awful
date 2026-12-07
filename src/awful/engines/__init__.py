@@ -6,6 +6,7 @@
 # Built-in engines register themselves on import, in display order.
 from awful.engines import ladder as _ladder  # noqa: F401  (isort: skip)
 from awful.engines import home_ground as _home_ground  # noqa: F401  (isort: skip)
+from awful.engines import streak as _streak  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     Consensus,
     Engine,

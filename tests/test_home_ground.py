@@ -43,8 +43,8 @@ def tip(engine, home, away, venue):
     return winner, p.margin
 
 
-def test_registered_after_ladder():
-    assert [c.name for c in engine_classes()] == ["Ladder", "Home Ground"]
+def test_engine_order():
+    assert [c.name for c in engine_classes()] == ["Ladder", "Home Ground", "Streak"]
 
 
 def test_listed_home_team_at_home(engine):

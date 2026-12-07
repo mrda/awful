@@ -55,10 +55,11 @@ _Numbered R1, R2, R3, …_
   - **Shared ground** (the venue is home to both teams, e.g. Collingwood v Richmond at the MCG): tip the listed home team, at half the usual margin.
   - **Neutral ground** (the venue is home to neither team, e.g. Adelaide v Melbourne in Darwin): tip the listed home team, by 1 point.
 - **R20 — Consensus weights.** Each engine has a consensus weight: the percentage of the decision it accounts for. Weights total 100%.
-  - **Defaults:** Ladder 60%, Home Ground 40%.
+  - **Defaults:** Ladder 50%, Home Ground 30%, Streak 20%.
   - **`awful consensus`** displays each engine's weight, and whether it is the default or the user's own.
   - **`awful consensus set ENGINE=PERCENT...`** changes weights (e.g. `awful consensus set "Ladder=70" "Home Ground=30"`) and persists them in the local database. Engines not mentioned are scaled proportionally so the total stays 100%; an explicit set that doesn't total 100% is rejected.
   - **`awful consensus reset`** restores the defaults.
+- **R21 — Streak prediction engine.** An engine named **"Streak"** scores each team one point per consecutive win this season going into the round (a loss or draw resets the score to zero), and tips the team with the higher score. Its predicted margin is 3 points per point of difference, derived from historical results. If the scores are level, it tips the listed home team by 1 point.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 
