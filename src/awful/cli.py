@@ -10,12 +10,13 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from typer.core import TyperCommand
 
 from awful import __version__, db
 from awful.config import default_db_path
 from awful.render import round_view
 from awful.rounds import get_round, round_to_show, season_year
-from awful.squiggle import SquiggleClient
+from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
 app = typer.Typer(
@@ -86,8 +87,8 @@ def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
         yield conn
 
 
-def _team_names(conn: sqlite3.Connection) -> dict[int, str]:
-    return {t.id: t.name for t in db.teams(conn)}
+def _teams(conn: sqlite3.Connection) -> dict[int, Team]:
+    return {t.id: t for t in db.teams(conn)}
 
 
 def _version_callback(value: bool) -> None:
@@ -130,7 +131,7 @@ def main(
             if rnd is None:
                 _not_yet("Engine results")  # R5 fallback; filled in by milestone 7
                 return
-            console.print(round_view(rnd, _team_names(conn), console.width))
+            console.print(round_view(rnd, _teams(conn), console.width))
 
 
 @app.command()
@@ -148,25 +149,48 @@ def update(ctx: typer.Context) -> None:
         console.print("[green]✓[/] Up to date")
 
 
-@app.command("round")
+class _RoundCommand(TyperCommand):
+    """Show the usage as `[YEAR] ROUND` rather than typer's default rendering."""
+
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["[YEAR] ROUND"]
+
+
+@app.command("round", cls=_RoundCommand)
 def round_(
     ctx: typer.Context,
-    number: Annotated[int, typer.Argument(help="Round number (0 = Opening Round).", min=0)],
-    year: Annotated[
-        int | None,
-        typer.Option(help="Season. Defaults to the season awful is currently showing."),
+    first: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
+    second: Annotated[
+        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
     ] = None,
 ) -> None:
-    """Show a given round and its predictions."""
+    """Show a round and its predictions.
+
+    [bold]awful round 6[/] shows round 6 of the current season;
+    [bold]awful round 2021 6[/] shows round 6 of 2021. Round 0 is the Opening Round.
+    """
     with _open(ctx) as conn:
-        if year is None:
+        if second is not None:
+            year, number = first, second
+        else:
+            number = first
             showing = round_to_show(conn)
             year = showing.year if showing else season_year()
         rnd = get_round(conn, year, number)
         if rnd is None:
-            err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
-            raise typer.Exit(1)
-        console.print(round_view(rnd, _team_names(conn), console.width))
+            _report_missing_round(conn, year, number)
+        console.print(round_view(rnd, _teams(conn), console.width))
+
+
+def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> None:
+    years = db.stored_years(conn)
+    err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
+    if years and year not in years:
+        err_console.print(
+            f"[dim]  awful keeps the last 10 completed seasons; "
+            f"stored: {_format_years(years)}.[/dim]"
+        )
+    raise typer.Exit(1)
 
 
 @app.command()

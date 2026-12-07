@@ -39,9 +39,10 @@ _Numbered R1, R2, R3, …_
 - **R14 — CLI commands.** Polished terminal output using `rich`.
   - `awful` — show the current round and each engine's predictions (R5, R6).
   - `awful update` — fetch new data (R1, R2).
-  - `awful round <n>` — show a given round and its predictions.
+  - `awful round [<year>] <n>` — show a given round (of the current season, or of `<year>`) and its predictions (R16).
   - `awful engines` — show each engine's historical results (R9).
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
+- **R16 — Historical rounds.** Display any stored round from history, e.g. `awful round 2021 6` shows Round 6 of 2021, in the same format as a current round. Completed games also show the result (which team won, or a draw, and by how much) and the final scores.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 

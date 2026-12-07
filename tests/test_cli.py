@@ -40,7 +40,7 @@ def test_version():
 
 
 def test_round_rejects_negative():
-    assert runner.invoke(app, ["round", "-1"]).exit_code != 0
+    assert runner.invoke(app, ["round", "--", "-1"]).exit_code != 0
 
 
 def test_default_loads_data_on_first_run(squiggle):
@@ -90,16 +90,37 @@ def test_format_years(years, expected):
     assert awful.cli._format_years(years) == expected
 
 
-def test_round_shows_games(squiggle):
+def test_round_with_year(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["round", "0", "--year", "2026"])
+    result = runner.invoke(app, ["round", "2026", "0"])
+    assert result.exit_code == 0, result.output
+    assert "2026 · Opening Round" in result.output
+    assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
+
+
+def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["round", "1"])
     assert result.exit_code == 0
-    assert "Opening Round" in result.output
-    assert "Sydney" in result.output and "132–69" in result.output
+    # In the off-season the CLI shows next season; outside it, the current one.
+    assert "· Round 1" in result.output
 
 
 def test_round_missing_fails_clearly(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["round", "30", "--year", "2026"])
+    result = runner.invoke(app, ["round", "2026", "30"])
     assert result.exit_code == 1
     assert "No 2026 round 30" in result.output
+
+
+def test_round_outside_stored_seasons_explains(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["round", "1990", "1"])
+    assert result.exit_code == 1
+    assert "last 10 completed seasons" in result.output
+
+
+def test_round_usage():
+    result = runner.invoke(app, ["round", "--help"])
+    assert "[YEAR] ROUND" in result.output
+    assert runner.invoke(app, ["round"]).exit_code != 0
