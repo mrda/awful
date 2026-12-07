@@ -20,3 +20,9 @@ An Australian Football League (AFL) tipping app.
 4. **Log prompts in PROMPTS.md.** Append each user prompt, verbatim (typos included), as the next numbered entry in `PROMPTS.md`. Skip simple yes/no answers to questions; record any answer that adds direction or detail.
 
 5. **Work only in the virtualenv.** All development happens in the project's `.venv`. Install dependencies only into the venv (via `uv add` / `uv sync`, or `uv pip` targeting `.venv`). Never install into the system Python or user site-packages, e.g. no `sudo pip`, `pip install --user` or global `uv tool`/`pipx` installs for project needs.
+
+6. **License headers.** awful is GPL-2.0-or-later. Every new Python file starts with:
+   ```python
+   # SPDX-License-Identifier: GPL-2.0-or-later
+   # Copyright (C) 2026 Michael Davies
+   ```

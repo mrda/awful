@@ -2,26 +2,291 @@
 
 A small app for predicting Australian Football League (AFL) game results.
 
-awful pulls men's AFL fixture and results data from the [Squiggle API](https://api.squiggle.com.au/), stores it in a local SQLite database, and runs pluggable prediction engines to tip the winner of each game in the current round.
+awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines that tip each game are on the way.
 
-> **Status:** early development. The CLI is being built first; a web app is planned for later.
+> **Status:** early development. The data layer, ladder and round views work today; the prediction engines are next. A web app is planned for later. See [What's coming](#whats-coming).
+
+## Contents
+
+- [Requirements](#requirements)
+- [Install](#install)
+- [Usage](#usage)
+  - [See the current round](#see-the-current-round)
+  - [Look up any round](#look-up-any-round)
+  - [Update the data](#update-the-data)
+  - [Use a different database](#use-a-different-database)
+  - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
+- [How it works](#how-it-works)
+- [What's coming](#whats-coming)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Credits](#credits)
+- [License](#license)
 
 ## Requirements
 
 - Python 3.14+
 - [uv](https://docs.astral.sh/uv/)
+- A network connection for the first run (afterwards awful works offline)
 
-## Getting started
+## Install
 
 ```sh
 git clone https://github.com/mrda/awful.git
 cd awful
 uv sync
+```
+
+`uv sync` creates a virtualenv in `.venv` and installs awful and its dependencies there. Nothing is installed system-wide.
+
+Run awful through uv:
+
+```sh
 uv run awful
+```
+
+Or activate the virtualenv to use plain `awful`:
+
+```sh
+source .venv/bin/activate
+awful
+```
+
+The examples below use plain `awful`.
+
+## Usage
+
+```
+$ awful --help
+
+ Usage: awful [OPTIONS] COMMAND [ARGS]...
+
+ Predict Australian Football League (AFL) game results.
+
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --db             <file>  Database file to use.                               │
+│                          [default: (~/.local/share/awful/awful.db)]          │
+│ --version        <bool>  Show the version and exit.                          │
+│ --help           <bool>  Show this message and exit.                         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ update   Fetch new fixture and results data.                                 │
+│ round    Show a round and its predictions.                                   │
+│ engines  Show each prediction engine's historical results.                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+```
+
+### See the current round
+
+Run `awful` with no arguments to see the round that matters right now:
+
+- **During the season:** the current round, i.e. the earliest home-and-away round with games still to play.
+- **In the off-season:** next season's first round (the Opening Round if there is one), once the fixture is published.
+
+```
+$ awful
+2027 · Round 1  next season
+
+Wed 17 Mar
+7:30pm AEDT            Sydney     v     Geelong           S.C.G.
+
+Thu 18 Mar
+5:10pm AWST         Fremantle     v     Western Bulldogs  Perth Stadium
+
+Fri 19 Mar
+7:50pm AEDT          Hawthorn     v     Brisbane Lions    M.C.G.
+
+Sat 20 Mar
+12:35pm AEDT         Richmond     v     Carlton           M.C.G.
+3:45pm ACDT          Adelaide     v     GWS Giants        Adelaide Oval
+7:40pm AEDT          St Kilda     v     Collingwood       M.C.G.
+
+Sun 21 Mar
+1:10pm AEDT   North Melbourne     v     Port Adelaide     Docklands
+3:15pm AEDT         Melbourne     v     Essendon          M.C.G.
+3:10pm AWST        West Coast     v     Gold Coast        Perth Stadium
+```
+
+Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
+
+On the very first run, awful downloads about 11 seasons of data, which takes around 10 seconds. After that, plain `awful` checks Squiggle for new data at most once an hour.
+
+### Look up any round
+
+`awful round [YEAR] ROUND` shows a single round. Round 0 is the Opening Round.
+
+```sh
+awful round 6          # round 6 of the season awful is currently showing
+awful round 2021 6     # round 6 of 2021
+awful round 2026 0     # the 2026 Opening Round
+```
+
+Played games show the final score, the winner in bold, and the result:
+
+```
+$ awful round 2021 6
+2021 · Round 6
+
+Fri 23 Apr
+7:50pm AEST      GWS Giants  65–104   Western Bulldogs  WBD by 39  Manuka Oval
+
+Sat 24 Apr
+1:45pm AEST         Geelong  136–39   West Coast        GEE by 97  Kardinia Park
+1:45pm AEST      Gold Coast  100–60   Sydney            GCS by 40  Carrara
+4:35pm AEST         Carlton  85–103   Brisbane Lions    BRI by 18  Docklands
+7:25pm AEST       Melbourne   82–48   Richmond          MEL by 34  M.C.G.
+6:15pm AWST       Fremantle   99–48   North Melbourne   FRE by 51  Perth Stadium
+
+Sun 25 Apr
+12:30pm AEST       Hawthorn  102–99   Adelaide          HAW by 3   York Park
+3:20pm AEST     Collingwood  85–109   Essendon          ESS by 24  M.C.G.
+6:10pm ACST   Port Adelaide   93–39   St Kilda          POR by 54  Adelaide Oval
+```
+
+Drawn games show `Draw` in the result column.
+
+The layout adapts to your terminal. On narrower terminals the venue is dropped, then team names are abbreviated, so scores and results are never cut off:
+
+```
+$ awful round 2021 6        # in a 60-column terminal
+2021 · Round 6
+
+Fri 23 Apr
+7:50pm AEST   GWS  65–104   WBD  WBD by 39
+
+Sat 24 Apr
+1:45pm AEST   GEE  136–39   WCE  GEE by 97
+1:45pm AEST   GCS  100–60   SYD  GCS by 40
+...
+```
+
+awful keeps the last 10 completed seasons. Asking for anything older says so:
+
+```
+$ awful round 1990 1
+✗ No 1990 round 1 in the local data.
+  awful keeps the last 10 completed seasons; stored: 2017–2027.
+```
+
+### Update the data
+
+`awful update` always checks Squiggle for new results and fixture changes, regardless of when it last checked:
+
+```
+$ awful update
+✓ Up to date · 2027 · 218 games
+```
+
+The message lists the seasons that were refreshed. Completed seasons are never downloaded again, so a routine update only fetches the current and next season.
+
+If Squiggle can't be reached, awful keeps working from its local data and tells you how fresh that data is:
+
+```
+$ awful update
+⚠ Stale data — couldn't reach Squiggle; last updated 8 Dec 2026, 8:43am.
+```
+
+If there's no local data yet, for example on a first run without a connection, awful says so and exits:
+
+```
+$ awful
+✗ Couldn't download AFL data.
+  Could not reach Squiggle: <reason>
+  Check your connection, then run awful update.
+```
+
+### Use a different database
+
+By default the database lives at `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME` if you set it). Use `--db` to choose another file. It goes before the command:
+
+```sh
+awful --db ~/footy/awful.db
+awful --db ~/footy/awful.db round 2024 10
+awful --db /tmp/scratch.db update
+```
+
+### Identify yourself to Squiggle
+
+awful identifies itself to Squiggle with the User-Agent `awful/<version>`. Squiggle asks API users to include contact details so they can get in touch if something goes wrong. To add yours, set `AWFUL_CONTACT`:
+
+```sh
+export AWFUL_CONTACT="you@example.com"
+awful update    # sends "awful/0.1.0 (you@example.com)"
+```
+
+awful never sends contact details unless you set this variable.
+
+## How it works
+
+- **Data:** fixtures and results for the last 10 completed seasons, plus the current season and next season's fixture, are stored in SQLite. Each season is saved as soon as it downloads, so an interrupted first run resumes where it stopped.
+- **Grounds:** Squiggle has used several names for some grounds over the years (Marvel Stadium and Docklands, for example). awful merges them so records at a ground aren't split.
+- **Ladder:** computed from stored results for any season and round (4 points for a win, 2 for a draw, ties broken by percentage). It is tested against Squiggle's official standings.
+- **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
+
+## What's coming
+
+The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
+
+| Milestone | Status |
+|---|---|
+| 1. Project scaffold | Done |
+| 2. Squiggle client | Done |
+| 3. Local database and sync | Done |
+| 4. Ladder and tipping queries | Done |
+| 5. Current round and round view | Done |
+| 6. Prediction framework and ladder engine | Next |
+| 7. Engine evaluation (`awful engines`) | Planned |
+| 8. CLI polish | Planned |
+
+Until milestone 7, `awful engines` prints a placeholder. Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
+
+## Development
+
+All development happens in the project virtualenv:
+
+```sh
+uv sync                    # install awful plus dev tools (pytest, ruff)
+uv run pytest              # run the test suite
+uv run ruff check          # lint
+uv run ruff format         # format
+```
+
+The tests never use the network. They run against saved Squiggle responses in `tests/fixtures/squiggle/`. To refresh those (this makes live requests to Squiggle):
+
+```sh
+uv run python scripts/capture_fixtures.py 2026 2027
+```
+
+Project layout:
+
+```
+src/awful/
+  cli.py        commands: awful, update, round, engines
+  squiggle.py   Squiggle API client
+  db.py         SQLite schema, migrations and storage
+  sync.py       initial load and incremental updates
+  ladder.py     ladder at any round
+  queries.py    head-to-head, ground records, streaks, ladder positions
+  rounds.py     which round to show
+  venues.py     canonical ground names and time zones
+  render.py     terminal views
 ```
 
 ## Documentation
 
-- [SPEC.md](SPEC.md) — what awful does: requirements, scope and future work.
-- [PLAN.md](PLAN.md) — how the CLI is being built.
-- [PROMPTS.md](PROMPTS.md) — the prompts used to develop the project.
+- [SPEC.md](SPEC.md): what awful does (requirements, scope and future work).
+- [PLAN.md](PLAN.md): how the CLI is being built.
+- [CLAUDE.md](CLAUDE.md): project guidelines.
+- [PROMPTS.md](PROMPTS.md): the prompts used to develop the project.
+
+## Credits
+
+Fixture and results data comes from [Squiggle](https://squiggle.com.au/), which generously provides a free API for AFL data.
+
+## License
+
+Copyright (C) 2026 Michael Davies
+
+awful is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later version. See [LICENSE](LICENSE) for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.

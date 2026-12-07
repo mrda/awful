@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Client for the Squiggle AFL API (https://api.squiggle.com.au/)."""
 
 from __future__ import annotations

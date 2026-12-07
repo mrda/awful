@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Queries over the local database that are useful for tipping (SPEC R3).
 
 Cross-season queries take an optional `before` cutoff so prediction engines can be

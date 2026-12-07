@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Which round to show (SPEC R5, R10)."""
 
 from __future__ import annotations

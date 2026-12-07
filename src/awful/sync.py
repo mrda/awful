@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Load and refresh the local database from Squiggle (SPEC R1, R2, R11)."""
 
 from __future__ import annotations
