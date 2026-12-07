@@ -13,6 +13,8 @@ from rich.console import Console
 
 from awful import __version__, db
 from awful.config import default_db_path
+from awful.render import round_view
+from awful.rounds import get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient
 from awful.sync import SyncResult, needs_sync, sync
 
@@ -84,6 +86,10 @@ def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
         yield conn
 
 
+def _team_names(conn: sqlite3.Connection) -> dict[int, str]:
+    return {t.id: t.name for t in db.teams(conn)}
+
+
 def _version_callback(value: bool) -> None:
     if value:
         console.print(f"awful {__version__}")
@@ -120,7 +126,11 @@ def main(
                 result = _run_sync(conn)
                 if not result.ok:
                     _report_offline(conn, result)
-        _not_yet("Current round")
+            rnd = round_to_show(conn)
+            if rnd is None:
+                _not_yet("Engine results")  # R5 fallback; filled in by milestone 7
+                return
+            console.print(round_view(rnd, _team_names(conn), console.width))
 
 
 @app.command()
@@ -140,10 +150,23 @@ def update(ctx: typer.Context) -> None:
 
 @app.command("round")
 def round_(
+    ctx: typer.Context,
     number: Annotated[int, typer.Argument(help="Round number (0 = Opening Round).", min=0)],
+    year: Annotated[
+        int | None,
+        typer.Option(help="Season. Defaults to the season awful is currently showing."),
+    ] = None,
 ) -> None:
     """Show a given round and its predictions."""
-    _not_yet(f"Round {number}")
+    with _open(ctx) as conn:
+        if year is None:
+            showing = round_to_show(conn)
+            year = showing.year if showing else season_year()
+        rnd = get_round(conn, year, number)
+        if rnd is None:
+            err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
+            raise typer.Exit(1)
+        console.print(round_view(rnd, _team_names(conn), console.width))
 
 
 @app.command()

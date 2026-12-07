@@ -88,3 +88,18 @@ def test_offline_with_data_shows_stale_notice(squiggle):
 )
 def test_format_years(years, expected):
     assert awful.cli._format_years(years) == expected
+
+
+def test_round_shows_games(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["round", "0", "--year", "2026"])
+    assert result.exit_code == 0
+    assert "Opening Round" in result.output
+    assert "Sydney" in result.output and "132–69" in result.output
+
+
+def test_round_missing_fails_clearly(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["round", "30", "--year", "2026"])
+    assert result.exit_code == 1
+    assert "No 2026 round 30" in result.output
