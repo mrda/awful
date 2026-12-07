@@ -43,3 +43,5 @@ A log of the prompts used to develop this project.
 20. let's checkpoint all the work we've done so far
 
 21. I think we should fix that! First, populate a simple README.md file. Let's create a new github project under the "mrda" user with the same project name "awful", and  let's push what we have so far there. It can be a public project.
+
+22. I think we're ready to implement milestone 1

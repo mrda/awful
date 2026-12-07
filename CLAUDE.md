@@ -6,6 +6,7 @@ An Australian Football League (AFL) tipping app.
 
 - Python project managed with [uv](https://docs.astral.sh/uv/); source lives in `src/awful/`.
 - Add dependencies with `uv add <pkg>` (or `uv add --dev <pkg>`); run code with `uv run ...`.
+- Run tests with `uv run pytest`; lint and format with `uv run ruff check` and `uv run ruff format`.
 - Git is used for version control.
 
 ## Guidelines
