@@ -50,6 +50,9 @@ _Numbered R1, R2, R3, …_
   - **Winner:** the team tipped by the majority of engines. All engines are weighted equally for now.
   - **Margin:** the average predicted margin of the engines that tipped the consensus winner (ignoring engines that don't predict a margin).
   - **Ties:** if the vote is split evenly, the team whose backers predict the larger average margin wins; failing that, the home team.
+- **R19 — Home ground prediction engine.** An engine named **"Home ground"** tips the team playing at one of its regular home grounds, by a margin derived from historical home-ground advantage (8 points). Home grounds: the MCG for Collingwood, Richmond, Melbourne and Hawthorn; Docklands for St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; each other club's main ground. Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. Special cases:
+  - **Shared ground** (the venue is home to both teams, e.g. Collingwood v Richmond at the MCG): tip the listed home team, at half the usual margin.
+  - **Neutral ground** (the venue is home to neither team, e.g. Adelaide v Melbourne in Darwin): tip the listed home team, by 1 point.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 
