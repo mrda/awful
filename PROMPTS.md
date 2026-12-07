@@ -99,3 +99,5 @@ A log of the prompts used to develop this project.
 48. Let's checkpoint these commits
 
 49. Let's push (mea culpa)
+
+50. Let's add another prediction engine: Streak. We want to choose teams that are on a winning streak. Score these as one point per consecutive win. The team with the biggest score is what is selected here. Give this a consensus rating of 20% by default, reducing the default values for the other two prediction engines by 10% each.

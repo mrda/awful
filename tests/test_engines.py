@@ -232,9 +232,10 @@ def test_all_zero_weights_fall_back_to_equal():
 def test_default_weights(conn):
     from awful.engines import consensus_weights
 
-    assert consensus_weights(conn) == {"Ladder": 60, "Home Ground": 40}
+    assert consensus_weights(conn) == {"Ladder": 50, "Home Ground": 30, "Streak": 20}
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
-    assert consensus_weights(conn) == {"Ladder": 70, "Home Ground": 30}
+    # Streak has no stored weight, so it keeps its default.
+    assert consensus_weights(conn) == {"Ladder": 70, "Home Ground": 30, "Streak": 20}
 
 
 def test_find_engine_ignores_case():
