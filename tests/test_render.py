@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from rich.console import Console
 
+from awful.engines import Prediction
 from awful.render import _time, round_view
 from awful.rounds import Round
 from awful.squiggle import Game, Team
@@ -35,9 +36,9 @@ TEAMS = {
 }
 
 
-def render(rnd, width):
+def render(rnd, width, predictions=None, engine_names=None):
     console = Console(width=width, record=True, color_system=None)
-    console.print(round_view(rnd, TEAMS, width))
+    console.print(round_view(rnd, TEAMS, console, predictions, engine_names))
     return console.export_text()
 
 
@@ -58,7 +59,7 @@ def test_completed_round_shows_result_at_every_width():
     assert "Sat 7 Mar" in wide and "8:30pm ACDT" in wide
     assert "GWS Giants" in wide and "100–80" in wide and "ADE by 20" in wide
     assert "Adelaide Oval" in wide
-    medium = render(rnd, 80)
+    medium = render(rnd, 60)
     assert "GWS Giants" in medium and "ADE by 20" in medium and "Adelaide Oval" not in medium
     narrow = render(rnd, 50)
     assert "GWS " in narrow and "ADE by 20" in narrow and "…" not in narrow
@@ -77,3 +78,28 @@ def test_upcoming_round_has_no_result_column_and_keeps_names():
 def test_off_season_label():
     rnd = Round(2027, 1, "Round 1", [make(datetime(2027, 3, 18, 8, tzinfo=UTC), "M.C.G.")], True)
     assert "next season" in render(rnd, 80)
+
+
+def test_engine_tips_labelled_by_name_and_marked():
+    games = [played(100, 80)]
+    rnd = Round(2026, 1, "Round 1", games)
+    right = render(rnd, 100, {games[0].id: {"Ladder": Prediction(1)}}, ["Ladder"])
+    assert "Ladder" in right and "ADE ✓" in right
+    wrong = render(rnd, 100, {games[0].id: {"Ladder": Prediction(2)}}, ["Ladder"])
+    assert "GWS ✗" in wrong
+
+
+def test_tips_survive_narrow_terminals():
+    games = [played(100, 80)]
+    out = render(
+        Round(2026, 1, "Round 1", games), 50, {games[0].id: {"Ladder": Prediction(1)}}, ["Ladder"]
+    )
+    assert "Ladder" in out and "ADE ✓" in out and "ADE by 20" in out and "…" not in out
+
+
+def test_upcoming_tip_has_no_mark():
+    upcoming = make(datetime(2026, 3, 7, 10, tzinfo=UTC), "Adelaide Oval")
+    out = render(
+        Round(2026, 1, "Round 1", [upcoming]), 100, {1: {"Ladder": Prediction(2)}}, ["Ladder"]
+    )
+    assert "GWS" in out and "✓" not in out and "✗" not in out
