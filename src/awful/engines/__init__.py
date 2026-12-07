@@ -3,7 +3,9 @@
 
 """Prediction engines. Importing this package registers every built-in engine."""
 
-from awful.engines import ladder as _ladder  # noqa: F401  (registers the Ladder engine)
+# Built-in engines register themselves on import, in display order.
+from awful.engines import ladder as _ladder  # noqa: F401  (isort: skip)
+from awful.engines import home_ground as _home_ground  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     Consensus,
     Engine,

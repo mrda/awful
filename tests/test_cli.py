@@ -95,11 +95,11 @@ def test_format_years(years, expected):
 
 def test_round_with_year(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["round", "2026", "0"])
+    result = runner.invoke(app, ["round", "2026", "0"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     assert "2026 · Opening Round" in result.output
     assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
-    assert "Ladder" in result.output
+    assert "Ladder" in result.output and "Home ground" in result.output
 
 
 def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):

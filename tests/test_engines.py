@@ -53,7 +53,7 @@ def tip(conn, year, rnd, home, away):
 
 
 def test_ladder_engine_is_registered_by_name():
-    assert [cls.name for cls in engine_classes()] == ["Ladder"]
+    assert "Ladder" in [cls.name for cls in engine_classes()]
     assert LadderEngine.description
 
 
@@ -94,7 +94,7 @@ def test_predict_games_skips_undecided_finals(conn):
     undecided = dataclasses.replace(game(2026, 25, ANTS, BEES), hteam_id=None, ateam_id=None)
     tips = predict_games(engines, [decided, undecided])
     assert set(tips) == {decided.id}
-    assert set(tips[decided.id]) == {"Ladder"}
+    assert set(tips[decided.id]) == {cls.name for cls in engine_classes()}
 
 
 def test_matchup_requires_teams():

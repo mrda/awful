@@ -68,3 +68,34 @@ def zone(venue: str) -> ZoneInfo:
     """Local time zone for a ground; Melbourne if the ground isn't known."""
     name = _ZONE_NAMES.get(canonical(venue))
     return ZoneInfo(name) if name else MELBOURNE
+
+
+# Each club's home grounds (canonical names), keyed by Squiggle team name. The MCG is
+# home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the
+# Western Bulldogs, North Melbourne, Essendon and Carlton. Secondary grounds such as
+# Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park deliberately don't count.
+HOME_GROUNDS: dict[str, frozenset[str]] = {
+    "Adelaide": frozenset({"Adelaide Oval"}),
+    "Brisbane Lions": frozenset({"Gabba"}),
+    "Carlton": frozenset({"Docklands"}),
+    "Collingwood": frozenset({"M.C.G."}),
+    "Essendon": frozenset({"Docklands"}),
+    "Fremantle": frozenset({"Perth Stadium", "Subiaco"}),
+    "Geelong": frozenset({"Kardinia Park"}),
+    "Gold Coast": frozenset({"Carrara"}),
+    "Greater Western Sydney": frozenset({"Sydney Showground"}),
+    "Hawthorn": frozenset({"M.C.G."}),
+    "Melbourne": frozenset({"M.C.G."}),
+    "North Melbourne": frozenset({"Docklands"}),
+    "Port Adelaide": frozenset({"Adelaide Oval"}),
+    "Richmond": frozenset({"M.C.G."}),
+    "St Kilda": frozenset({"Docklands"}),
+    "Sydney": frozenset({"S.C.G."}),
+    "West Coast": frozenset({"Perth Stadium", "Subiaco"}),
+    "Western Bulldogs": frozenset({"Docklands"}),
+}
+
+
+def is_home_ground(team: str, venue: str) -> bool:
+    """Whether `venue` is one of `team`'s regular home grounds (False for unknown teams)."""
+    return canonical(venue) in HOME_GROUNDS.get(team, frozenset())

@@ -85,3 +85,11 @@ A log of the prompts used to develop this project.
 41. That's great, but can you add a predicted margin for the ladder prediction engine that is displayed next to the prediction?
 
 42. I'm going to be adding quite a few prediction engines, so perhaps we'll add the prediction for each engine as a separate line under each game, properly indented. One line per prediction engine. Where the current prediction engine prediction is listed (i.e. on the same line as each game) I'd like to see the majority viewpoint of the prediction engines, including an average of the margins. For now we'll use equal weighting for the prediction engine predictions. Update SPEC.md appropriately.
+
+43. Let's add a new prediction engine called "Home ground". This one simply picks the team who is playing at their home ground. There's a few gotchas with this one. If two teams are playing who share a home ground, say Collingwood and Richmond at the MCG, pick the "home team" i.e. the team listed first, but halve the margin prediction. If two teams are playing and it's not the home team for either of them, i.e. Adelaide and Melbourne playing in Darwin, choose the team listed first but with a one point margin. Add a reworded version of this requirement to SPEC.md as well.
+
+44. Ok, let's make a few updates. The MCG is the home ground for Collingwood, Richmond, Melbourne, and Hawthorn. Docklands is the home ground for St Kilda, Western Bulldogs, North Melbourne, Essendon, and Carlton. Don't consider Marrara, Manuka, Traeger Park, Bellerive or Eureka as home grounds
+
+45. Remove york park as a home ground, and then list the teams with their home grounds for me to check
+
+46. Squish the last 3 commits
