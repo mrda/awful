@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import ClassVar
@@ -49,6 +50,54 @@ class Prediction:
         if not game.is_complete:
             return None
         return game.is_draw or game.winner_id == self.winner_id
+
+
+@dataclass(frozen=True, slots=True)
+class Consensus(Prediction):
+    """The engines' combined view of a game (SPEC R18)."""
+
+    backers: int = 0  # engines that tipped the consensus winner
+    engines: int = 0  # engines that made a prediction
+
+
+def consensus(
+    home_id: int,
+    predictions: Mapping[str, Prediction],
+    weights: Mapping[str, float] | None = None,
+) -> Consensus | None:
+    """Combine engine predictions: majority winner, average margin of its backers.
+
+    Engines are weighted equally unless `weights` (engine name -> weight) says otherwise.
+    An even split goes to the team whose backers predict the larger average margin, and
+    failing that to the home team. Returns None if there are no predictions.
+    """
+    if not predictions:
+        return None
+
+    def weight(name: str) -> float:
+        return 1.0 if weights is None else weights.get(name, 1.0)
+
+    votes: dict[int, float] = {}
+    margins: dict[int, list[float]] = {}
+    for name, p in predictions.items():
+        votes[p.winner_id] = votes.get(p.winner_id, 0.0) + weight(name)
+        if p.margin is not None:
+            margins.setdefault(p.winner_id, []).append(p.margin)
+
+    def average_margin(team_id: int) -> float | None:
+        values = margins.get(team_id)
+        return sum(values) / len(values) if values else None
+
+    def rank(team_id: int) -> tuple[float, float, bool]:
+        return (votes[team_id], average_margin(team_id) or 0.0, team_id == home_id)
+
+    winner = max(votes, key=rank)
+    return Consensus(
+        winner_id=winner,
+        margin=average_margin(winner),
+        backers=sum(1 for p in predictions.values() if p.winner_id == winner),
+        engines=len(predictions),
+    )
 
 
 class Engine(ABC):
