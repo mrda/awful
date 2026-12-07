@@ -7,7 +7,15 @@ import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 
 from awful import db
-from awful.engines import Engine, Matchup, Prediction, engine_classes, load_engines, predict_games
+from awful.engines import (
+    Engine,
+    Matchup,
+    Prediction,
+    consensus,
+    engine_classes,
+    load_engines,
+    predict_games,
+)
 from awful.engines import base as engines_base
 from awful.engines.ladder import LadderEngine
 
@@ -152,3 +160,53 @@ def test_new_team_margin_counts_it_as_last(conn):
 
 def test_no_margin_when_neither_team_ranked(conn):
     assert margin(conn, 2031, 1, CATS, DOGS) is None
+
+
+# --- consensus (SPEC R18) ---------------------------------------------------
+
+
+def test_consensus_majority_and_backers_margin():
+    combined = consensus(
+        ANTS,
+        {
+            "a": Prediction(BEES, margin=10),
+            "b": Prediction(BEES, margin=20),
+            "c": Prediction(ANTS, margin=50),
+        },
+    )
+    assert (combined.winner_id, combined.margin) == (BEES, 15)
+    assert (combined.backers, combined.engines) == (2, 3)
+
+
+def test_consensus_margin_ignores_engines_without_one():
+    combined = consensus(ANTS, {"a": Prediction(BEES, margin=12), "b": Prediction(BEES)})
+    assert (combined.winner_id, combined.margin) == (BEES, 12)
+
+
+def test_consensus_without_any_margins():
+    combined = consensus(ANTS, {"a": Prediction(BEES)})
+    assert (combined.winner_id, combined.margin) == (BEES, None)
+
+
+def test_consensus_even_split_goes_to_larger_margin():
+    combined = consensus(ANTS, {"a": Prediction(ANTS, margin=5), "b": Prediction(BEES, margin=9)})
+    assert combined.winner_id == BEES
+
+
+def test_consensus_even_split_without_margins_goes_home():
+    assert consensus(BEES, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == BEES
+    assert consensus(ANTS, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == ANTS
+
+
+def test_consensus_weights():
+    tips = {"a": Prediction(ANTS), "b": Prediction(BEES), "c": Prediction(BEES)}
+    assert consensus(ANTS, tips, weights={"a": 3}).winner_id == ANTS
+
+
+def test_consensus_of_nothing():
+    assert consensus(ANTS, {}) is None
+
+
+def test_consensus_correctness():
+    combined = consensus(ANTS, {"a": Prediction(ANTS)})
+    assert combined.is_correct(game(2026, 1, ANTS, BEES, 90, 80)) is True

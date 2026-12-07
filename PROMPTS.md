@@ -83,3 +83,5 @@ A log of the prompts used to develop this project.
 40. let's do m6
 
 41. That's great, but can you add a predicted margin for the ladder prediction engine that is displayed next to the prediction?
+
+42. I'm going to be adding quite a few prediction engines, so perhaps we'll add the prediction for each engine as a separate line under each game, properly indented. One line per prediction engine. Where the current prediction engine prediction is listed (i.e. on the same line as each game) I'd like to see the majority viewpoint of the prediction engines, including an average of the margins. For now we'll use equal weighting for the prediction engine predictions. Update SPEC.md appropriately.

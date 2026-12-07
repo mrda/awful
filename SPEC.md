@@ -28,7 +28,9 @@ _Numbered R1, R2, R3, …_
 - **R5 — Current round.** On startup, awful determines the current round (when run during the AFL season) and displays that round's games. When run outside the season:
   - If the next season's fixture is available, display the first round of the next season (the Opening Round, i.e. Round 0, if the fixture has one; otherwise Round 1).
   - Otherwise, display the historical results of the prediction engines.
-- **R6 — Round predictions.** For the current round, display the predictions made by each prediction engine, labelled with the engine's name (R17).
+- **R6 — Round predictions.** For the current round, display the predictions made by each prediction engine:
+  - Each game's line shows the consensus prediction (R18).
+  - Beneath each game, one indented line per prediction engine shows that engine's name (R17), tip and predicted margin (if any).
 - **R7 — Ladder prediction engine.** The first prediction engine, named **"Ladder"**, tips the team currently higher on the ladder. For the first round of a season (Opening Round, i.e. Round 0, and Round 1), it uses each team's final ladder position from the previous season. A team with no previous-season position (e.g. Tasmania in 2028) ranks last. It also predicts a winning margin of 2 points per ladder position between the teams (1 point per position in the first two rounds), displayed next to the tip.
 - **R8 — Ladder calculation.** Compute the ladder from stored results (4 points for a win, 2 for a draw, ties broken by percentage) so it works offline and for any past round.
 - **R9 — Engine evaluation.** Score each engine by replaying it over past seasons and counting correct tips; a drawn game counts as a correct tip for every engine (standard tipping rules). These scores are the "historical results" shown in R5.
@@ -44,6 +46,10 @@ _Numbered R1, R2, R3, …_
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
 - **R16 — Historical rounds.** Display any stored round from history, e.g. `awful round 2021 6` shows Round 6 of 2021, in the same format as a current round. Completed games also show the result (which team won, or a draw, and by how much) and the final scores.
 - **R17 — Named engines.** Every prediction engine has a unique, human-readable name (e.g. "Ladder"). The name is used wherever an engine's predictions or results are displayed.
+- **R18 — Consensus prediction.** Combine the engines' predictions for a game into a single consensus:
+  - **Winner:** the team tipped by the majority of engines. All engines are weighted equally for now.
+  - **Margin:** the average predicted margin of the engines that tipped the consensus winner (ignoring engines that don't predict a margin).
+  - **Ties:** if the vote is split evenly, the team whose backers predict the larger average margin wins; failing that, the home team.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 

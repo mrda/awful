@@ -80,33 +80,50 @@ def test_off_season_label():
     assert "next season" in render(rnd, 80)
 
 
-def test_engine_tips_labelled_by_name_and_marked():
-    games = [played(100, 80)]
-    rnd = Round(2026, 1, "Round 1", games)
-    right = render(rnd, 100, {games[0].id: {"Ladder": Prediction(1)}}, ["Ladder"])
-    assert "Ladder" in right and "ADE ✓" in right
-    wrong = render(rnd, 100, {games[0].id: {"Ladder": Prediction(2)}}, ["Ladder"])
-    assert "GWS ✗" in wrong
+def tips_for(game_, **by_engine):
+    return {game_.id: {name.replace("_", " "): p for name, p in by_engine.items()}}
+
+
+def test_game_line_shows_consensus_and_engine_lines_beneath():
+    g = played(100, 80)
+    rnd = Round(2026, 1, "Round 1", [g])
+    preds = tips_for(
+        g,
+        Ladder=Prediction(1, margin=10),
+        Home_ground=Prediction(1, margin=20),
+        Coin_flip=Prediction(2),
+    )
+    lines = render(rnd, 120, preds, ["Ladder", "Home ground", "Coin flip"]).splitlines()
+    game_line = next(line for line in lines if "100–80" in line)
+    assert "Consensus" in "\n".join(lines)
+    assert "ADE by 15 ✓" in game_line and "2/3" in game_line
+    below = lines[lines.index(game_line) + 1 : lines.index(game_line) + 4]
+    assert [line.split()[0] for line in below] == ["Ladder", "Home", "Coin"]
+    assert all(line.startswith("  ") for line in below)
+    assert "ADE by 10 ✓" in below[0] and "ADE by 20 ✓" in below[1] and "GWS ✗" in below[2]
+
+
+def test_single_engine_has_no_vote_count():
+    g = played(100, 80)
+    out = render(Round(2026, 1, "Round 1", [g]), 100, tips_for(g, Ladder=Prediction(1)), ["Ladder"])
+    assert "1/1" not in out
+    assert "  Ladder" in out
 
 
 def test_tips_survive_narrow_terminals():
-    games = [played(100, 80)]
+    g = played(100, 80)
     out = render(
-        Round(2026, 1, "Round 1", games), 50, {games[0].id: {"Ladder": Prediction(1)}}, ["Ladder"]
+        Round(2026, 1, "Round 1", [g]), 50, tips_for(g, Ladder=Prediction(1, margin=9)), ["Ladder"]
     )
-    assert "Ladder" in out and "ADE ✓" in out and "ADE by 20" in out and "…" not in out
+    assert "ADE by 9 ✓" in out and "Ladder" in out and "…" not in out
 
 
 def test_upcoming_tip_has_no_mark():
     upcoming = make(datetime(2026, 3, 7, 10, tzinfo=UTC), "Adelaide Oval")
     out = render(
-        Round(2026, 1, "Round 1", [upcoming]), 100, {1: {"Ladder": Prediction(2)}}, ["Ladder"]
+        Round(2026, 1, "Round 1", [upcoming]),
+        100,
+        tips_for(upcoming, Ladder=Prediction(2)),
+        ["Ladder"],
     )
     assert "GWS" in out and "✓" not in out and "✗" not in out
-
-
-def test_tip_shows_margin_beside_team():
-    games = [played(100, 80)]
-    rnd = Round(2026, 1, "Round 1", games)
-    out = render(rnd, 100, {games[0].id: {"Ladder": Prediction(1, margin=12.4)}}, ["Ladder"])
-    assert "ADE by 12 ✓" in out

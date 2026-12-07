@@ -12,7 +12,7 @@ from rich.measure import Measurement
 from rich.table import Table
 from rich.text import Text
 
-from awful.engines import Prediction
+from awful.engines import Prediction, consensus
 from awful.rounds import Round
 from awful.squiggle import Game, Team
 from awful.venues import zone
@@ -68,20 +68,38 @@ def _result(game: Game, teams: dict[int, Team]) -> Text:
     return Text.assemble((abbrev, "bold"), f" by {abs(game.hscore - game.ascore)}")
 
 
-def _tip(game: Game, prediction: Prediction | None, teams: dict[int, Team]) -> Text:
-    """An engine's tip, marked right or wrong once the game is played."""
+def _tip(
+    game: Game, prediction: Prediction | None, teams: dict[int, Team], *, strong: bool = True
+) -> Text:
+    """A tip like "SYD by 12", marked right or wrong once the game is played.
+
+    Consensus tips are `strong` (bold); individual engine tips are lighter.
+    """
     if prediction is None:
         return Text("–", style="dim")
     team = teams.get(prediction.winner_id)
-    abbrev = team.abbrev if team else "?"
-    tip = Text(abbrev, style="bold")
+    tip = Text(team.abbrev if team else "?", style="bold" if strong else "")
     if prediction.margin is not None:
-        tip.append(f" by {round(prediction.margin)}")
+        tip.append(f" by {round(prediction.margin)}", style="" if strong else "dim")
     correct = prediction.is_correct(game)
     if correct is not None:
         tip.append(" ")
         tip.append(*(("✓", "green") if correct else ("✗", "red")))
     return tip
+
+
+def _consensus(
+    game: Game, tips: dict[str, Prediction], teams: dict[int, Team]
+) -> tuple[Text, Text]:
+    """The engines' consensus tip, and how many engines back it (blank for one engine)."""
+    combined = consensus(game.hteam_id, tips) if game.hteam_id is not None else None
+    if combined is None:
+        return Text(), Text()
+    support = f"{combined.backers}/{combined.engines}" if combined.engines > 1 else ""
+    return _tip(game, combined, teams), Text(support, style="dim")
+
+
+ENGINE_INDENT = "  "
 
 
 def _round_table(
@@ -92,8 +110,9 @@ def _round_table(
     *,
     show_venue: bool,
     short: bool,
+    show_result: bool,
 ) -> Table:
-    show_result = any(g.is_complete for g in rnd.games)
+    show_result = show_result and any(g.is_complete for g in rnd.games)
     table = Table(
         box=None,
         show_header=bool(engine_names),
@@ -107,31 +126,53 @@ def _round_table(
     table.add_column(no_wrap=True)
     if show_result:
         table.add_column(no_wrap=True, min_width=9)
-    for name in engine_names:
-        table.add_column(name, no_wrap=True, min_width=5)
+    if engine_names:
+        table.add_column("Consensus", no_wrap=True)
+        table.add_column(justify="right", no_wrap=True)
     if show_venue:
         table.add_column(style="dim", no_wrap=True)
 
+    def row(
+        first: Text,
+        *,
+        tip: Text | None = None,
+        support: Text | None = None,
+        game: Game | None = None,
+    ) -> None:
+        cells: list[Text] = [first]
+        if game is None:
+            cells += [Text(), Text(), Text()]
+        else:
+            cells += [
+                _team(game, game.hteam_id, teams, short),
+                _score(game),
+                _team(game, game.ateam_id, teams, short),
+            ]
+        if show_result:
+            cells.append(_result(game, teams) if game else Text())
+        if engine_names:
+            cells += [tip or Text(), support or Text()]
+        if show_venue:
+            cells.append(Text(game.venue) if game else Text())
+        table.add_row(*cells)
+
     day = None
     for game in rnd.games:
+        tips = predictions.get(game.id, {})
         if _day(game) != day:
             if day is not None:
                 table.add_row()
             day = _day(game)
             table.add_row(Text(day, style="bold"))
-        cells = [
-            _time(game),
-            _team(game, game.hteam_id, teams, short),
-            _score(game),
-            _team(game, game.ateam_id, teams, short),
-        ]
-        if show_result:
-            cells.append(_result(game, teams))
-        tips = predictions.get(game.id, {})
-        cells.extend(_tip(game, tips.get(name), teams) for name in engine_names)
-        if show_venue:
-            cells.append(Text(game.venue))
-        table.add_row(*cells)
+        elif tips and engine_names:
+            table.add_row()  # breathing room between games with engine lines
+        tip, support = _consensus(game, tips, teams)
+        row(_time(game), game=game, tip=tip, support=support)
+        for name in engine_names if tips else []:
+            row(
+                Text(ENGINE_INDENT + name, style="dim"),
+                tip=Text(ENGINE_INDENT) + _tip(game, tips.get(name), teams, strong=False),
+            )
     return table
 
 
@@ -142,19 +183,20 @@ def round_view(
     predictions: dict[int, dict[str, Prediction]] | None = None,
     engine_names: list[str] | None = None,
 ) -> RenderableType:
-    """A round's games, with each engine's tip in a column headed by its name (R6, R17).
+    """A round's games with the engines' consensus tip, and each engine's tip beneath (R6).
 
     The layout degrades to fit the terminal: first the venue is dropped, then team names
-    are abbreviated, so scores, results and tips are never truncated.
+    are abbreviated, then the result column goes (scores and ✓/✗ still show the outcome).
     """
     title = Text.assemble((f"{rnd.year} · {rnd.name}", "bold"))
     if rnd.off_season:
         title.append("  next season", style="dim italic")
 
     layouts = [
-        {"show_venue": True, "short": False},
-        {"show_venue": False, "short": False},
-        {"show_venue": False, "short": True},
+        {"show_venue": True, "short": False, "show_result": True},
+        {"show_venue": False, "short": False, "show_result": True},
+        {"show_venue": False, "short": True, "show_result": True},
+        {"show_venue": False, "short": True, "show_result": False},
     ]
     unbounded = console.options.update_width(10_000)
     for layout in layouts:
