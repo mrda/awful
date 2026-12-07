@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Canonical venue names.
 
 Squiggle has used different names for the same ground over time (sponsor names and

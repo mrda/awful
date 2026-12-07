@@ -3,6 +3,8 @@ name = "awful"
 version = "0.1.0"
 description = "A small app for predicting AFL game results"
 readme = "README.md"
+license = "GPL-2.0-or-later"
+license-files = ["LICENSE"]
 authors = [
     { name = "Michael Davies", email = "michael@the-davies.net" }
 ]

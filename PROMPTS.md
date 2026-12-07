@@ -65,3 +65,13 @@ A log of the prompts used to develop this project.
 31. Let's add a new requirement to display historical data (so update SPEC.md). I'd like to be able to display a result from history, e.g. "awful round 2021 6" displays round 6 from 2021 in the same format as a round from the current year, but displays the game result, win, loss, draw and the final scores.
 
 32. push all these commits
+
+33. Build out a fully README.md, giving examples of how to use awful in its current state
+
+34. License this software as GPLv2
+
+35. Oh, yes, gplv2 or later is what i want
+
+36. Squash the unpushed 3 commits into one.
+
+37. and push that

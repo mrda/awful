@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
 """Capture live Squiggle responses into tests/fixtures/squiggle/ (SPEC R15).
 
 Makes live network requests; only run deliberately:
