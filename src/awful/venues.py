@@ -4,6 +4,10 @@ Squiggle has used different names for the same ground over time (sponsor names a
 naming inconsistencies). Map them to one name so per-ground records are complete.
 """
 
+from zoneinfo import ZoneInfo
+
+from awful.config import MELBOURNE
+
 ALIASES: dict[str, str] = {
     "Marvel Stadium": "Docklands",
     "Optus Stadium": "Perth Stadium",
@@ -17,3 +21,47 @@ ALIASES: dict[str, str] = {
 
 def canonical(name: str) -> str:
     return ALIASES.get(name, name)
+
+
+# Time zone of each (canonical) ground, for showing local start times. Squiggle's own
+# "tz" field is always Melbourne time, so it can't be used for this.
+_ZONE_NAMES: dict[str, str] = {
+    # Victoria
+    "M.C.G.": "Australia/Melbourne",
+    "Docklands": "Australia/Melbourne",
+    "Kardinia Park": "Australia/Melbourne",
+    "Eureka Stadium": "Australia/Melbourne",
+    # South Australia
+    "Adelaide Oval": "Australia/Adelaide",
+    "Norwood Oval": "Australia/Adelaide",
+    "Barossa Park": "Australia/Adelaide",
+    "Adelaide Hills": "Australia/Adelaide",
+    # Western Australia
+    "Perth Stadium": "Australia/Perth",
+    "Subiaco": "Australia/Perth",
+    "Hands Oval": "Australia/Perth",
+    # Queensland
+    "Gabba": "Australia/Brisbane",
+    "Carrara": "Australia/Brisbane",
+    "Cazaly's Stadium": "Australia/Brisbane",
+    "Riverway Stadium": "Australia/Brisbane",
+    # New South Wales and the ACT
+    "S.C.G.": "Australia/Sydney",
+    "Sydney Showground": "Australia/Sydney",
+    "Stadium Australia": "Australia/Sydney",
+    "Manuka Oval": "Australia/Sydney",
+    # Tasmania
+    "York Park": "Australia/Hobart",
+    "Bellerive Oval": "Australia/Hobart",
+    # Northern Territory
+    "Marrara Oval": "Australia/Darwin",
+    "Traeger Park": "Australia/Darwin",
+    # Overseas
+    "Jiangwan Stadium": "Asia/Shanghai",
+}
+
+
+def zone(venue: str) -> ZoneInfo:
+    """Local time zone for a ground; Melbourne if the ground isn't known."""
+    name = _ZONE_NAMES.get(canonical(venue))
+    return ZoneInfo(name) if name else MELBOURNE

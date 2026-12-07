@@ -59,3 +59,5 @@ A log of the prompts used to develop this project.
 28. Let's do the ladder check you suggest
 
 29. Please continue to m5
+
+30. Please display times in the localtime where the game is being played. For example "7:30pm ACST" or "2pm AEST"

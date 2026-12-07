@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from rich import box
+from datetime import datetime
+
 from rich.console import Group, RenderableType
 from rich.table import Table
 from rich.text import Text
 
 from awful.rounds import Round
 from awful.squiggle import Game
+from awful.venues import zone
 
 # Shorter display names where the official one is unwieldy in a table.
 DISPLAY_NAMES = {"Greater Western Sydney": "GWS Giants"}
@@ -18,11 +20,19 @@ def display_name(name: str) -> str:
     return DISPLAY_NAMES.get(name, name)
 
 
-def _when(game: Game) -> Text:
-    local = game.start.astimezone()
-    day = local.strftime("%a %-d %b")
-    time = local.strftime("%-I:%M%p").lower()
-    return Text.assemble((day, "bold"), " ", (time, "dim"))
+def _local(game: Game) -> datetime:
+    return game.start.astimezone(zone(game.venue))
+
+
+def _day(game: Game) -> str:
+    return _local(game).strftime("%a %-d %b")
+
+
+def _time(game: Game) -> Text:
+    """Start time in the ground's local time, e.g. "7:30pm AEDT" or "2pm AEST"."""
+    local = _local(game)
+    time = local.strftime("%-I:%M%p" if local.minute else "%-I%p").lower()
+    return Text.assemble(time, " ", (local.tzname() or "", "dim"))
 
 
 def _team(game: Game, team_id: int | None, names: dict[int, str]) -> Text:
@@ -47,17 +57,24 @@ def round_view(rnd: Round, names: dict[int, str], width: int = 80) -> Renderable
     if rnd.off_season:
         title.append("  next season", style="dim italic")
 
-    table = Table(box=box.SIMPLE_HEAD, show_edge=False, pad_edge=False, header_style="dim")
+    table = Table(box=None, show_header=False, pad_edge=False, padding=(0, 1))
     show_venue = width >= NARROW_WIDTH
-    table.add_column("When", no_wrap=True, min_width=16)
-    table.add_column("Home", justify="right", no_wrap=True)
-    table.add_column("", justify="center", no_wrap=True, min_width=7)
-    table.add_column("Away", no_wrap=True)
+    table.add_column(no_wrap=True, min_width=11)
+    table.add_column(justify="right", no_wrap=True)
+    table.add_column(justify="center", no_wrap=True, min_width=7)
+    table.add_column(no_wrap=True)
     if show_venue:
-        table.add_column("Venue", style="dim", no_wrap=True, overflow="ellipsis")
+        table.add_column(style="dim", no_wrap=True, overflow="ellipsis")
+
+    day = None
     for game in rnd.games:
+        if _day(game) != day:
+            if day is not None:
+                table.add_row()
+            day = _day(game)
+            table.add_row(Text(day, style="bold"))
         cells = [
-            _when(game),
+            _time(game),
             _team(game, game.hteam_id, names),
             _score(game),
             _team(game, game.ateam_id, names),
