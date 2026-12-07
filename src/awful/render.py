@@ -74,10 +74,14 @@ def _tip(game: Game, prediction: Prediction | None, teams: dict[int, Team]) -> T
         return Text("–", style="dim")
     team = teams.get(prediction.winner_id)
     abbrev = team.abbrev if team else "?"
+    tip = Text(abbrev, style="bold")
+    if prediction.margin is not None:
+        tip.append(f" by {round(prediction.margin)}")
     correct = prediction.is_correct(game)
-    if correct is None:
-        return Text(abbrev)
-    return Text.assemble(abbrev, " ", ("✓", "green") if correct else ("✗", "red"))
+    if correct is not None:
+        tip.append(" ")
+        tip.append(*(("✓", "green") if correct else ("✗", "red")))
+    return tip
 
 
 def _round_table(

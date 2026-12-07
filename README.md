@@ -89,26 +89,26 @@ $ awful
 
                                                           Ladder
 Wed 17 Mar
-7:30pm AEDT            Sydney     v     Geelong           SYD     S.C.G.
+7:30pm AEDT            Sydney     v     Geelong           SYD by 3   S.C.G.
 
 Thu 18 Mar
-5:10pm AWST         Fremantle     v     Western Bulldogs  FRE     Perth Stadium
+5:10pm AWST         Fremantle     v     Western Bulldogs  FRE by 7   Perth Stadium
 
 Fri 19 Mar
-7:50pm AEDT          Hawthorn     v     Brisbane Lions    BRI     M.C.G.
+7:50pm AEDT          Hawthorn     v     Brisbane Lions    BRI by 1   M.C.G.
 
 Sat 20 Mar
-12:35pm AEDT         Richmond     v     Carlton           CAR     M.C.G.
-3:45pm ACDT          Adelaide     v     GWS Giants        ADE     Adelaide Oval
-7:40pm AEDT          St Kilda     v     Collingwood       COL     M.C.G.
+12:35pm AEDT         Richmond     v     Carlton           CAR by 7   M.C.G.
+3:45pm ACDT          Adelaide     v     GWS Giants        ADE by 6   Adelaide Oval
+7:40pm AEDT          St Kilda     v     Collingwood       COL by 2   M.C.G.
 
 Sun 21 Mar
-1:10pm AEDT   North Melbourne     v     Port Adelaide     NOR     Docklands
-3:15pm AEDT         Melbourne     v     Essendon          MEL     M.C.G.
-3:10pm AWST        West Coast     v     Gold Coast        GCS     Perth Stadium
+1:10pm AEDT   North Melbourne     v     Port Adelaide     NOR by 1   Docklands
+3:15pm AEDT         Melbourne     v     Essendon          MEL by 11  M.C.G.
+3:10pm AWST        West Coast     v     Gold Coast        GCS by 3   Perth Stadium
 ```
 
-Each prediction engine gets a column headed by its name, showing the team it tips.
+Each prediction engine gets a column headed by its name, showing the team it tips and, where the engine predicts one, the winning margin.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
@@ -132,19 +132,19 @@ $ awful round 2021 6
 
                                                                    Ladder
 Fri 23 Apr
-7:50pm AEST      GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD ✓   Manuka Oval
+7:50pm AEST      GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 22 ✓  Manuka Oval
 
 Sat 24 Apr
-1:45pm AEST         Geelong  136–39   West Coast        GEE by 97  WCE ✗   Kardinia Park
-1:45pm AEST      Gold Coast  100–60   Sydney            GCS by 40  SYD ✗   Carrara
-4:35pm AEST         Carlton  85–103   Brisbane Lions    BRI by 18  BRI ✓   Docklands
-7:25pm AEST       Melbourne   82–48   Richmond          MEL by 34  MEL ✓   M.C.G.
-6:15pm AWST       Fremantle   99–48   North Melbourne   FRE by 51  FRE ✓   Perth Stadium
+1:45pm AEST         Geelong  136–39   West Coast        GEE by 97  WCE by 4 ✗   Kardinia Park
+1:45pm AEST      Gold Coast  100–60   Sydney            GCS by 40  SYD by 24 ✗  Carrara
+4:35pm AEST         Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 2 ✓   Docklands
+7:25pm AEST       Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓   M.C.G.
+6:15pm AWST       Fremantle   99–48   North Melbourne   FRE by 51  FRE by 18 ✓  Perth Stadium
 
 Sun 25 Apr
-12:30pm AEST       Hawthorn  102–99   Adelaide          HAW by 3   ADE ✗   York Park
-3:20pm AEST     Collingwood  85–109   Essendon          ESS by 24  ESS ✓   M.C.G.
-6:10pm ACST   Port Adelaide   93–39   St Kilda          POR by 54  POR ✓   Adelaide Oval
+12:30pm AEST       Hawthorn  102–99   Adelaide          HAW by 3   ADE by 20 ✗  York Park
+3:20pm AEST     Collingwood  85–109   Essendon          ESS by 24  ESS by 4 ✓   M.C.G.
+6:10pm ACST   Port Adelaide   93–39   St Kilda          POR by 54  POR by 18 ✓  Adelaide Oval
 ```
 
 Drawn games show `Draw` in the result column.
@@ -157,11 +157,11 @@ $ awful round 2021 6        # in a 60-column terminal
 
                                             Ladder
 Fri 23 Apr
-7:50pm AEST   GWS  65–104   WBD  WBD by 39  WBD ✓
+7:50pm AEST   GWS  65–104   WBD  WBD by 39  WBD by 22 ✓
 
 Sat 24 Apr
-1:45pm AEST   GEE  136–39   WCE  GEE by 97  WCE ✗
-1:45pm AEST   GCS  100–60   SYD  GCS by 40  SYD ✗
+1:45pm AEST   GEE  136–39   WCE  GEE by 97  WCE by 4 ✗
+1:45pm AEST   GCS  100–60   SYD  GCS by 40  SYD by 24 ✗
 ...
 ```
 
@@ -228,7 +228,7 @@ awful never sends contact details unless you set this variable.
 - **Ladder:** computed from stored results for any season and round (4 points for a win, 2 for a draw, ties broken by percentage). It is tested against Squiggle's official standings.
 - **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
 - **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips.
-- **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team.
+- **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team. Its predicted margin is 2 points per ladder position between the teams (1 point per position in the first two rounds, when last season's ladder is a weaker guide), fitted to 2018–2026 results.
 
 ## What's coming
 

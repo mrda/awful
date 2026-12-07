@@ -103,3 +103,10 @@ def test_upcoming_tip_has_no_mark():
         Round(2026, 1, "Round 1", [upcoming]), 100, {1: {"Ladder": Prediction(2)}}, ["Ladder"]
     )
     assert "GWS" in out and "✓" not in out and "✗" not in out
+
+
+def test_tip_shows_margin_beside_team():
+    games = [played(100, 80)]
+    rnd = Round(2026, 1, "Round 1", games)
+    out = render(rnd, 100, {games[0].id: {"Ladder": Prediction(1, margin=12.4)}}, ["Ladder"])
+    assert "ADE by 12 ✓" in out

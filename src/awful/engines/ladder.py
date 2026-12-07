@@ -5,19 +5,26 @@
 
 from __future__ import annotations
 
-import math
-
 from awful.engines.base import Engine, Matchup, Prediction, register
 from awful.ladder import ladder
 
 # Rounds that use the previous season's final ladder: the Opening Round and Round 1.
 FIRST_ROUNDS = (0, 1)
 
+# Predicted margin per ladder position between the teams. Fitted to 2018-2026
+# home-and-away results: about 2.1 points per position going into a round, but only
+# about 1 point when relying on last season's ladder.
+POINTS_PER_POSITION = 2
+FIRST_ROUNDS_POINTS_PER_POSITION = 1
+
 
 @register
 class LadderEngine(Engine):
     name = "Ladder"
-    description = "Tips the team higher on the ladder going into the round."
+    description = (
+        "Tips the team higher on the ladder going into the round, by 2 points per "
+        "ladder position (1 point per position in the first two rounds)."
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)
@@ -36,6 +43,16 @@ class LadderEngine(Engine):
     def predict(self, matchup: Matchup) -> Prediction:
         positions = self.positions(matchup)
         # Teams missing from the ladder (e.g. a new club) rank last; ties go to the home team.
-        home = positions.get(matchup.home_id, math.inf)
-        away = positions.get(matchup.away_id, math.inf)
-        return Prediction(matchup.away_id if away < home else matchup.home_id)
+        last = len(positions) + 1
+        home = positions.get(matchup.home_id)
+        away = positions.get(matchup.away_id)
+        if home is None and away is None:
+            return Prediction(matchup.home_id)
+        home, away = home or last, away or last
+        winner = matchup.away_id if away < home else matchup.home_id
+        rate = (
+            FIRST_ROUNDS_POINTS_PER_POSITION
+            if matchup.round in FIRST_ROUNDS
+            else POINTS_PER_POSITION
+        )
+        return Prediction(winner, margin=max(1, rate * abs(home - away)))

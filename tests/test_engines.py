@@ -127,3 +127,28 @@ def test_engines_must_have_a_name(monkeypatch):
 
     with pytest.raises(ValueError, match="must define a name"):
         engines_base.register(Nameless)
+
+
+def margin(conn, year, rnd, home, away):
+    matchup = Matchup(year, rnd, home, away, "M.C.G.", game(year, rnd, home, away).start)
+    return LadderEngine(conn).predict(matchup).margin
+
+
+def test_margin_is_two_points_per_position(conn):
+    # Going into round 3: Ants 1st, Bees 4th.
+    assert margin(conn, 2026, 3, BEES, ANTS) == 6
+
+
+@pytest.mark.parametrize("rnd", [0, 1])
+def test_first_round_margin_is_one_point_per_position(conn, rnd):
+    # 2025 final ladder: Dogs 1st, Ants 4th.
+    assert margin(conn, 2026, rnd, ANTS, DOGS) == 3
+
+
+def test_new_team_margin_counts_it_as_last(conn):
+    # 2025 ladder has 4 teams; a new team is treated as 5th. Ants were 4th.
+    assert margin(conn, 2026, 1, NEWBIES, ANTS) == 1
+
+
+def test_no_margin_when_neither_team_ranked(conn):
+    assert margin(conn, 2031, 1, CATS, DOGS) is None
