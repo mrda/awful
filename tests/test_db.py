@@ -76,3 +76,29 @@ def test_teams_upsert(conn):
     db.upsert_teams(conn, [Team(1, "Adelaide", "ADE", 1991, 9999)])
     db.upsert_teams(conn, [Team(1, "Adelaide Crows", "ADE", 1991, 9999)])
     assert [t.name for t in db.teams(conn)] == ["Adelaide Crows"]
+
+
+def test_venues_stored_canonically(conn):
+    original = games(2026)
+    renamed = [dataclasses.replace(original[0], venue="Marvel Stadium"), *original[1:]]
+    db.replace_season(conn, 2026, renamed)
+    assert db.season_games(conn, 2026)[0].venue == "Docklands"
+
+
+def test_migration_canonicalises_existing_venues(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    db._MIGRATIONS[1](old)
+    old.execute("PRAGMA user_version = 1")
+    old.execute(
+        "INSERT INTO games VALUES (1, 2019, 1, 'Round 1', 0, 0, 'Marvel Stadium',"
+        " 1, 2, 0, 0, 0, NULL, '')"
+    )
+    old.commit()
+    old.close()
+    conn = db.connect(path)
+    assert db.season_games(conn, 2019)[0].venue == "Docklands"
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    conn.close()

@@ -8,8 +8,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from awful.squiggle import Game, Team
+from awful.venues import ALIASES, canonical
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _SCHEMA_V1 = """
 CREATE TABLE teams (
@@ -47,7 +48,21 @@ CREATE TABLE meta (
 );
 """
 
-_MIGRATIONS = {1: _SCHEMA_V1}
+
+def _canonicalise_venues(conn: sqlite3.Connection) -> None:
+    """Rewrite stored venue names to their canonical form (see awful.venues).
+
+    Re-run this as a new migration whenever ALIASES gains entries.
+    """
+    conn.executemany(
+        "UPDATE games SET venue = ? WHERE venue = ?", [(new, old) for old, new in ALIASES.items()]
+    )
+
+
+_MIGRATIONS = {
+    1: lambda conn: conn.executescript(_SCHEMA_V1),
+    2: _canonicalise_venues,
+}
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -63,7 +78,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     current = conn.execute("PRAGMA user_version").fetchone()[0]
     for version in range(current + 1, SCHEMA_VERSION + 1):
         with conn:
-            conn.executescript(_MIGRATIONS[version])
+            _MIGRATIONS[version](conn)
             conn.execute(f"PRAGMA user_version = {version}")
 
 
@@ -140,7 +155,7 @@ def _game_params(g: Game) -> dict:
         "roundname": g.roundname,
         "is_final": g.is_final,
         "start_unix": int(g.start.timestamp()),
-        "venue": g.venue,
+        "venue": canonical(g.venue),
         "hteam_id": g.hteam_id,
         "ateam_id": g.ateam_id,
         "hscore": g.hscore,
@@ -192,11 +207,13 @@ def _row_to_game(row: sqlite3.Row) -> Game:
     )
 
 
+def games_where(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> list[Game]:
+    """Run a `SELECT * FROM games ...` query and return the rows as Games."""
+    return [_row_to_game(r) for r in conn.execute(sql, params).fetchall()]
+
+
 def season_games(conn: sqlite3.Connection, year: int) -> list[Game]:
-    rows = conn.execute(
-        "SELECT * FROM games WHERE year = ? ORDER BY start_unix, id", (year,)
-    ).fetchall()
-    return [_row_to_game(r) for r in rows]
+    return games_where(conn, "SELECT * FROM games WHERE year = ? ORDER BY start_unix, id", (year,))
 
 
 def teams(conn: sqlite3.Connection) -> list[Team]:
