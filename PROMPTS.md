@@ -211,3 +211,5 @@ A log of the prompts used to develop this project.
 104. Remove the "tuned" section from both the CLI and web version of the prediction engine description.
 
 105. Let's do W6 and W7
+
+106. I see that when all prediction engines agree you add a label in the top right hand corner (for example 2026 Round 13 Hawthord vs Western Bulldogs). However the color should be dictated by whether the preictions were right or wrong. In the example I gave, the label should be red because all the prediction engines said Hawthorn, but the Western Bulldogs won. If all prediction engines agree and get the result correct for historical games, the color should be green. For future games, it should be another contrasting color, maybe light blue.
