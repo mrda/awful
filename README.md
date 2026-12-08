@@ -92,7 +92,7 @@ $ awful
 
                                                             Consensus
 Wed 17 Mar
-7:30pm AEDT              Sydney     v     Geelong           SYD by 5      90%  S.C.G.
+7:30pm AEDT              Sydney     v     Geelong           SYD by 6      95%  S.C.G.
   Ladder                                                      SYD by 3
   Home Ground                                                 SYD by 8
   Streak                                                      SYD by 1
@@ -101,7 +101,7 @@ Wed 17 Mar
   Travel                                                      SYD by 11
 
 Thu 18 Mar
-5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 6     100%  Perth Stadium
+5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 7     100%  Perth Stadium
   Ladder                                                      FRE by 7
   Home Ground                                                 FRE by 8
   Streak                                                      FRE by 1
@@ -110,7 +110,7 @@ Thu 18 Mar
   Travel                                                      FRE by 10
 
 Fri 19 Mar
-7:50pm AEDT            Hawthorn     v     Brisbane Lions    BRI by 3      55%  M.C.G.
+7:50pm AEDT            Hawthorn     v     Brisbane Lions    HAW by 7      50%  M.C.G.
   Ladder                                                      BRI by 1
   Home Ground                                                 HAW by 8
   Streak                                                      HAW by 1
@@ -119,7 +119,7 @@ Fri 19 Mar
   Travel                                                      HAW by 8
 
 Sat 20 Mar
-12:35pm AEDT           Richmond     v     Carlton           CAR by 6      58%  M.C.G.
+12:35pm AEDT           Richmond     v     Carlton           CAR by 7      62%  M.C.G.
   Ladder                                                      CAR by 7
   Home Ground                                                 RIC by 8
   Streak                                                      RIC by 1
@@ -135,7 +135,7 @@ Sat 20 Mar
   Break                                                       ADE by 1
   Travel                                                      ADE by 8
 
-7:40pm AEDT            St Kilda     v     Collingwood       COL by 5      84%  M.C.G.
+7:40pm AEDT            St Kilda     v     Collingwood       COL by 4      88%  M.C.G.
   Ladder                                                      COL by 2
   Home Ground                                                 COL by 8
   Streak                                                      STK by 1
@@ -144,7 +144,7 @@ Sat 20 Mar
   Travel                                                      –
 
 Sun 21 Mar
-1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 3      90%  Docklands
+1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 4      95%  Docklands
   Ladder                                                      NOR by 1
   Home Ground                                                 NOR by 8
   Streak                                                      NOR by 1
@@ -152,7 +152,7 @@ Sun 21 Mar
   Break                                                       NOR by 1
   Travel                                                      NOR by 8
 
-3:15pm AEDT           Melbourne     v     Essendon          MEL by 8      89%  M.C.G.
+3:15pm AEDT           Melbourne     v     Essendon          MEL by 9      94%  M.C.G.
   Ladder                                                      MEL by 11
   Home Ground                                                 MEL by 8
   Streak                                                      MEL by 1
@@ -160,7 +160,7 @@ Sun 21 Mar
   Break                                                       MEL by 1
   Travel                                                      –
 
-3:10pm AWST          West Coast     v     Gold Coast        GCS by 7      55%  Perth Stadium
+3:10pm AWST          West Coast     v     Gold Coast        WCE by 7      50%  Perth Stadium
   Ladder                                                      GCS by 3
   Home Ground                                                 WCE by 8
   Streak                                                      WCE by 1
@@ -193,7 +193,7 @@ $ awful round 2021 6
 
                                                                      Consensus
 Fri 23 Apr
-7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 17 ✓     68%  Manuka Oval
+7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 19 ✓     69%  Manuka Oval
   Ladder                                                               WBD by 22 ✓
   Home Ground                                                          GWS by 1 ✗
   Streak                                                               WBD by 9 ✓
@@ -202,7 +202,7 @@ Fri 23 Apr
   Travel                                                               –
 
 Sat 24 Apr
-1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  WCE by 3 ✗      60%  Kardinia Park
+1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  WCE by 4 ✗      55%  Kardinia Park
   Ladder                                                               WCE by 4 ✗
   Home Ground                                                          GEE by 8 ✓
   Streak                                                               GEE by 1 ✓
@@ -210,7 +210,7 @@ Sat 24 Apr
   Break                                                                WCE by 2 ✗
   Travel                                                               GEE by 11 ✓
 
-1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  GCS by 5 ✓      55%  Carrara
+1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  GCS by 6 ✓      55%  Carrara
   Ladder                                                               SYD by 24 ✗
   Home Ground                                                          GCS by 8 ✓
   Streak                                                               GCS by 1 ✓
@@ -218,7 +218,7 @@ Sat 24 Apr
   Break                                                                GCS by 1 ✓
   Travel                                                               GCS by 8 ✓
 
-4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 3 ✓      65%  Docklands
+4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 3 ✓      55%  Docklands
   Ladder                                                               BRI by 2 ✓
   Home Ground                                                          CAR by 8 ✗
   Streak                                                               BRI by 3 ✓
@@ -226,7 +226,7 @@ Sat 24 Apr
   Break                                                                CAR by 1 ✗
   Travel                                                               CAR by 15 ✗
 
-7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓      84%  M.C.G.
+7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓      88%  M.C.G.
   Ladder                                                               MEL by 6 ✓
   Home Ground                                                          MEL by 4 ✓
   Streak                                                               MEL by 12 ✓
@@ -234,7 +234,7 @@ Sat 24 Apr
   Break                                                                RIC by 3 ✗
   Travel                                                               –
 
-6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 14 ✓    100%  Perth Stadium
+6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 13 ✓    100%  Perth Stadium
   Ladder                                                               FRE by 18 ✓
   Home Ground                                                          FRE by 8 ✓
   Streak                                                               FRE by 6 ✓
@@ -243,7 +243,7 @@ Sat 24 Apr
   Travel                                                               FRE by 8 ✓
 
 Sun 25 Apr
-12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   ADE by 17 ✗     58%  York Park
+12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   ADE by 18 ✗     62%  York Park
   Ladder                                                               ADE by 20 ✗
   Home Ground                                                          HAW by 1 ✓
   Streak                                                               HAW by 1 ✓
@@ -251,7 +251,7 @@ Sun 25 Apr
   Break                                                                HAW by 1 ✓
   Travel                                                               –
 
-3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 4 ✗      53%  M.C.G.
+3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  ESS by 4 ✓      56%  M.C.G.
   Ladder                                                               ESS by 4 ✓
   Home Ground                                                          COL by 8 ✗
   Streak                                                               COL by 1 ✗
@@ -259,7 +259,7 @@ Sun 25 Apr
   Break                                                                COL by 1 ✗
   Travel                                                               –
 
-6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 13 ✓     85%  Adelaide Oval
+6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 13 ✓     90%  Adelaide Oval
   Ladder                                                               POR by 18 ✓
   Home Ground                                                          POR by 8 ✓
   Streak                                                               POR by 6 ✓
@@ -278,7 +278,7 @@ $ awful round 2021 6        # in a 60-column terminal
 
                                    Consensus
 Fri 23 Apr
-7:50pm AEST     GWS  65–104   WBD  WBD by 17 ✓     68%
+7:50pm AEST     GWS  65–104   WBD  WBD by 19 ✓     69%
   Ladder                             WBD by 22 ✓
   Home Ground                        GWS by 1 ✗
   Streak                             WBD by 9 ✓
@@ -287,7 +287,7 @@ Fri 23 Apr
   Travel                             –
 
 Sat 24 Apr
-1:45pm AEST     GEE  136–39   WCE  WCE by 3 ✗      60%
+1:45pm AEST     GEE  136–39   WCE  WCE by 4 ✗      55%
   Ladder                             WCE by 4 ✗
   Home Ground                        GEE by 8 ✓
   Streak                             GEE by 1 ✓
@@ -311,27 +311,27 @@ $ awful engines
 Engine results  ·  1,971 home-and-away games, 2017–2026
 
 Engine        Weight   Tips  Correct  Accuracy  Margin error
-Consensus          –  1,971    1,261     64.0%      28.9 pts
+Consensus          –  1,971    1,289     65.4%      28.8 pts
 Ladder           45%  1,971    1,252     63.5%      28.7 pts
-Home Ground      25%  1,971    1,146     58.1%      30.6 pts
-Streak           10%  1,971    1,162     59.0%      30.5 pts
-Head to Head     10%  1,971    1,175     59.6%      29.7 pts
+Home Ground      20%  1,971    1,146     58.1%      30.6 pts
+Streak            5%  1,971    1,162     59.0%      30.5 pts
+Head to Head      5%  1,971    1,175     59.6%      29.7 pts
 Break             5%  1,971    1,063     53.9%      31.1 pts
-Travel            5%  1,142      675     59.1%      30.8 pts
+Travel           20%  1,142      675     59.1%      30.8 pts
 
 Accuracy by season
 
 Season  Consensus  Ladder  Home Ground  Streak  Head to Head  Break  Travel
-2026        67.6%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%
-2025        69.1%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%
-2024        62.8%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%
-2023        60.4%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%
-2022        66.7%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%
-2021        63.6%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%
-2020        60.1%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%
-2019        59.1%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%
-2018        66.2%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%
-2017        63.1%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%
+2026        70.5%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%
+2025        68.6%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%
+2024        64.3%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%
+2023        63.8%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%
+2022        68.7%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%
+2021        64.6%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%
+2020        61.4%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%
+2019        61.1%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%
+2018        67.2%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%
+2017        62.6%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%
 
 Accuracy is the share of tips that were right; draws count as correct. Margin
 error is the average gap between the predicted and actual margin.
@@ -346,7 +346,7 @@ Outside the season, once next season's first round isn't yet fixtured, plain `aw
 
 ### Weight the consensus
 
-Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 45%, Home Ground 25%, Streak 10%, Head to Head 10%, Break 5% and Travel 5%. `awful consensus` shows the current weights:
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 45%, Home Ground 20%, Travel 20%, Streak 5%, Head to Head 5% and Break 5%. They were chosen by replaying the engines over 2017–2026: Ladder carries about half the decision, and the two home-advantage engines (Home Ground and Travel) can overrule it when they agree. `awful consensus` shows the current weights:
 
 ```
 $ awful consensus
@@ -354,11 +354,11 @@ Consensus weights
 
 Engine        Weight
 Ladder           45%  ━━━━━━━━━───────────  default
-Home Ground      25%  ━━━━━───────────────  default
-Streak           10%  ━━──────────────────  default
-Head to Head     10%  ━━──────────────────  default
+Home Ground      20%  ━━━━────────────────  default
+Streak            5%  ━───────────────────  default
+Head to Head      5%  ━───────────────────  default
 Break             5%  ━───────────────────  default
-Travel            5%  ━───────────────────  default
+Travel           20%  ━━━━────────────────  default
 
 Change with  awful consensus set "Ladder=60"  (others rebalance to 100%)
 Reset with   awful consensus reset
@@ -375,7 +375,7 @@ Engines you leave out are scaled so the total stays 100%, keeping their proporti
 ```
 $ awful consensus set Ladder=34
 ✓ Consensus weights saved
-  Adjusted Home Ground to 30%, Streak to 12%, Head to Head to 12%, Break to 6%, Travel to 6% so the
+  Adjusted Home Ground to 24%, Streak to 6%, Head to Head to 6%, Break to 6%, Travel to 24% so the
 total is 100%.
 ```
 

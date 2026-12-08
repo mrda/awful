@@ -55,7 +55,7 @@ _Numbered R1, R2, R3, …_
   - **Shared ground** (the venue is home to both teams, e.g. Collingwood v Richmond at the MCG): tip the listed home team, at half the usual margin.
   - **Neutral ground** (the venue is home to neither team, e.g. Adelaide v Melbourne in Darwin): tip the listed home team, by 1 point.
 - **R20 — Consensus weights.** Each engine has a consensus weight: the percentage of the decision it accounts for. Weights total 100%.
-  - **Defaults:** Ladder 45%, Home Ground 25%, Streak 10%, Head to Head 10%, Break 5%, Travel 5%.
+  - **Defaults:** Ladder 45%, Home Ground 20%, Travel 20%, Streak 5%, Head to Head 5%, Break 5%. These were chosen by replaying the engines over 2017–2026 (R9): they tipped 65.4% correctly, against 64.0% for the previous defaults, and held up when tuned on nine seasons and tested on the tenth.
   - **`awful consensus`** displays each engine's weight, and whether it is the default or the user's own.
   - **`awful consensus set ENGINE=PERCENT...`** changes weights (e.g. `awful consensus set "Ladder=70" "Home Ground=30"`) and persists them in the local database. Engines not mentioned are scaled proportionally so the total stays 100%; an explicit set that doesn't total 100% is rejected.
   - **`awful consensus reset`** restores the defaults.

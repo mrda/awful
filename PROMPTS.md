@@ -117,3 +117,7 @@ A log of the prompts used to develop this project.
 57. list the miestones and their status please
 
 58. Let's implement milestone 7
+
+59. What would you suggest the defaults consensus ratings should be?
+
+60. Yes, make these the defaults, including Break at 5%.
