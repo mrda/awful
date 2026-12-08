@@ -13,7 +13,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
-from typer.core import TyperCommand
+from typer.core import TyperCommand, TyperGroup
 
 from awful import __version__, db
 from awful.config import default_db_path
@@ -30,15 +30,35 @@ from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
+
+class _CleanHelp:
+    """Hide typer's "<bool>" type label on the built-in --help option."""
+
+    def get_help_option(self, ctx: typer.Context):  # type: ignore[no-untyped-def]
+        option = super().get_help_option(ctx)  # type: ignore[misc]
+        if option is not None:
+            option.metavar = ""
+        return option
+
+
+class _Command(_CleanHelp, TyperCommand):
+    pass
+
+
+class _Group(_CleanHelp, TyperGroup):
+    pass
+
+
 app = typer.Typer(
+    cls=_Group,
     name="awful",
     help="Predict Australian Football League (AFL) game results.",
     no_args_is_help=False,
     add_completion=False,
     rich_markup_mode="rich",
 )
-console = Console()
-err_console = Console(stderr=True)
+console = Console(highlight=False)
+err_console = Console(stderr=True, highlight=False)
 
 
 @dataclass
@@ -90,8 +110,23 @@ def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
 @contextmanager
 def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
     state: State = ctx.obj
-    with closing(db.connect(state.db_path)) as conn:
+    try:
+        conn = db.connect(state.db_path)
+    except (OSError, sqlite3.Error) as exc:
+        err_console.print(
+            f"[bold red]✗[/] Couldn't open the database at {_home_relative(state.db_path)}."
+        )
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        err_console.print("[dim]  Choose another file with [bold]--db FILE[/bold].[/dim]")
+        raise typer.Exit(1) from None
+    with closing(conn):
         yield conn
+
+
+def _reason(exc: Exception) -> str:
+    """A short, human description of why opening the database failed."""
+    text = exc.strerror if isinstance(exc, OSError) and exc.strerror else str(exc)
+    return text[:1].upper() + text[1:] + ("" if text.endswith(".") else ".")
 
 
 def _teams(conn: sqlite3.Connection) -> dict[int, Team]:
@@ -104,6 +139,10 @@ def _show_round(conn: sqlite3.Connection, rnd: Round) -> None:
     names = [e.name for e in engines]
     weights = consensus_weights(conn)
     console.print(round_view(rnd, _teams(conn), console, predictions, names, weights))
+
+
+def _home_relative(path: Path) -> str:
+    return str(path).replace(str(Path.home()), "~", 1)
 
 
 def _version_callback(value: bool) -> None:
@@ -119,9 +158,10 @@ def main(
         Path | None,
         typer.Option(
             "--db",
-            help="Database file to use.",
-            show_default=f"{default_db_path()}".replace(str(Path.home()), "~"),
+            help=f"Database file to use (default: {_home_relative(default_db_path())}).",
+            show_default=False,
             dir_okay=False,
+            metavar="FILE",
         ),
     ] = None,
     version: Annotated[
@@ -131,6 +171,7 @@ def main(
             help="Show the version and exit.",
             callback=_version_callback,
             is_eager=True,
+            metavar="",
         ),
     ] = False,
 ) -> None:
@@ -149,7 +190,7 @@ def main(
             _show_round(conn, rnd)
 
 
-@app.command()
+@app.command(cls=_Command)
 def update(ctx: typer.Context) -> None:
     """Fetch new fixture and results data."""
     with _open(ctx) as conn:
@@ -164,7 +205,7 @@ def update(ctx: typer.Context) -> None:
         console.print("[green]✓[/] Up to date")
 
 
-class _RoundCommand(TyperCommand):
+class _RoundCommand(_Command):
     """Show the usage as `[YEAR] ROUND` rather than typer's default rendering."""
 
     def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
@@ -214,7 +255,7 @@ def _show_engines(conn: sqlite3.Connection) -> None:
     console.print(engines_view(result, consensus_weights(conn), console))
 
 
-@app.command()
+@app.command(cls=_Command)
 def engines(ctx: typer.Context) -> None:
     """Show how each prediction engine would have tipped past seasons."""
     with _open(ctx) as conn:
@@ -224,6 +265,7 @@ def engines(ctx: typer.Context) -> None:
 # --- consensus weights (SPEC R20) ---------------------------------------------
 
 consensus_app = typer.Typer(
+    cls=_Group,
     help="Show or change how much each engine counts towards the consensus.",
     rich_markup_mode="rich",
 )
@@ -259,7 +301,7 @@ def _parse_rating(text: str) -> tuple[str, float]:
     return engine.name, weight
 
 
-class _SetCommand(TyperCommand):
+class _SetCommand(_Command):
     def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
         return ["ENGINE=PERCENT..."]
 
@@ -318,7 +360,7 @@ def consensus_set(
         _show_consensus(conn)
 
 
-@consensus_app.command("reset")
+@consensus_app.command("reset", cls=_Command)
 def consensus_reset(ctx: typer.Context) -> None:
     """Restore every engine's default share of the consensus."""
     with _open(ctx) as conn:
@@ -326,3 +368,20 @@ def consensus_reset(ctx: typer.Context) -> None:
         console.print("[green]✓[/] Consensus weights reset to defaults")
         console.print()
         _show_consensus(conn)
+
+
+def run() -> None:
+    """Console entry point: `app`, with a tidy message on Ctrl-C."""
+    try:
+        app()
+    except KeyboardInterrupt:
+        _interrupted()
+    except SystemExit as exc:
+        if exc.code == 130:  # typer turns Ctrl-C into a silent exit 130
+            _interrupted()
+        raise
+
+
+def _interrupted() -> None:
+    err_console.print("\n[yellow]⚠[/] Interrupted — anything already downloaded has been saved.")
+    raise SystemExit(130)

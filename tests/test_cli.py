@@ -217,3 +217,41 @@ def test_default_falls_back_to_engine_results(squiggle, monkeypatch):
     result = runner.invoke(app, [], env={"COLUMNS": "100"})
     assert result.exit_code == 0, result.output
     assert "Engine results" in result.output
+
+
+@pytest.mark.parametrize("args", [["--help"], ["round", "--help"], ["consensus", "set", "--help"]])
+def test_help_has_no_type_placeholders(args):
+    result = runner.invoke(app, args)
+    assert (
+        result.exit_code == 0 and "<bool>" not in result.output and "BOOLEAN" not in result.output
+    )
+
+
+def test_corrupt_database_fails_clearly(tmp_path):
+    path = tmp_path / "bad.db"
+    path.write_text("not a database")
+    result = runner.invoke(app, ["--db", str(path), "round", "2026", "1"])
+    assert result.exit_code == 1
+    assert "Couldn't open the database" in result.output and "Traceback" not in result.output
+
+
+def test_ctrl_c_exits_tidily(monkeypatch):
+    def interrupted():
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(awful.cli, "app", interrupted)
+    with pytest.raises(SystemExit) as exit_:
+        awful.cli.run()
+    assert exit_.value.code == 130
+
+
+def test_typer_ctrl_c_exit_is_reported(monkeypatch):
+    def interrupted():
+        raise SystemExit(130)
+
+    printed = []
+    monkeypatch.setattr(awful.cli, "app", interrupted)
+    monkeypatch.setattr(awful.cli.err_console, "print", lambda *a, **k: printed.append(a))
+    with pytest.raises(SystemExit) as exit_:
+        awful.cli.run()
+    assert exit_.value.code == 130 and "Interrupted" in str(printed)
