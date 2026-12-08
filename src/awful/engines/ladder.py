@@ -21,7 +21,7 @@ FIRST_ROUNDS_POINTS_PER_POSITION = 1
 @register
 class LadderEngine(Engine):
     name = "Ladder"
-    default_weight = 50
+    default_weight = 45
     description = (
         "Tips the team higher on the ladder going into the round, by 2 points per "
         "ladder position (1 point per position in the first two rounds)."

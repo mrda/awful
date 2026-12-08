@@ -121,7 +121,8 @@ class Engine(ABC):
         self.conn = conn
 
     @abstractmethod
-    def predict(self, matchup: Matchup) -> Prediction: ...
+    def predict(self, matchup: Matchup) -> Prediction | None:
+        """The engine's tip, or None to abstain (favour neither team)."""
 
 
 _REGISTRY: dict[str, type[Engine]] = {}
@@ -159,9 +160,15 @@ def find_engine(name: str) -> type[Engine] | None:
 
 
 def predict_games(engines: list[Engine], games: list[Game]) -> dict[int, dict[str, Prediction]]:
-    """Each engine's prediction for each game with known teams: {game id: {engine name: tip}}."""
-    return {
-        game.id: {engine.name: engine.predict(Matchup.from_game(game)) for engine in engines}
-        for game in games
-        if game.hteam_id is not None and game.ateam_id is not None
-    }
+    """Each engine's tip for each game with known teams: {game id: {engine name: tip}}.
+
+    Engines that abstain on a game are left out of that game's tips.
+    """
+    tips: dict[int, dict[str, Prediction]] = {}
+    for game in games:
+        if game.hteam_id is None or game.ateam_id is None:
+            continue
+        matchup = Matchup.from_game(game)
+        predictions = ((engine.name, engine.predict(matchup)) for engine in engines)
+        tips[game.id] = {name: p for name, p in predictions if p is not None}
+    return tips

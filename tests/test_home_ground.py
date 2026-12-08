@@ -50,6 +50,7 @@ def test_engine_order():
         "Streak",
         "Head to Head",
         "Break",
+        "Travel",
     ]
 
 
