@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
 
 from rich.console import Console, Group, RenderableType
 from rich.measure import Measurement
@@ -14,12 +13,20 @@ from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
-from awful.engines import Prediction, consensus
+from awful.engines import Prediction
 from awful.evaluation import CONSENSUS, Evaluation, Score
 from awful.ladder import LadderEntry
+from awful.roundinfo import (
+    GameInfo,
+    RoundInfo,
+    TallyEntry,
+    Tip,
+    display_name,
+    round_info,
+    time_parts,
+)
 from awful.rounds import Round
 from awful.squiggle import Game, Team
-from awful.venues import zone
 
 # Palette: every view draws from these so colour means the same thing everywhere.
 ACCENT = "cyan"  # titles, highlights, live games
@@ -28,31 +35,17 @@ BAD = "red"  # wrong tips, errors
 WARN = "yellow"  # warnings
 TRACK = "grey30"  # unfilled part of bars
 
-# Shorter display names where the official one is unwieldy in a table.
-DISPLAY_NAMES = {"Greater Western Sydney": "GWS Giants"}
-
-
-def display_name(name: str) -> str:
-    return DISPLAY_NAMES.get(name, name)
-
-
-def _local(game: Game) -> datetime:
-    return game.start.astimezone(zone(game.venue))
-
-
-def _day(game: Game) -> str:
-    return _local(game).strftime("%a %-d %b")
-
 
 def _time(game: Game) -> Text:
     """Start time in the ground's local time, e.g. "7:30pm AEDT" or "2pm AEST"."""
-    local = _local(game)
-    time = local.strftime("%-I:%M%p" if local.minute else "%-I%p").lower()
-    return Text.assemble(time, " ", (local.tzname() or "", "dim"))
+    time, zone_name = time_parts(game)
+    return Text.assemble(time, " ", (zone_name, "dim"))
 
 
-def _team(game: Game, team_id: int | None, teams: dict[int, Team], short: bool) -> Text:
-    team = teams.get(team_id) if team_id is not None else None
+def _team(info: GameInfo, *, home: bool, short: bool) -> Text:
+    game = info.game
+    team = info.home if home else info.away
+    team_id = game.hteam_id if home else game.ateam_id
     if team is None:
         name = "TBC"
     else:
@@ -62,80 +55,53 @@ def _team(game: Game, team_id: int | None, teams: dict[int, Team], short: bool) 
     return Text(name)
 
 
-def _is_live(game: Game) -> bool:
-    return 0 < game.complete < 100
-
-
-def _score(game: Game) -> Text:
-    if _is_live(game):
+def _score(info: GameInfo) -> Text:
+    game = info.game
+    if info.status == "live":
         return Text(f"{game.hscore}–{game.ascore}", style=ACCENT)
-    if not game.is_complete:
+    if info.status == "upcoming":
         return Text("v", style="dim")
     return Text(f"{game.hscore}–{game.ascore}", style="bold")
 
 
-def _result(game: Game, teams: dict[int, Team]) -> Text:
+def _result(info: GameInfo) -> Text:
     """e.g. "SYD by 63" or "Draw"; "live" while in progress; blank before the game."""
-    if _is_live(game):
+    if info.status == "live":
         return Text("live", style=f"italic {ACCENT}")
-    if not game.is_complete:
+    if info.status == "upcoming":
         return Text()
-    if game.is_draw:
+    if info.is_draw:
         return Text("Draw", style="italic")
-    winner = teams.get(game.winner_id)
-    abbrev = winner.abbrev if winner else "?"
-    return Text.assemble((abbrev, "bold"), f" by {abs(game.hscore - game.ascore)}")
+    abbrev = info.winner.abbrev if info.winner else "?"
+    return Text.assemble((abbrev, "bold"), f" by {info.margin}")
 
 
-def _tip(
-    game: Game, prediction: Prediction | None, teams: dict[int, Team], *, strong: bool = True
-) -> Text:
+def _tip(tip: Tip, *, strong: bool = True) -> Text:
     """A tip like "SYD by 12", marked right or wrong once the game is played.
 
     Consensus tips are `strong` (bold); individual engine tips are lighter.
     """
-    if prediction is None:  # the engine abstained
-        return Text("–", style="dim")
-    team = teams.get(prediction.winner_id)
-    tip = Text(team.abbrev if team else "?", style="bold" if strong else "")
-    if prediction.margin is not None:
-        tip.append(f" by {round(prediction.margin)}", style="" if strong else "dim")
-    correct = prediction.is_correct(game)
-    if correct is not None:
-        tip.append(" ")
-        tip.append(*(("✓", GOOD) if correct else ("✗", BAD)))
-    return tip
-
-
-def _consensus(
-    game: Game,
-    tips: dict[str, Prediction],
-    teams: dict[int, Team],
-    weights: dict[str, float] | None,
-) -> tuple[Text, Text]:
-    """The consensus tip, and the share of engine weight behind it (blank for one engine)."""
-    combined = consensus(game.hteam_id, tips, weights) if game.hteam_id is not None else None
-    if combined is None:
-        return Text(), Text()
-    support = f"{combined.support:.0%}" if combined.engines > 1 else ""
-    return _tip(game, combined, teams), Text(support, style="dim")
+    text = Text(tip.winner.abbrev if tip.winner else "?", style="bold" if strong else "")
+    if tip.margin is not None:
+        text.append(f" by {round(tip.margin)}", style="" if strong else "dim")
+    if tip.correct is not None:
+        text.append(" ")
+        text.append(*(("✓", GOOD) if tip.correct else ("✗", BAD)))
+    return text
 
 
 ENGINE_INDENT = "  "
 
 
 def _round_table(
-    rnd: Round,
-    teams: dict[int, Team],
-    predictions: dict[int, dict[str, Prediction]],
-    engine_names: list[str],
-    weights: dict[str, float] | None,
+    info: RoundInfo,
     *,
     show_venue: bool,
     short: bool,
     show_result: bool,
 ) -> Table:
-    show_result = show_result and any(g.is_complete or _is_live(g) for g in rnd.games)
+    engine_names = info.engine_names
+    show_result = show_result and any(g.status != "upcoming" for g in info.games)
     table = Table(
         box=None,
         show_header=bool(engine_names),
@@ -160,41 +126,50 @@ def _round_table(
         *,
         tip: Text | None = None,
         support: Text | None = None,
-        game: Game | None = None,
+        game: GameInfo | None = None,
     ) -> None:
         cells: list[Text] = [first]
         if game is None:
             cells += [Text(), Text(), Text()]
         else:
             cells += [
-                _team(game, game.hteam_id, teams, short),
+                _team(game, home=True, short=short),
                 _score(game),
-                _team(game, game.ateam_id, teams, short),
+                _team(game, home=False, short=short),
             ]
         if show_result:
-            cells.append(_result(game, teams) if game else Text())
+            cells.append(_result(game) if game else Text())
         if engine_names:
             cells += [tip or Text(), support or Text()]
         if show_venue:
-            cells.append(Text(game.venue) if game else Text())
+            cells.append(Text(game.game.venue) if game else Text())
         table.add_row(*cells)
 
     day = None
-    for game in rnd.games:
-        tips = predictions.get(game.id, {})
-        if _day(game) != day:
+    for g in info.games:
+        if g.day != day:
             if day is not None:
                 table.add_row()
-            day = _day(game)
+            day = g.day
             table.add_row(Text(day, style="bold"))
-        elif tips and engine_names:
+        elif g.engines:
             table.add_row()  # breathing room between games with engine lines
-        tip, support = _consensus(game, tips, teams, weights)
-        row(_time(game), game=game, tip=tip, support=support)
-        for name in engine_names if tips else []:
+        if g.consensus is None:
+            tip, support = Text(), Text()
+        else:
+            tip = _tip(g.consensus)
+            support = Text(
+                f"{g.consensus_support:.0%}" if g.consensus_support is not None else "",
+                style="dim",
+            )
+        row(_time(g.game), game=g, tip=tip, support=support)
+        for line in g.engines:
+            engine_tip = (
+                _tip(line.tip, strong=False) if line.tip is not None else Text("–", style="dim")
+            )
             row(
-                Text(ENGINE_INDENT + name, style="dim"),
-                tip=Text(ENGINE_INDENT) + _tip(game, tips.get(name), teams, strong=False),
+                Text(ENGINE_INDENT + line.name, style="dim"),
+                tip=Text(ENGINE_INDENT) + engine_tip,
             )
     return table
 
@@ -213,9 +188,8 @@ def round_view(
     are abbreviated, then the result column goes (scores and ✓/✗ still show the outcome).
     Engines are listed by consensus weight, heaviest first (ties keep their given order).
     """
-    if weights is not None and engine_names:
-        engine_names = sorted(engine_names, key=lambda name: -weights.get(name, 0.0))
-    title = _round_title(rnd)
+    info = round_info(rnd, teams, predictions, engine_names, weights)
+    title = _round_title(info)
     layouts = [
         {"show_venue": True, "short": False, "show_result": True},
         {"show_venue": False, "short": False, "show_result": True},
@@ -224,65 +198,39 @@ def round_view(
     ]
     unbounded = console.options.update_width(10_000)
     for layout in layouts:
-        table = _round_table(rnd, teams, predictions or {}, engine_names or [], weights, **layout)
+        table = _round_table(info, **layout)
         if Measurement.get(console, unbounded, table).maximum <= console.width:
             break
     parts: list[RenderableType] = [title, Text(), table]
-    tally = _round_tally(rnd, predictions or {}, engine_names or [], weights)
-    if tally is not None:
-        parts += [Text(), tally]
+    if info.tally:
+        parts += [Text(), _tally_view(info.tally)]
     return Group(*parts)
 
 
-def _round_title(rnd: Round) -> Text:
+def _round_title(info: RoundInfo) -> Text:
     """e.g. "2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played"."""
-    title = Text(f"{rnd.year} · {rnd.name}", style=f"bold {ACCENT}")
-    first, last = _local(rnd.games[0]), _local(rnd.games[-1])
-    if first.month == last.month:
-        span = f"{first:%a %-d} – {last:%a %-d %b}"
-    else:
-        span = f"{first:%a %-d %b} – {last:%a %-d %b}"
-    played = sum(g.is_complete for g in rnd.games)
-    games = len(rnd.games)
+    title = Text(f"{info.year} · {info.name}", style=f"bold {ACCENT}")
+    games = info.total
     status = (
         "next season"
-        if rnd.off_season
+        if info.off_season
         else "all played"
-        if played == games
-        else f"{played} of {games} played"
-        if played
+        if info.played == games
+        else f"{info.played} of {games} played"
+        if info.played
         else ""
     )
-    details = [f"{games} game{'s' if games != 1 else ''}", span, status]
+    details = [f"{games} game{'s' if games != 1 else ''}", info.span, status]
     title.append("   " + " · ".join(d for d in details if d), style="dim")
     return title
 
 
-def _round_tally(
-    rnd: Round,
-    predictions: dict[int, dict[str, Prediction]],
-    engine_names: list[str],
-    weights: dict[str, float] | None,
-) -> _Flow | None:
+def _tally_view(tally: list[TallyEntry]) -> _Flow:
     """How the consensus and each engine tipped the round's played games."""
-    played = [g for g in rnd.games if g.is_complete and g.id in predictions]
-    if not played or not engine_names:
-        return None
-    # name -> [correct, tipped], in display order even if an engine's first tip is late
-    counts: dict[str, list[int]] = {name: [0, 0] for name in ("Consensus", *engine_names)}
-    for game in played:
-        tips = predictions[game.id]
-        combined = consensus(game.hteam_id, tips, weights) if game.hteam_id else None
-        for name, tip in (("Consensus", combined), *((n, tips.get(n)) for n in engine_names)):
-            if tip is not None:
-                counts[name][0] += bool(tip.is_correct(game))
-                counts[name][1] += 1
-    counts = {name: count for name, count in counts.items() if count[1]}
-    best = max(correct / tipped for correct, tipped in counts.values())
     items = [Text("Tips this round", style="dim")]
-    for name, (correct, tipped) in counts.items():
-        item = Text(f"{name} ", style="bold" if name == "Consensus" else "")
-        item.append(f"{correct}/{tipped}", style=f"bold {GOOD}" if correct / tipped >= best else "")
+    for entry in tally:
+        item = Text(f"{entry.name} ", style="bold" if entry.name == "Consensus" else "")
+        item.append(f"{entry.correct}/{entry.tipped}", style=f"bold {GOOD}" if entry.best else "")
         items.append(item)
     return _Flow(items)
 

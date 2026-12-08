@@ -187,3 +187,5 @@ A log of the prompts used to develop this project.
 92. Ok, here's my answers: 1. Happy to go with your recommendations. 2. Just assume offlien, no updating required from front-end. 3. Please include team badges in correct colors. 4. Just the rounds for the moment.  But I will add a new requirement: Can you have a tally at the top of the screen of how many picks the consensus engine has got right this season up until this point. This should work for historical seasons and rounds, and for the current season and round too.
 
 93. Let's start W1
+
+94. Please go ahead with W2

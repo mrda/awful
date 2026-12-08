@@ -1,0 +1,239 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+"""The data behind a round: what each game says, with no presentation.
+
+render.py turns these records into terminal output; other front ends can use them directly.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from awful.engines import Prediction, consensus
+from awful.rounds import Round
+from awful.squiggle import Game, Team
+from awful.venues import zone
+
+# Shorter display names where the official one is unwieldy in a table.
+DISPLAY_NAMES = {"Greater Western Sydney": "GWS Giants"}
+
+
+def display_name(name: str) -> str:
+    return DISPLAY_NAMES.get(name, name)
+
+
+def local_start(game: Game) -> datetime:
+    """The game's start time in its ground's local time zone."""
+    return game.start.astimezone(zone(game.venue))
+
+
+def day_label(game: Game) -> str:
+    """e.g. "Fri 23 Apr"."""
+    return local_start(game).strftime("%a %-d %b")
+
+
+def time_parts(game: Game) -> tuple[str, str]:
+    """The start time and time zone name, e.g. ("7:30pm", "AEDT")."""
+    local = local_start(game)
+    time = local.strftime("%-I:%M%p" if local.minute else "%-I%p").lower()
+    return time, local.tzname() or ""
+
+
+def time_label(game: Game) -> str:
+    """e.g. "7:30pm AEDT" or "2pm AEST"."""
+    return " ".join(time_parts(game))
+
+
+def status(game: Game) -> str:
+    """ "live" while in progress, "played" once complete, otherwise "upcoming"."""
+    if 0 < game.complete < 100:
+        return "live"
+    return "played" if game.is_complete else "upcoming"
+
+
+@dataclass(frozen=True)
+class TeamInfo:
+    id: int
+    name: str
+    abbrev: str
+
+
+@dataclass(frozen=True)
+class Tip:
+    """A tip for a game. `winner` is None only if the team is unknown.
+
+    `correct` is None until the game is played. `share` is the consensus's share of the
+    engine weight (0-1), set only for the consensus and only with more than one engine.
+    """
+
+    winner: TeamInfo | None
+    margin: float | None
+    correct: bool | None
+    share: float | None = None
+
+
+@dataclass(frozen=True)
+class EngineLine:
+    """One engine's view of a game. `tip` is None when the engine abstained."""
+
+    name: str
+    weight: float
+    tip: Tip | None
+
+
+@dataclass(frozen=True)
+class GameInfo:
+    game: Game
+    status: str  # "live", "played" or "upcoming"
+    day: str
+    time: str
+    home: TeamInfo | None
+    away: TeamInfo | None
+    winner: TeamInfo | None
+    margin: int
+    is_draw: bool
+    consensus: Tip | None
+    consensus_support: float | None
+    engines: list[EngineLine]  # [] when the game has no predictions
+
+
+@dataclass(frozen=True)
+class TallyEntry:
+    """How often the consensus or an engine was right in the round's played games."""
+
+    name: str
+    correct: int
+    tipped: int
+    best: bool  # the highest accuracy in the round
+
+
+@dataclass(frozen=True)
+class RoundInfo:
+    year: int
+    number: int
+    name: str
+    games: list[GameInfo]
+    engine_names: list[str]  # heaviest weight first when weights are given
+    weights: dict[str, float] | None
+    tally: list[TallyEntry]  # [] when there are no engines or no played games
+    span: str  # the dates the round covers, e.g. "Fri 23 – Sun 25 Apr"
+    played: int
+    total: int
+    off_season: bool
+
+
+def round_info(
+    rnd: Round,
+    teams: dict[int, Team],
+    predictions: dict[int, dict[str, Prediction]] | None,
+    engine_names: list[str] | None,
+    weights: dict[str, float] | None,
+) -> RoundInfo:
+    """Everything a round's view needs: game results, consensus, engine tips and tallies."""
+    predictions = predictions or {}
+    names = list(engine_names or [])
+    if weights is not None and names:
+        names = sorted(names, key=lambda name: -weights.get(name, 0.0))
+    games = [
+        _game_info(game, predictions.get(game.id, {}), names, weights, teams) for game in rnd.games
+    ]
+    return RoundInfo(
+        year=rnd.year,
+        number=rnd.number,
+        name=rnd.name,
+        games=games,
+        engine_names=names,
+        weights=weights,
+        tally=_tally(games, names),
+        span=_span(rnd.games),
+        played=sum(g.is_complete for g in rnd.games),
+        total=len(rnd.games),
+        off_season=rnd.off_season,
+    )
+
+
+def _team_info(teams: dict[int, Team], team_id: int | None) -> TeamInfo | None:
+    team = teams.get(team_id) if team_id is not None else None
+    return None if team is None else TeamInfo(team.id, team.name, team.abbrev)
+
+
+def _tip(game: Game, prediction: Prediction, teams: dict[int, Team], share=None) -> Tip:
+    return Tip(
+        winner=_team_info(teams, prediction.winner_id),
+        margin=prediction.margin,
+        correct=prediction.is_correct(game),
+        share=share,
+    )
+
+
+def _game_info(
+    game: Game,
+    tips: dict[str, Prediction],
+    names: list[str],
+    weights: dict[str, float] | None,
+    teams: dict[int, Team],
+) -> GameInfo:
+    combined = consensus(game.hteam_id, tips, weights) if game.hteam_id is not None else None
+    support = combined.support if combined is not None and combined.engines > 1 else None
+    consensus_tip = None if combined is None else _tip(game, combined, teams, share=support)
+    engines = []
+    if tips:
+        for name in names:
+            prediction = tips.get(name)
+            tip = None if prediction is None else _tip(game, prediction, teams)
+            engines.append(EngineLine(name, _weight(name, weights), tip))
+    return GameInfo(
+        game=game,
+        status=status(game),
+        day=day_label(game),
+        time=time_label(game),
+        home=_team_info(teams, game.hteam_id),
+        away=_team_info(teams, game.ateam_id),
+        winner=_team_info(teams, game.winner_id),
+        margin=abs(game.hscore - game.ascore),
+        is_draw=game.is_draw,
+        consensus=consensus_tip,
+        consensus_support=support,
+        engines=engines,
+    )
+
+
+def _weight(name: str, weights: dict[str, float] | None) -> float:
+    """An engine's consensus weight; equal votes (1.0) when the round has no weights."""
+    return 1.0 if weights is None else weights.get(name, 0.0)
+
+
+def _tally(games: list[GameInfo], names: list[str]) -> list[TallyEntry]:
+    """Correct and tipped counts for the consensus and each engine over played games."""
+    if not names:
+        return []
+    # name -> [correct, tipped], in display order even if an engine's first tip is late
+    counts: dict[str, list[int]] = {name: [0, 0] for name in ("Consensus", *names)}
+    for info in games:
+        if info.status != "played" or not info.engines:
+            continue
+        tips = [("Consensus", info.consensus)] + [(line.name, line.tip) for line in info.engines]
+        for name, tip in tips:
+            if tip is not None:
+                counts[name][0] += bool(tip.correct)
+                counts[name][1] += 1
+    counts = {name: count for name, count in counts.items() if count[1]}
+    if not counts:
+        return []
+    best = max(correct / tipped for correct, tipped in counts.values())
+    return [
+        TallyEntry(name, correct, tipped, correct / tipped >= best)
+        for name, (correct, tipped) in counts.items()
+    ]
+
+
+def _span(games: list[Game]) -> str:
+    """e.g. "Fri 23 – Sun 25 Apr", or "Fri 23 Apr – Sun 2 May" across months."""
+    if not games:
+        return ""
+    first, last = local_start(games[0]), local_start(games[-1])
+    if first.month == last.month:
+        return f"{first:%a %-d} – {last:%a %-d %b}"
+    return f"{first:%a %-d %b} – {last:%a %-d %b}"
