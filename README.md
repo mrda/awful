@@ -64,7 +64,7 @@ source .venv/bin/activate
 awful
 ```
 
-The examples below use plain `awful`.
+The examples below use plain `awful`. Every command takes `-h` (or `--help`) to show its options, for example `awful table -h`.
 
 ## Usage
 
@@ -77,10 +77,10 @@ $ awful --help
  Predict Australian Football League (AFL) game results.
 
 ╭─ Options ────────────────────────────────────────────────────────────────────╮
-│ --db             FILE  Database file to use (default:                        │
-│                        ~/.local/share/awful/awful.db).                       │
-│ --version              Show the version and exit.                            │
-│ --help                 Show this message and exit.                           │
+│ --db               FILE  Database file to use (default:                      │
+│                          ~/.local/share/awful/awful.db).                     │
+│ --version                Show the version and exit.                          │
+│ --help     -h            Show this message and exit.                         │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
@@ -400,9 +400,10 @@ $ awful round 1990 1
 
 ### See the premiership table
 
-`awful table YEAR [ROUND]` shows the premiership table (the ladder) as it stood after a round, or at the end of the home-and-away season if you leave the round out. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful table 2027` shows how 2026 finished. Finals don't change the table.
+`awful table [YEAR [ROUND]]` shows the premiership table (the ladder) as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful table 2027` shows how 2026 finished. Finals don't change the table.
 
 ```sh
+awful table            # this year's table
 awful table 2021       # the 2021 table at the end of the home-and-away season
 awful table 2021 6     # the 2021 table after round 6
 awful table 2026 0     # after the 2026 Opening Round
