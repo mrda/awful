@@ -232,7 +232,7 @@ def test_all_zero_weights_fall_back_to_equal():
 def test_default_weights(conn):
     from awful.engines import consensus_weights
 
-    defaults = {"Ladder": 60, "Home Ground": 20, "Streak": 10, "Head to Head": 10}
+    defaults = {"Ladder": 50, "Home Ground": 20, "Streak": 10, "Head to Head": 10, "Break": 10}
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
     # Streak has no stored weight, so it keeps its default.
