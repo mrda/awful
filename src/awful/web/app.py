@@ -14,6 +14,8 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
 from awful import __version__
+from awful.web import api
+from awful.web.api import ApiError
 
 
 def _index(request: Request) -> HTMLResponse:
@@ -26,8 +28,46 @@ def _health(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "version": __version__, "database": db_path.exists()})
 
 
+def _api_error(request: Request, exc: ApiError) -> JSONResponse:
+    return JSONResponse({"error": exc.message}, status_code=exc.status)
+
+
+def _seasons(request: Request) -> JSONResponse:
+    with _connection(request) as conn:
+        return JSONResponse(api.seasons(conn))
+
+
+def _round(request: Request) -> JSONResponse:
+    year, number = request.path_params["year"], request.path_params["number"]
+    with _connection(request) as conn:
+        return JSONResponse(api.round_detail(conn, year, number))
+
+
+def _connection(request: Request):
+    return _Closing(api.open_readonly(request.app.state.db_path))
+
+
+class _Closing:
+    def __init__(self, conn) -> None:
+        self.conn = conn
+
+    def __enter__(self):
+        return self.conn
+
+    def __exit__(self, *exc) -> None:
+        self.conn.close()
+
+
 def create_app(db_path: Path) -> Starlette:
     """The app, reading the database at `db_path`. It never writes to it or syncs."""
-    app = Starlette(routes=[Route("/", _index), Route("/api/health", _health)])
+    app = Starlette(
+        routes=[
+            Route("/", _index),
+            Route("/api/health", _health),
+            Route("/api/seasons", _seasons),
+            Route("/api/rounds/{year:int}/{number:int}", _round),
+        ],
+        exception_handlers={ApiError: _api_error},
+    )
     app.state.db_path = db_path
     return app
