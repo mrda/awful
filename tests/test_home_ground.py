@@ -49,6 +49,7 @@ def test_engine_order():
         "Home Ground",
         "Streak",
         "Head to Head",
+        "Break",
     ]
 
 

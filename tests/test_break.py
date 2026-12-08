@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+import dataclasses
+from datetime import timedelta
+
+import pytest
+from builders import ANTS, BEES, CATS, DOGS, game, store
+
+from awful import db
+from awful.engines import Matchup, engine_classes
+from awful.engines.brk import BreakEngine
+
+
+def at(g, days):
+    """`g` moved `days` after its scheduled start."""
+    return dataclasses.replace(g, start=g.start + timedelta(days=days))
+
+
+@pytest.fixture
+def conn(tmp_path):
+    conn = db.connect(tmp_path / "awful.db")
+    yield conn
+    conn.close()
+
+
+def predict(conn, g):
+    p = BreakEngine(conn).predict(Matchup.from_game(g))
+    return p.winner_id, p.margin
+
+
+def test_registered_with_ten_percent():
+    cls = next(c for c in engine_classes() if c.name == "Break")
+    assert cls.default_weight == 10
+
+
+def test_first_game_of_season_counts_as_ten_days(conn):
+    store(conn, [game(2025, 20, ANTS, BEES, 90, 80)])  # last season doesn't count
+    g = game(2026, 1, BEES, ANTS)
+    assert BreakEngine(conn).rest_days(ANTS, Matchup.from_game(g)) == 10
+    assert predict(conn, g) == (BEES, 1.0)  # level: home team by 1
+
+
+def test_more_rest_wins_by_a_point_per_day(conn):
+    r1 = game(2026, 1, ANTS, BEES, 90, 80)  # Ants and Bees play
+    r1b = at(game(2026, 1, CATS, DOGS, 70, 60), 2)  # Cats and Dogs two days later
+    store(conn, [r1, r1b])
+    # Round 2, a week after round 1: Ants 7 days' rest, Cats 5.
+    g = game(2026, 2, CATS, ANTS)
+    assert predict(conn, g) == (ANTS, 2)
+
+
+def test_bye_adds_bonus(conn):
+    store(
+        conn,
+        [
+            game(2026, 1, ANTS, BEES, 90, 80),
+            game(2026, 1, CATS, DOGS, 90, 80),
+            game(2026, 2, CATS, DOGS, 90, 80),  # Ants and Bees have the bye
+        ],
+    )
+    g = game(2026, 3, CATS, ANTS)  # Ants: 14 days, Cats: 7 days
+    assert predict(conn, g) == (ANTS, 7 + 6)
+
+
+def test_both_off_byes_no_bonus(conn):
+    store(
+        conn,
+        [
+            game(2026, 1, ANTS, BEES, 90, 80),
+            at(game(2026, 1, CATS, DOGS, 90, 80), -1),
+        ],
+    )
+    g = game(2026, 3, ANTS, CATS)  # Ants 14 days, Cats 15 days
+    assert predict(conn, g) == (CATS, 1)
+
+
+def test_equal_rest_goes_home(conn):
+    store(conn, [game(2026, 1, ANTS, BEES, 90, 80)])
+    assert predict(conn, game(2026, 2, BEES, ANTS)) == (BEES, 1.0)
+
+
+def test_ignores_games_at_or_after_kickoff(conn):
+    g = game(2026, 2, ANTS, BEES, 90, 80)
+    store(conn, [g])
+    assert predict(conn, g) == (ANTS, 1.0)  # its own result isn't "last game"

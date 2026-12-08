@@ -99,7 +99,7 @@ def test_round_with_year(squiggle):
     assert result.exit_code == 0, result.output
     assert "2026 · Opening Round" in result.output
     assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
-    assert all(name in result.output for name in ("Ladder", "Home Ground", "Streak"))
+    assert all(name in result.output for name in ("Ladder", "Home Ground", "Streak", "Break"))
 
 
 def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):
@@ -136,15 +136,16 @@ def test_round_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "60%" in result.output
+    assert "Ladder" in result.output and "50%" in result.output
     assert "Home Ground" in result.output and "20%" in result.output
-    assert "Streak" in result.output and "Head to Head" in result.output and "10%" in result.output
+    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "10%"))
     assert "default" in result.output
 
 
 def test_consensus_set_persists(tmp_path):
     path = str(tmp_path / "c.db")
     args = ["consensus", "set", "ladder=60", "Home Ground=25", "streak=15", "head to head=0"]
+    args += ["break=0"]
     result = runner.invoke(app, ["--db", path, *args])
     assert result.exit_code == 0, result.output
     shown = runner.invoke(app, ["--db", path, "consensus"]).output
@@ -155,14 +156,17 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
     result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=80"])
     assert result.exit_code == 0, result.output
-    # The others keep their 20:10:10 proportions within the remaining 20%.
-    assert "Adjusted Home Ground to 10%, Streak to 5%, Head to Head to 5%" in result.output
+    # The others keep their 20:10:10:10 proportions within the remaining 20%.
+    assert "Adjusted Home Ground to 8%, Streak to 4%, Head to Head to 4%, Break to 4%" in (
+        result.output.replace("\n", " ")
+    )
     conn = db.connect(tmp_path / "c.db")
     assert db.engine_weights(conn) == {
         "Ladder": 80.0,
-        "Home Ground": 10.0,
-        "Streak": 5.0,
-        "Head to Head": 5.0,
+        "Home Ground": 8.0,
+        "Streak": 4.0,
+        "Head to Head": 4.0,
+        "Break": 4.0,
     }
     conn.close()
 
@@ -170,7 +174,7 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
 @pytest.mark.parametrize(
     "args",
     [
-        ["Ladder=70", "Home Ground=20", "Streak=20", "Head to Head=0"],
+        ["Ladder=70", "Home Ground=20", "Streak=20", "Head to Head=0", "Break=0"],
         ["Ladder=80", "Home Ground=30"],
         ["Nope=10"],
         ["Ladder=abc"],
@@ -192,4 +196,4 @@ def test_consensus_reset(tmp_path):
     runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
-    assert "60%" in result.output and "custom" not in result.output
+    assert "50%" in result.output and "custom" not in result.output

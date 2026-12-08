@@ -105,3 +105,5 @@ A log of the prompts used to develop this project.
 51. And another prediction engine called "Head to Head". This one considers the historical results of the two teams. The predicted team is the one who has won more games against its opponent, but it should be chronologically weighted, more recent wins should count more than wins from years ago.
 
 52. Let's change the defaults. head to head and stream to 10% each, home ground to 20%, ladder to 60%
+
+53. And let's add another prediction engine, "Break". Break looks at how much of a break a team has had since it's last game. For the first round of a season, all teams should be rested and have a value of 10 days. Otherwise, for each team playing calculate the number of days since they've last played. Select the team who has had the greater rest. Increase the margin if there is a significant break (i.e. a team is coming off a bye). Break should have a default consensus rating of 10% (so reduce ladder by 10%).
