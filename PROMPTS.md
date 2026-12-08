@@ -125,3 +125,9 @@ A log of the prompts used to develop this project.
 61. push them commits!
 
 62. let's do m8
+
+63. Let's add a new feature, so please update SPEC.md accordingly. Let's add a "awful table <year> [<round>]" command that displays the premiership table at that point of time. <round> is optional, if not specified it provides the afl premiership table at the end of the year.
+
+64. Ok, slight correction for display the premiership table before the season starts. In this case, i.e. running "awful table 2027" right now should display the final table positions after the end of the 2026 season
+
+65. Let's squish the last two commits

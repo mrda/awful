@@ -27,6 +27,8 @@ VIEWS = {
     "round-history": ["round", "2021", "6"],
     "engines": ["engines"],
     "consensus": ["consensus"],
+    "table-final": ["table", "2021"],
+    "table-round": ["table", "2021", "6"],
     "help": ["--help"],
     "missing-round": ["round", "1990", "1"],
 }

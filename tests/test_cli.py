@@ -130,6 +130,51 @@ def test_round_usage():
     assert runner.invoke(app, ["round"]).exit_code != 0
 
 
+# --- awful table (SPEC R25) ----------------------------------------------------
+
+
+def test_table_after_round(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["table", "2026", "0"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    assert (
+        "2026 · Premiership table" in result.output and "after the Opening Round" in result.output
+    )
+    sydney = next(line for line in result.output.splitlines() if "Sydney" in line)
+    assert sydney.split()[0] == "1" and "191.3" in sydney and sydney.split()[-1] == "4"
+
+
+def test_table_for_whole_season(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["table", "2026"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    assert "Premiership table" in result.output and "For" in result.output
+    assert "final" in result.output.splitlines()[0]
+    rows = [line for line in result.output.splitlines()[1:] if line[:3].strip().isdigit()]
+    assert len(rows) == 18 and "Fremantle" in rows[0]
+
+
+def test_table_before_the_season_shows_last_final_table(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["table", "2027"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    title = result.output.splitlines()[0]
+    assert "2026 · Premiership table" in title and "2027 season yet to start" in title
+    assert "Fremantle" in result.output.splitlines()[3]
+
+
+def test_table_missing_season_and_round(squiggle):
+    runner.invoke(app, ["update"])
+    missing = runner.invoke(app, ["table", "1990"])
+    assert missing.exit_code == 1 and "No 1990 season" in missing.output
+    assert runner.invoke(app, ["table", "2026", "30"]).exit_code == 1
+
+
+def test_table_usage():
+    assert "YEAR [ROUND]" in runner.invoke(app, ["table", "--help"]).output
+    assert runner.invoke(app, ["table"]).exit_code != 0
+
+
 # --- awful consensus (SPEC R20) ------------------------------------------------
 
 

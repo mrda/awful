@@ -13,6 +13,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 - [Usage](#usage)
   - [See the current round](#see-the-current-round)
   - [Look up any round](#look-up-any-round)
+  - [See the premiership table](#see-the-premiership-table)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Weight the consensus](#weight-the-consensus)
   - [Update the data](#update-the-data)
@@ -61,6 +62,7 @@ The examples below use plain `awful`.
 ```
 $ awful --help
 
+
  Usage: awful [OPTIONS] COMMAND [ARGS]...
 
  Predict Australian Football League (AFL) game results.
@@ -74,6 +76,7 @@ $ awful --help
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
 │ round      Show a round and its predictions.                                 │
+│ table      Show the premiership table for a season.                          │
 │ engines    Show how each prediction engine would have tipped past seasons.   │
 │ consensus  Show or change how much each engine counts towards the consensus. │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -306,6 +309,43 @@ $ awful round 1990 1
   awful keeps the last 10 completed seasons; stored: 2017–2027.
 ```
 
+### See the premiership table
+
+`awful table YEAR [ROUND]` shows the premiership table (the ladder) as it stood after a round, or at the end of the home-and-away season if you leave the round out. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful table 2027` shows how 2026 finished. Finals don't change the table.
+
+```sh
+awful table 2021       # the 2021 table at the end of the home-and-away season
+awful table 2021 6     # the 2021 table after round 6
+awful table 2026 0     # after the 2026 Opening Round
+```
+
+```
+$ awful table 2021 6
+2021 · Premiership table   after Round 6
+
+    Team              P  W  L  D  For  Agst      %  Pts
+ 1  Western Bulldogs  6  6  0  0  631   360  175.3   24
+ 2  Melbourne         6  6  0  0  544   361  150.7   24
+ 3  Port Adelaide     6  5  1  0  575   422  136.3   20
+ 4  Geelong           6  4  2  0  514   418  123.0   16
+ 5  Sydney            6  4  2  0  575   505  113.9   16
+ 6  Fremantle         6  4  2  0  488   446  109.4   16
+ 7  Richmond          6  3  3  0  514   455  113.0   12
+ 8  Brisbane Lions    6  3  3  0  506   481  105.2   12
+ 9  Adelaide          6  3  3  0  566   551  102.7   12
+10  West Coast        6  3  3  0  508   543   93.6   12
+11  Gold Coast        6  2  4  0  456   465   98.1    8
+12  Essendon          6  2  4  0  533   549   97.1    8
+13  Carlton           6  2  4  0  497   533   93.2    8
+14  GWS Giants        6  2  4  0  428   508   84.3    8
+15  Hawthorn          6  2  4  0  442   537   82.3    8
+16  St Kilda          6  2  4  0  416   621   67.0    8
+17  Collingwood       6  1  5  0  452   529   85.4    4
+18  North Melbourne   6  0  6  0  306   667   45.9    0
+```
+
+Teams are ranked on premiership points (4 for a win, 2 for a draw), then percentage: points for as a percentage of points against. On narrower terminals the For and Against columns are dropped, then team names are abbreviated.
+
 ### See how the engines have done
 
 `awful engines` replays every engine, and the consensus, over every stored completed home-and-away game, and shows how often each would have tipped the winner. Engines only see results from before each game, so these are the tips they would have made at the time.
@@ -501,7 +541,7 @@ Project layout:
 
 ```
 src/awful/
-  cli.py        commands: awful, update, round, engines, consensus
+  cli.py        commands: awful, update, round, table, engines, consensus
   squiggle.py   Squiggle API client
   db.py         SQLite schema, migrations and storage
   sync.py       initial load and incremental updates
