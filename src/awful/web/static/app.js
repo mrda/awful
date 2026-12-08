@@ -95,7 +95,23 @@ function step(delta) {
 
 // --- rendering ---------------------------------------------------------------
 
+const LOADING_LINES = [
+  "Consulting the engines…",
+  "Checking the wind at Kardinia Park…",
+  "Asking Elo nicely…",
+  "Counting Streak's wins and losses…",
+  "Reading the ladder upside down…",
+];
+let loadingTimer = null;
+const celebrated = new Set(); // rounds that have had their confetti
+
+function stopLoading() {
+  clearInterval(loadingTimer);
+  loadingTimer = null;
+}
+
 function showAlert(message, retry) {
+  stopLoading();
   $("alert-text").textContent = message;
   $("alert").hidden = false;
   $("games").replaceChildren();
@@ -111,10 +127,47 @@ function showAlert(message, retry) {
 function showLoading() {
   $("alert").hidden = true;
   $("games").setAttribute("aria-busy", "true");
+  const line = h("p", { class: "loader-line" }, LOADING_LINES[0]);
   $("games").replaceChildren(
-    ...[0, 1].map(() => h("div", { class: "card skeleton", "aria-hidden": "true" })),
+    h("div", { class: "loader", role: "status", "aria-label": "Loading the round" },
+      h("span", { class: "loader-ball", "aria-hidden": "true" }, "🏉"),
+      line,
+    ),
   );
   $("round-tally").hidden = true;
+  stopLoading();
+  let index = 0;
+  loadingTimer = setInterval(() => {
+    index = (index + 1) % LOADING_LINES.length;
+    line.textContent = LOADING_LINES[index];
+  }, 1800);
+}
+
+// One burst of confetti for a round where the consensus got every game right.
+function celebrate(detail) {
+  const key = `${detail.year}-${detail.number}`;
+  const consensus = detail.tally?.find((entry) => entry.name === "Consensus");
+  const perfect =
+    detail.total > 0 && detail.played === detail.total && consensus?.tipped === detail.total && consensus.correct === consensus.tipped;
+  if (!perfect || celebrated.has(key) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  celebrated.add(key);
+  const colours = ["#c8102e", "#1e8c4e", "#fbbf15", "#1d1b17", "#4d2004", "#55a862"];
+  const bits = Array.from({ length: 72 }, (_, i) =>
+    h("span", {
+      class: "confetti-bit",
+      style: {
+        "--x": `${Math.random() * 100}vw`,
+        "--d": `${(Math.random() * 0.5).toFixed(2)}s`,
+        "--t": `${(2.4 + Math.random() * 1.6).toFixed(2)}s`,
+        "--r": `${Math.round(Math.random() * 720 - 360)}deg`,
+        "--drift": `${Math.round(Math.random() * 160 - 80)}px`,
+        "--c": colours[i % colours.length],
+      },
+    }),
+  );
+  const layer = h("div", { class: "confetti", "aria-hidden": "true" }, ...bits);
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 4800);
 }
 
 function renderResting(teams) {
@@ -297,6 +350,10 @@ function gameCard(game) {
       : h("span", { class: "stamp stamp-wrong", "aria-label": "wrong" }, "✗");
   }
 
+  // Every engine that tipped picks the consensus side: say so.
+  const voting = (game.engines || []).filter((engine) => !engine.abstained && engine.tip?.winner);
+  const unanimous = tip?.winner && voting.length >= 2 && voting.every((engine) => engine.tip.winner.id === tip.winner.id);
+
   return h(
     "article",
     { class: `card card-${game.status}`, "data-id": game.id },
@@ -306,6 +363,7 @@ function gameCard(game) {
       h("time", { datetime: game.start }, game.time),
       h("span", { class: "venue" }, game.venue),
       live ? h("span", { class: "chip chip-live" }, "Live") : null,
+      unanimous ? h("span", { class: "chip chip-agree" }, `All ${voting.length} agree`) : null,
     ),
     h("div", { class: "matchup" }, home, centre, away),
     h("footer", { class: "card-foot" }, pill, stamp),
@@ -326,7 +384,7 @@ function renderGames(games) {
   const container = $("games");
   container.setAttribute("aria-busy", "false");
   if (games.length === 0) {
-    container.replaceChildren(h("p", { class: "empty" }, "No games in this round yet."));
+    container.replaceChildren(h("p", { class: "empty" }, "No footy this round. Go kick the footy in the park."));
     return;
   }
   const days = [];
@@ -371,12 +429,14 @@ function renderTally(tally) {
 }
 
 function render(detail) {
+  stopLoading();
   $("alert").hidden = true;
   renderRoundScore(detail);
   renderRoundHead(detail);
   renderGames(detail.games);
   renderResting(detail.resting);
   renderTally(detail.tally);
+  celebrate(detail);
 }
 
 // --- navigation --------------------------------------------------------------
@@ -405,6 +465,7 @@ function defaultRoute() {
 }
 
 async function start() {
+  showLoading();
   try {
     const body = await api("/api/seasons");
     state.seasons = body.seasons;
