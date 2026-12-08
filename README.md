@@ -65,7 +65,7 @@ source .venv/bin/activate
 awful
 ```
 
-The examples below use plain `awful`. Every command takes `-h` (or `--help`) to show its options, for example `awful table -h`.
+The examples below use plain `awful`. Every command takes `-h` (or `--help`) to show its options, for example `awful ladder -h`.
 
 ## Usage
 
@@ -86,7 +86,7 @@ $ awful --help
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
 │ round      Show a round and its predictions.                                 │
-│ table      Show the premiership table for a season.                          │
+│ ladder     Show the premiership ladder for a season.                         │
 │ engines    Show how each prediction engine would have tipped past seasons.   │
 │ consensus  Show or change how much each engine counts towards the consensus. │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -424,25 +424,25 @@ The page follows your system's light or dark setting and respects reduced motion
 
 ![An upcoming round on a phone](docs/screenshots/mobile-upcoming.png)
 
-Use `--host` and `--port` to change the address. Set `--host 0.0.0.0` only if you want other devices on your network to see the page; it has no login. The page never downloads data: run `awful update` to refresh it.
+Use `--host` and `--port` to change the address, and `--open` to open the page in your browser once it's running. Set `--host 0.0.0.0` only if you want other devices on your network to see the page; it has no login. The page never downloads data: run `awful update` to refresh it.
 
 ```
-$ awful serve --port 8080
+$ awful serve --port 8080 --open
 ```
 
 ### See the premiership table
 
-`awful table [YEAR [ROUND]]` shows the premiership table (the ladder) as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful table 2027` shows how 2026 finished. Finals don't change the table.
+`awful ladder [YEAR [ROUND]]` shows the premiership ladder as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful ladder 2027` shows how 2026 finished. Finals don't change the table.
 
 ```sh
-awful table            # this year's table
-awful table 2021       # the 2021 table at the end of the home-and-away season
-awful table 2021 6     # the 2021 table after round 6
-awful table 2026 0     # after the 2026 Opening Round
+awful ladder           # this year's ladder
+awful ladder 2021      # the 2021 ladder at the end of the home-and-away season
+awful ladder 2021 6    # the 2021 ladder after round 6
+awful ladder 2026 0    # after the 2026 Opening Round
 ```
 
 ```
-$ awful table 2021 6
+$ awful ladder 2021 6
 2021 · Premiership table   after Round 6
 
     Team              P  W  L  D  For  Agst      %  Pts
@@ -664,7 +664,7 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-All eight CLI milestones are done. Since then awful has gained the premiership table (`awful table`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin and `awful engines explain`.
+All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin and `awful engines explain`.
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 

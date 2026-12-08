@@ -130,12 +130,12 @@ def test_round_usage():
     assert runner.invoke(app, ["round"]).exit_code != 0
 
 
-# --- awful table (SPEC R25) ----------------------------------------------------
+# --- awful ladder (SPEC R25) ----------------------------------------------------
 
 
 def test_table_after_round(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["table", "2026", "0"], env={"COLUMNS": "120"})
+    result = runner.invoke(app, ["ladder", "2026", "0"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     assert (
         "2026 · Premiership table" in result.output and "after the Opening Round" in result.output
@@ -146,7 +146,7 @@ def test_table_after_round(squiggle):
 
 def test_table_for_whole_season(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["table", "2026"], env={"COLUMNS": "120"})
+    result = runner.invoke(app, ["ladder", "2026"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     assert "Premiership table" in result.output and "For" in result.output
     assert "final" in result.output.splitlines()[0]
@@ -156,7 +156,7 @@ def test_table_for_whole_season(squiggle):
 
 def test_table_before_the_season_shows_last_final_table(squiggle):
     runner.invoke(app, ["update"])
-    result = runner.invoke(app, ["table", "2027"], env={"COLUMNS": "120"})
+    result = runner.invoke(app, ["ladder", "2027"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     title = result.output.splitlines()[0]
     assert "2026 · Premiership table" in title and "2027 season yet to start" in title
@@ -165,19 +165,19 @@ def test_table_before_the_season_shows_last_final_table(squiggle):
 
 def test_table_missing_season_and_round(squiggle):
     runner.invoke(app, ["update"])
-    missing = runner.invoke(app, ["table", "1990"])
+    missing = runner.invoke(app, ["ladder", "1990"])
     assert missing.exit_code == 1 and "No 1990 season" in missing.output
-    assert runner.invoke(app, ["table", "2026", "30"]).exit_code == 1
+    assert runner.invoke(app, ["ladder", "2026", "30"]).exit_code == 1
 
 
 def test_table_usage():
-    assert "[YEAR [ROUND]]" in runner.invoke(app, ["table", "--help"]).output
+    assert "[YEAR [ROUND]]" in runner.invoke(app, ["ladder", "--help"]).output
 
 
 def test_table_defaults_to_this_year(squiggle, monkeypatch):
     runner.invoke(app, ["update"])
     monkeypatch.setattr(awful.cli, "season_year", lambda: 2026)
-    result = runner.invoke(app, ["table"], env={"COLUMNS": "120"})
+    result = runner.invoke(app, ["ladder"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     assert result.output.splitlines()[0].startswith("2026 · Premiership table")
 
@@ -188,7 +188,7 @@ def test_table_defaults_to_this_year(squiggle, monkeypatch):
         [],
         ["update"],
         ["round"],
-        ["table"],
+        ["ladder"],
         ["engines"],
         ["engines", "explain"],
         ["consensus"],

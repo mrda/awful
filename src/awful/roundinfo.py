@@ -20,6 +20,16 @@ from awful.venues import zone
 DISPLAY_NAMES = {"Greater Western Sydney": "GWS Giants"}
 
 
+def after_label(round_name: str) -> str:
+    """ "after Round 6", "after the Opening Round"."""
+    return f"after {round_name}" if round_name.startswith("Round") else f"after the {round_name}"
+
+
+def games_still_to_play(games: list[Game]) -> str:
+    left = sum(not g.is_complete for g in games)
+    return f" · {left} game{'s' if left != 1 else ''} still to play" if left else ""
+
+
 def display_name(name: str) -> str:
     return DISPLAY_NAMES.get(name, name)
 

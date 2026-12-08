@@ -48,6 +48,12 @@ def _round(request: Request) -> JSONResponse:
         return JSONResponse(api.round_detail(conn, year, number))
 
 
+def _ladder(request: Request) -> JSONResponse:
+    year, number = request.path_params["year"], request.path_params["number"]
+    with _connection(request) as conn:
+        return JSONResponse(api.ladder_detail(conn, year, number))
+
+
 def _connection(request: Request):
     return _Closing(api.open_readonly(request.app.state.db_path))
 
@@ -72,6 +78,7 @@ def create_app(db_path: Path) -> Starlette:
             Route("/api/health", _health),
             Route("/api/seasons", _seasons),
             Route("/api/rounds/{year:int}/{number:int}", _round),
+            Route("/api/ladder/{year:int}/{number:int}", _ladder),
             Mount("/static", StaticFiles(directory=_static_dir()), name="static"),
         ],
         exception_handlers={ApiError: _api_error},

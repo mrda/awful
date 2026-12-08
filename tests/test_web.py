@@ -50,3 +50,20 @@ def test_serve_reports_a_busy_port(tmp_path):
         )
     assert result.exit_code == 1
     assert f"Couldn't listen on 127.0.0.1:{port}" in result.output
+
+
+def test_serve_opens_the_page_only_with_open(tmp_path, monkeypatch):
+    from awful import cli
+
+    opened = []
+    monkeypatch.setattr(cli, "_open_when_ready", lambda url, host, port: opened.append(url))
+    monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: None)
+    db_path = tmp_path / "awful.db"
+    from awful import db as awful_db
+
+    awful_db.connect(db_path).close()
+    runner.invoke(app, ["--db", str(db_path), "serve", "--port", "8123"])
+    assert opened == []
+    result = runner.invoke(app, ["--db", str(db_path), "serve", "--port", "8123", "--open"])
+    assert result.exit_code == 0
+    assert opened == ["http://127.0.0.1:8123"]

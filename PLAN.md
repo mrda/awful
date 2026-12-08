@@ -126,6 +126,7 @@ Read-only JSON, all from the local database:
 └──────────────────────────────────────────────────────────────┘
 ```
 
+- **Ladder (R36):** a masthead button (ladder picture and the word "Ladder") opens a dialog with the premiership table after the selected round, from `GET /api/ladder/{year}/{round}`. Phones drop the scores and abbreviate team names, as the CLI does on narrow terminals.
 - **Round score (R35):** a banner under the drop-downs reading "awful got 7 of 9 right! 77%", with a progress bar. A round in play reads "Round so far"; before any result it says so.
 - **Choosing a round:** the year and round drop-downs, previous/next buttons and the `←`/`→` keys. The choice lives in the URL (`/2026/6`), so bookmarks, sharing and the back button work. The page opens on the round plain `awful` would show.
 - **Game cards:** grouped by day; start time in the ground's local time; team badges as a circle of vertical stripes in each club's colours, e.g. black and white for Collingwood, brown and gold for Hawthorn (no club logos, which are trademarks); the consensus tip as a pill with its margin and share of weight.
