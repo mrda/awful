@@ -361,20 +361,23 @@ def consensus_view(
     return Group(*parts)
 
 
-def _accuracy_cell(score: Score, best: float | None) -> Text:
+def _accuracy_cell(score: Score, best: float | None, sign: bool = True) -> Text:
     if score.accuracy is None:
         return Text("–", style="dim")
-    text = f"{score.accuracy:.1%}"
+    text = f"{score.accuracy:.1%}" if sign else f"{100 * score.accuracy:.1f}"
     return Text(text, style=f"bold {GOOD}" if best is not None and score.accuracy >= best else "")
 
 
 def _fitted(console: Console, build: Callable[[bool], Table]) -> Table:
     """The table at its natural width if that fits the terminal, else its compact form."""
     table = build(False)
+    return table if _fits(console, table) else build(True)
+
+
+def _fits(console: Console, table: Table) -> bool:
+    """Whether `table` fits the terminal at its natural (unwrapped) width."""
     unbounded = console.options.update_width(10_000)
-    if Measurement.get(console, unbounded, table).maximum <= console.width:
-        return table
-    return build(True)
+    return Measurement.get(console, unbounded, table).maximum <= console.width
 
 
 def _summary_table(
@@ -415,7 +418,8 @@ def _summary_table(
 def _seasons_table(
     evaluation: Evaluation, best_of: Callable[[dict[str, Score]], float | None], compact: bool
 ) -> Table:
-    """Accuracy per season and engine. Compact: fixed widths so headers wrap by word."""
+    """Accuracy per season and engine. Compact: no % signs, and fixed widths so headers
+    wrap by word."""
     padding = (0, 0, 0, 1) if compact else (0, 1)
     table = Table(box=None, pad_edge=False, padding=padding, header_style="dim")
     table.add_column("Season", no_wrap=True)
@@ -424,7 +428,8 @@ def _seasons_table(
         scores = evaluation.by_season[year]
         best = best_of(scores)
         rows.append(
-            [Text(str(year), style="bold")] + [_accuracy_cell(scores[n], best) for n in scores]
+            [Text(str(year), style="bold")]
+            + [_accuracy_cell(scores[n], best, sign=not compact) for n in scores]
         )
     for i, name in enumerate(evaluation.names, start=1):
         width = None
@@ -463,7 +468,11 @@ def engines_view(
     summary = _fitted(
         console, lambda compact: _summary_table(evaluation, weights, best_of, compact)
     )
-    seasons = _fitted(console, lambda compact: _seasons_table(evaluation, best_of, compact))
+    seasons = _seasons_table(evaluation, best_of, compact=False)
+    seasons_title = "Accuracy by season"
+    if not _fits(console, seasons):
+        seasons = _seasons_table(evaluation, best_of, compact=True)
+        seasons_title += " (%)"  # compact cells drop their % signs
 
     notes = [
         "Accuracy is the share of tips that were right; draws count as correct. "
@@ -477,7 +486,7 @@ def engines_view(
         Text(),
         summary,
         Text(),
-        Text("Accuracy by season", style=f"bold {ACCENT}"),
+        Text(seasons_title, style=f"bold {ACCENT}"),
         Text(),
         seasons,
         Text(),
@@ -491,10 +500,9 @@ def table_view(
     """The premiership table (SPEC R25); `label` is e.g. "after Round 6" or "final"."""
     title = Text(f"{year} · Premiership table", style=f"bold {ACCENT}")
     title.append(f"   {label}", style="dim")
-    unbounded = console.options.update_width(10_000)
     for scores, short in ((True, False), (False, False), (False, True)):
         table = _ladder_table(entries, teams, scores, short)
-        if Measurement.get(console, unbounded, table).maximum <= console.width:
+        if _fits(console, table):
             break
     return Group(title, Text(), table)
 

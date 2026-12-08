@@ -10,6 +10,7 @@ from awful.engines import streak as _streak  # noqa: F401  (isort: skip)
 from awful.engines import head_to_head as _head_to_head  # noqa: F401  (isort: skip)
 from awful.engines import brk as _break  # noqa: F401  (isort: skip)
 from awful.engines import travel as _travel  # noqa: F401  (isort: skip)
+from awful.engines import elo as _elo  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     Consensus,
     Engine,

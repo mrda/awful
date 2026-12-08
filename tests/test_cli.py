@@ -181,9 +181,11 @@ def test_table_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "45%" in result.output
+    assert "Ladder" in result.output and "40%" in result.output
     assert "Home Ground" in result.output and "20%" in result.output
-    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "Travel", "5%"))
+    assert all(
+        n in result.output for n in ("Streak", "Head to Head", "Break", "Travel", "Elo", "5%")
+    )
     assert "default" in result.output
 
 
@@ -199,20 +201,21 @@ def test_consensus_set_persists(tmp_path):
 
 def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
-    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=34"])
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=28"])
     assert result.exit_code == 0, result.output
-    # The others keep their 20:5:5:5:20 proportions within the remaining 66%.
+    # The others keep their 20:5:5:5:20:5 proportions within the remaining 72%.
     assert "Adjusted Home Ground to 24%" in result.output
     conn = db.connect(tmp_path / "c.db")
     weights = db.engine_weights(conn)
     conn.close()
     expected = {
-        "Ladder": 34,
+        "Ladder": 28,
         "Home Ground": 24,
         "Streak": 6,
         "Head to Head": 6,
         "Break": 6,
         "Travel": 24,
+        "Elo": 6,
     }
     assert weights == pytest.approx(expected)
 
@@ -242,7 +245,7 @@ def test_consensus_reset(tmp_path):
     runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
-    assert "45%" in result.output and "custom" not in result.output
+    assert "40%" in result.output and "custom" not in result.output
 
 
 # --- awful engines (SPEC R9) ---------------------------------------------------
