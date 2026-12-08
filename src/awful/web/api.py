@@ -15,7 +15,17 @@ from pathlib import Path
 
 from awful import db, teams
 from awful.engines import consensus_weights, load_engines, predict_games
-from awful.roundinfo import GameInfo, RoundInfo, TeamInfo, Tip, display_name, round_info
+from awful.ladder import ladder
+from awful.roundinfo import (
+    GameInfo,
+    RoundInfo,
+    TeamInfo,
+    Tip,
+    after_label,
+    display_name,
+    games_still_to_play,
+    round_info,
+)
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game
 
@@ -123,6 +133,43 @@ def seasons(conn: sqlite3.Connection) -> dict:
         "seasons": years,
         "default": {"year": opening.year, "number": opening.number} if opening else None,
     }
+
+
+def ladder_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
+    """The premiership table after round `number` (SPEC R25, R36): the same as `awful ladder`."""
+    if year not in db.stored_years(conn):
+        raise ApiError(404, f"No {year} season in the local data.")
+    rnd = get_round(conn, year, number)
+    if rnd is None:
+        raise ApiError(404, f"No {year} round {number} in the local data.")
+    abbrevs = {t.id: t.abbrev for t in db.teams(conn)}
+    # Before any game this season is played, show last season's final table (as `awful ladder`).
+    played_so_far = any(
+        g.is_complete for g in db.season_games(conn, year) if not g.is_final and g.round <= number
+    )
+    if not played_so_far and db.season_games(conn, year - 1):
+        shown, entries = year - 1, ladder(conn, year - 1)
+        label = f"final · {year} season yet to start"
+    else:
+        shown, entries = year, ladder(conn, year, number)
+        label = after_label(rnd.name) + games_still_to_play(rnd.games)
+    rows = []
+    for e in entries:
+        rows.append(
+            {
+                "position": e.position,
+                "team": _team(TeamInfo(e.team_id, e.team, abbrevs.get(e.team_id, ""))),
+                "played": e.played,
+                "wins": e.wins,
+                "losses": e.losses,
+                "draws": e.draws,
+                "points_for": e.points_for,
+                "points_against": e.points_against,
+                "percentage": round(e.percentage, 1) if e.played and e.points_against else None,
+                "points": e.points,
+            }
+        )
+    return {"year": shown, "number": number, "label": label, "rows": rows}
 
 
 def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:

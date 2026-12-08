@@ -69,14 +69,109 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   opacity: 0.7;
 }
 
+.masthead-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 880px;
+  margin: 0 auto;
+  padding-right: 1.25rem;
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  max-width: 880px;
-  margin: 0 auto;
   padding: 1.1rem 1.25rem;
 }
+
+/* --- ladder ------------------------------------------------------------- */
+
+.ladder-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 700 0.95rem/1 var(--sans);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.ladder-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow); }
+.ladder-button:disabled { opacity: 0.5; cursor: default; }
+.ladder-icon { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+
+.ladder-dialog {
+  width: min(46rem, calc(100vw - 1.5rem));
+  max-height: min(90vh, 52rem);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+.ladder-dialog::backdrop { background: rgb(15 20 30 / 0.45); backdrop-filter: blur(3px); }
+.ladder-dialog[open] { animation: ladder-in 240ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes ladder-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.ladder-head { position: relative; padding: 1.3rem 3.2rem 0.9rem 1.4rem; border-bottom: 1px solid var(--line); }
+.ladder-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #2f7d3a 0 22px, #55a862 22px 44px);
+  opacity: 0.7;
+}
+.ladder-head h2 { font-size: 1.3rem; }
+.ladder-head p { font-size: 0.9rem; margin-top: 0.15rem; }
+.ladder-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ladder-body { overflow: auto; max-height: calc(min(90vh, 52rem) - 6rem); padding: 0.4rem 1rem 1.2rem; }
+.ladder-loading, .ladder-error { padding: 2rem 0; text-align: center; color: var(--muted); font-family: var(--sans); }
+.ladder-error { color: var(--bad); }
+
+.ladder-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.ladder-table th {
+  position: sticky;
+  top: 0;
+  padding: 0.6rem 0.4rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.ladder-table td { padding: 0.5rem 0.4rem; border-bottom: 1px dashed var(--line); text-align: right; }
+.ladder-table th:nth-child(-n+2), .ladder-table td:nth-child(-n+2) { text-align: left; }
+.ladder-table td:first-child { width: 2rem; color: var(--muted); }
+.ladder-table .team-cell { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; min-width: 11rem; text-align: left; }
+.ladder-table .team-name-short { display: none; }
+.ladder-table .team-cell .badge { width: 1.9rem; height: 1.9rem; }
+.ladder-table .pts { font-weight: 800; }
 
 .brand h1 { font-size: 1.6rem; letter-spacing: -0.02em; }
 .brand-mark { font-size: 1.8rem; }
@@ -432,6 +527,13 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 /* --- small screens ------------------------------------------------------------ */
 
 @media (max-width: 560px) {
+  .ladder-table { font-size: 0.85rem; }
+  .ladder-table th, .ladder-table td { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .ladder-table .col-scores { display: none; }
+  .ladder-table .team-cell { min-width: 0; gap: 0.4rem; }
+  .ladder-table .team-cell .badge { width: 1.6rem; height: 1.6rem; }
+  .ladder-table .team-name-full { display: none; }
+  .ladder-table .team-name-short { display: inline; }
   .stepper { margin-left: 0; }
   .field-round select { min-width: 0; width: 100%; }
   .field-round { flex: 1 1 100%; }

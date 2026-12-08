@@ -35,8 +35,9 @@ from awful.render import (
     round_view,
     table_view,
 )
+from awful.roundinfo import after_label, games_still_to_play
 from awful.rounds import Round, get_round, round_to_show, season_year
-from awful.squiggle import Game, SquiggleClient, Team
+from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
 
@@ -259,23 +260,23 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
     raise typer.Exit(1)
 
 
-class _TableCommand(_Command):
+class _LadderCommand(_Command):
     def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
         return ["[YEAR [ROUND]]"]
 
 
-@app.command("table", cls=_TableCommand)
-def table(
+@app.command("ladder", cls=_LadderCommand)
+def ladder_command(
     ctx: typer.Context,
     year: Annotated[int | None, typer.Argument(metavar="YEAR", show_default=False, min=0)] = None,
     number: Annotated[
         int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
     ] = None,
 ) -> None:
-    """Show the premiership table for a season.
+    """Show the premiership ladder for a season.
 
-    [bold]awful table[/] shows this year's table; [bold]awful table 2021[/] shows the table
-    at the end of the 2021 home-and-away season; [bold]awful table 2021 6[/] shows it
+    [bold]awful ladder[/] shows this year's ladder; [bold]awful ladder 2021[/] shows the ladder
+    at the end of the 2021 home-and-away season; [bold]awful ladder 2021 6[/] shows it
     after round 6.
     """
     if year is None:
@@ -285,7 +286,7 @@ def table(
             rnd = get_round(conn, year, number)
             if rnd is None:
                 _report_missing_round(conn, year, number)
-            label = _after(rnd.name) + _still_to_play(rnd.games)
+            label = after_label(rnd.name) + games_still_to_play(rnd.games)
         else:
             games = [g for g in db.season_games(conn, year) if not g.is_final]
             if not games:
@@ -301,19 +302,9 @@ def table(
                 label = "final"
             else:
                 latest = max(played, key=lambda g: (g.round, g.start))
-                label = _after(latest.roundname) + _still_to_play(games)
+                label = after_label(latest.roundname) + games_still_to_play(games)
         entries = ladder(conn, year, number)
         console.print(table_view(year, label, entries, _teams(conn), console))
-
-
-def _after(round_name: str) -> str:
-    """ "after Round 6", "after the Opening Round"."""
-    return f"after {round_name}" if round_name.startswith("Round") else f"after the {round_name}"
-
-
-def _still_to_play(games: list[Game]) -> str:
-    left = sum(not g.is_complete for g in games)
-    return f" · {left} game{'s' if left != 1 else ''} still to play" if left else ""
 
 
 def _report_missing_season(conn: sqlite3.Connection, year: int) -> None:
@@ -493,6 +484,15 @@ def serve(
     ctx: typer.Context,
     host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
     port: Annotated[int, typer.Option(help="Port to listen on.", min=1, max=65535)] = 8000,
+    open_browser: Annotated[
+        bool,
+        typer.Option(
+            "--open",
+            metavar=" ",
+            show_default=False,
+            help="Open the page in your browser once it's running.",
+        ),
+    ] = False,
 ) -> None:
     """Serve the web front end on this machine (read-only; never downloads data)."""
     import socket
@@ -513,11 +513,33 @@ def serve(
         err_console.print(f"[bold red]✗[/] Couldn't listen on {host}:{port}.")
         err_console.print("[dim]  Something else may be using it. Try [bold]--port[/bold].[/dim]")
         raise typer.Exit(1) from None
+    url_host = "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
     console.print(f"[green]✓[/] awful is serving at [bold]http://{host}:{port}[/bold]")
     console.print("[dim]  Press Ctrl-C to stop.[/dim]")
+    if open_browser:
+        _open_when_ready(f"http://{url_host}:{port}", url_host, port)
     uvicorn.run(
         create_app(state.db_path), host=host, port=port, log_level="warning", access_log=False
     )
+
+
+def _open_when_ready(url: str, host: str, port: int) -> None:
+    """Open `url` in the browser once something is listening on host:port (in the background)."""
+    import socket
+    import threading
+    import time
+    import webbrowser
+
+    def wait_and_open() -> None:
+        for _ in range(100):  # about ten seconds
+            try:
+                with socket.create_connection((host, port), timeout=0.2):
+                    break
+            except OSError:
+                time.sleep(0.1)
+        webbrowser.open(url)
+
+    threading.Thread(target=wait_and_open, daemon=True).start()
 
 
 def run() -> None:

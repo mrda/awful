@@ -213,3 +213,11 @@ A log of the prompts used to develop this project.
 105. Let's do W6 and W7
 
 106. I see that when all prediction engines agree you add a label in the top right hand corner (for example 2026 Round 13 Hawthord vs Western Bulldogs). However the color should be dictated by whether the preictions were right or wrong. In the example I gave, the label should be red because all the prediction engines said Hawthorn, but the Western Bulldogs won. If all prediction engines agree and get the result correct for historical games, the color should be green. For future games, it should be another contrasting color, maybe light blue.
+
+107. Let's add that --open option so that the web page is automatically opened.
+
+108. Ok, let's add a button in the masthead for showing the ladder. It should have a picture of a ladder that matches the style of the page and the word "ladder" as well. It should display the current premiership ladder for that point in time as a pop-up window, and contain the same information as "awful table" shows. If viewing a historical season/round it should display the ladder at that moment in time.
+
+109. When the ladder is clicked right now, i.e. before the season starts, it should display the ladder as it was at the end of the previous year.
+
+110. Please rename the CLI command "awful table" to "awful ladder" to match the GUI

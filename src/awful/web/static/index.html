@@ -10,12 +10,20 @@
   </head>
   <body>
     <header class="masthead">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">🏉</span>
-        <div>
-          <h1>awful</h1>
-          <p class="tagline">Can I be a less awful footy tipster?</p>
+      <div class="masthead-bar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">🏉</span>
+          <div>
+            <h1>awful</h1>
+            <p class="tagline">Can I be a less awful footy tipster?</p>
+          </div>
         </div>
+        <button type="button" class="ladder-button" id="ladder-open" aria-haspopup="dialog" disabled>
+          <svg class="ladder-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 2.5v19M16 2.5v19M8 6h8M8 10.5h8M8 15h8M8 19.5h8" />
+          </svg>
+          <span>Ladder</span>
+        </button>
       </div>
     </header>
 
@@ -55,6 +63,15 @@
 
       <footer class="round-tally" id="round-tally" hidden aria-label="Round tally"></footer>
     </main>
+
+    <dialog class="ladder-dialog" id="ladder-dialog" aria-labelledby="ladder-title">
+      <div class="ladder-head">
+        <h2 id="ladder-title">Premiership table</h2>
+        <p id="ladder-label" class="muted"></p>
+        <button type="button" class="ladder-close" id="ladder-close" aria-label="Close the ladder">✕</button>
+      </div>
+      <div class="ladder-body" id="ladder-body"></div>
+    </dialog>
 
     <noscript>
       <p class="alert alert-plain">awful's web page needs JavaScript. The CLI works without it: try <code>awful</code>.</p>

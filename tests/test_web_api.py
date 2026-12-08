@@ -135,3 +135,44 @@ def test_api_never_writes_to_the_database(db_path, client):
     for url in ("/api/seasons", "/api/rounds/2026/1", "/api/rounds/2026/4"):
         assert client.get(url).status_code == 200
     assert db_path.read_bytes() == before
+
+
+def test_ladder_matches_the_round_it_is_shown_for(client):
+    body = client.get("/api/ladder/2026/2").json()
+    assert body["label"].startswith("after Round 2")
+    assert [row["position"] for row in body["rows"]] == list(range(1, len(body["rows"]) + 1))
+    assert all(row["team"]["display"] for row in body["rows"])
+    before = client.get("/api/ladder/2026/1").json()
+    assert before["label"].startswith("after Round 1")
+    assert before["rows"] != body["rows"]  # the table moves on after round 2
+
+
+def test_ladder_percentage_is_null_before_any_points_against(client):
+    rows = client.get("/api/ladder/2026/1").json()["rows"]
+    assert all(row["percentage"] is None or isinstance(row["percentage"], float) for row in rows)
+
+
+def test_ladder_unknown_round_is_a_friendly_404(client):
+    assert client.get("/api/ladder/1990/1").status_code == 404
+    response = client.get("/api/ladder/2026/99")
+    assert response.status_code == 404 and "error" in response.json()
+
+
+def test_ladder_before_the_season_starts_is_last_seasons_final_table(tmp_path):
+    path = tmp_path / "awful.db"
+    conn = db.connect(path)
+    with conn:
+        store(
+            conn,
+            [
+                game(2025, 1, ANTS, BEES, 100, 60),
+                game(2025, 2, ANTS, CATS, 90, 50),
+                game(2026, 1, BEES, CATS),  # 2026 has not started
+            ],
+        )
+    conn.close()
+    body = TestClient(create_app(path)).get("/api/ladder/2026/1").json()
+    assert body["year"] == 2025
+    assert body["label"] == "final · 2026 season yet to start"
+    assert body["rows"][0]["team"]["name"] == "Ants"  # undefeated in 2025
+    assert body["rows"][0]["played"] == 2

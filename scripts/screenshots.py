@@ -28,8 +28,8 @@ VIEWS = {
     "engines": ["engines"],
     "engines-explain": ["engines", "explain"],
     "consensus": ["consensus"],
-    "table-final": ["table", "2021"],
-    "table-round": ["table", "2021", "6"],
+    "ladder-final": ["ladder", "2021"],
+    "ladder-round": ["ladder", "2021", "6"],
     "help": ["--help"],
     "missing-round": ["round", "1990", "1"],
 }

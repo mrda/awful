@@ -112,6 +112,7 @@ function stopLoading() {
 
 function showAlert(message, retry) {
   stopLoading();
+  $("ladder-open").disabled = true;
   $("alert-text").textContent = message;
   $("alert").hidden = false;
   $("games").replaceChildren();
@@ -430,8 +431,73 @@ function renderTally(tally) {
   );
 }
 
+// --- ladder -------------------------------------------------------------
+
+const ladderDialog = $("ladder-dialog");
+
+function ladderTable(rows) {
+  const head = ["#", "Team", "P", "W", "L", "D", "For", "Agst", "%", "Pts"].map((label, i) =>
+    h("th", { scope: "col", class: i === 6 || i === 7 ? "col-scores" : "" }, label),
+  );
+  return h(
+    "table",
+    { class: "ladder-table" },
+    h("thead", {}, h("tr", {}, ...head)),
+    h(
+      "tbody",
+      {},
+      ...rows.map((row) =>
+        h(
+          "tr",
+          {},
+          h("td", {}, String(row.position)),
+          h(
+            "td",
+            { class: "team-cell" },
+            badge(row.team),
+            h("span", { class: "team-name-full" }, row.team.display),
+            h("span", { class: "team-name-short" }, row.team.abbrev),
+          ),
+          h("td", {}, String(row.played)),
+          h("td", {}, String(row.wins)),
+          h("td", {}, String(row.losses)),
+          h("td", {}, String(row.draws)),
+          h("td", { class: "col-scores" }, row.points_for.toLocaleString("en-AU")),
+          h("td", { class: "col-scores" }, row.points_against.toLocaleString("en-AU")),
+          h("td", {}, row.percentage === null ? "–" : row.percentage.toFixed(1)),
+          h("td", { class: "pts" }, String(row.points)),
+        ),
+      ),
+    ),
+  );
+}
+
+async function openLadder() {
+  if (!state.year || !state.number) return;
+  const { year, number } = state;
+  $("ladder-title").textContent = `${year} · Premiership table`;
+  $("ladder-label").textContent = "";
+  $("ladder-body").replaceChildren(h("p", { class: "ladder-loading" }, "Tallying the premiership…"));
+  ladderDialog.showModal();
+  try {
+    const data = await api(`/api/ladder/${year}/${number}`);
+    $("ladder-title").textContent = `${data.year} · Premiership table`;
+    $("ladder-label").textContent = data.label;
+    $("ladder-body").replaceChildren(ladderTable(data.rows));
+  } catch (error) {
+    $("ladder-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
+  }
+}
+
+$("ladder-open").addEventListener("click", openLadder);
+$("ladder-close").addEventListener("click", () => ladderDialog.close());
+ladderDialog.addEventListener("click", (event) => {
+  if (event.target === ladderDialog) ladderDialog.close(); // a click on the backdrop
+});
+
 function render(detail) {
   stopLoading();
+  $("ladder-open").disabled = false;
   $("alert").hidden = true;
   renderRoundScore(detail);
   renderRoundHead(detail);
