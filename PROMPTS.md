@@ -177,3 +177,5 @@ A log of the prompts used to develop this project.
 87. You gave me some other ideas for improving tipping accuracy, add them into SPEC.md as future work. And remove the Acceptance Criteria section.
 
 88. Update README.md - it's out of date, only specifying 6 prediction engines in the introduction.
+
+89. Just a couple of usability things. awful table should have the year as being optional. If not provided it should default to the current year. Also, wherever --help is available, -h should do the same too.

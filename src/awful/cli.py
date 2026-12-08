@@ -65,6 +65,7 @@ app = typer.Typer(
     no_args_is_help=False,
     add_completion=False,
     rich_markup_mode="rich",
+    context_settings={"help_option_names": ["-h", "--help"]},
 )
 console = Console(highlight=False)
 err_console = Console(stderr=True, highlight=False)
@@ -260,22 +261,25 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
 
 class _TableCommand(_Command):
     def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
-        return ["YEAR [ROUND]"]
+        return ["[YEAR [ROUND]]"]
 
 
 @app.command("table", cls=_TableCommand)
 def table(
     ctx: typer.Context,
-    year: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
+    year: Annotated[int | None, typer.Argument(metavar="YEAR", show_default=False, min=0)] = None,
     number: Annotated[
         int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
     ] = None,
 ) -> None:
     """Show the premiership table for a season.
 
-    [bold]awful table 2021[/] shows the table at the end of the 2021 home-and-away season;
-    [bold]awful table 2021 6[/] shows it after round 6.
+    [bold]awful table[/] shows this year's table; [bold]awful table 2021[/] shows the table
+    at the end of the 2021 home-and-away season; [bold]awful table 2021 6[/] shows it
+    after round 6.
     """
+    if year is None:
+        year = season_year()
     with _open(ctx) as conn:
         if number is not None:
             rnd = get_round(conn, year, number)

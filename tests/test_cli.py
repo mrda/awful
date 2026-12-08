@@ -171,8 +171,35 @@ def test_table_missing_season_and_round(squiggle):
 
 
 def test_table_usage():
-    assert "YEAR [ROUND]" in runner.invoke(app, ["table", "--help"]).output
-    assert runner.invoke(app, ["table"]).exit_code != 0
+    assert "[YEAR [ROUND]]" in runner.invoke(app, ["table", "--help"]).output
+
+
+def test_table_defaults_to_this_year(squiggle, monkeypatch):
+    runner.invoke(app, ["update"])
+    monkeypatch.setattr(awful.cli, "season_year", lambda: 2026)
+    result = runner.invoke(app, ["table"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[0].startswith("2026 · Premiership table")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        [],
+        ["update"],
+        ["round"],
+        ["table"],
+        ["engines"],
+        ["engines", "explain"],
+        ["consensus"],
+        ["consensus", "set"],
+        ["consensus", "reset"],
+    ],
+)
+def test_short_help_option_everywhere(args):
+    short, long = runner.invoke(app, [*args, "-h"]), runner.invoke(app, [*args, "--help"])
+    assert short.exit_code == 0 and "Usage:" in short.output
+    assert short.output == long.output
 
 
 # --- awful consensus (SPEC R20) ------------------------------------------------
