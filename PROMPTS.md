@@ -179,3 +179,5 @@ A log of the prompts used to develop this project.
 88. Update README.md - it's out of date, only specifying 6 prediction engines in the introduction.
 
 89. Just a couple of usability things. awful table should have the year as being optional. If not provided it should default to the current year. Also, wherever --help is available, -h should do the same too.
+
+90. I think the CLI is pretty much complete, thank you!
