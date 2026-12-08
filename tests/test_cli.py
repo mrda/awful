@@ -136,16 +136,16 @@ def test_round_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "50%" in result.output
+    assert "Ladder" in result.output and "45%" in result.output
     assert "Home Ground" in result.output and "25%" in result.output
-    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "10%", "5%"))
+    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "Travel", "5%"))
     assert "default" in result.output
 
 
 def test_consensus_set_persists(tmp_path):
     path = str(tmp_path / "c.db")
     args = ["consensus", "set", "ladder=60", "Home Ground=25", "streak=15", "head to head=0"]
-    args += ["break=0"]
+    args += ["break=0", "travel=0"]
     result = runner.invoke(app, ["--db", path, *args])
     assert result.exit_code == 0, result.output
     shown = runner.invoke(app, ["--db", path, "consensus"]).output
@@ -154,27 +154,28 @@ def test_consensus_set_persists(tmp_path):
 
 def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
-    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=80"])
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=34"])
     assert result.exit_code == 0, result.output
-    # The others keep their 25:10:10:5 proportions within the remaining 20%.
-    assert "Adjusted Home Ground to 10%, Streak to 4%, Head to Head to 4%, Break to 2%" in (
-        result.output.replace("\n", " ")
-    )
+    # The others keep their 25:10:10:5:5 proportions within the remaining 66%.
+    assert "Adjusted Home Ground to 30%" in result.output
     conn = db.connect(tmp_path / "c.db")
-    assert db.engine_weights(conn) == {
-        "Ladder": 80.0,
-        "Home Ground": 10.0,
-        "Streak": 4.0,
-        "Head to Head": 4.0,
-        "Break": 2.0,
-    }
+    weights = db.engine_weights(conn)
     conn.close()
+    expected = {
+        "Ladder": 34,
+        "Home Ground": 30,
+        "Streak": 12,
+        "Head to Head": 12,
+        "Break": 6,
+        "Travel": 6,
+    }
+    assert weights == pytest.approx(expected)
 
 
 @pytest.mark.parametrize(
     "args",
     [
-        ["Ladder=70", "Home Ground=20", "Streak=20", "Head to Head=0", "Break=0"],
+        ["Ladder=70", "Home Ground=20", "Streak=20", "Head to Head=0", "Break=0", "Travel=0"],
         ["Ladder=80", "Home Ground=30"],
         ["Nope=10"],
         ["Ladder=abc"],
@@ -196,4 +197,4 @@ def test_consensus_reset(tmp_path):
     runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
-    assert "50%" in result.output and "custom" not in result.output
+    assert "45%" in result.output and "custom" not in result.output

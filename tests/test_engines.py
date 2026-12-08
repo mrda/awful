@@ -94,7 +94,8 @@ def test_predict_games_skips_undecided_finals(conn):
     undecided = dataclasses.replace(game(2026, 25, ANTS, BEES), hteam_id=None, ateam_id=None)
     tips = predict_games(engines, [decided, undecided])
     assert set(tips) == {decided.id}
-    assert set(tips[decided.id]) == {cls.name for cls in engine_classes()}
+    # Every engine tips except those that abstain (Travel: neither test team is local).
+    assert set(tips[decided.id]) == {cls.name for cls in engine_classes()} - {"Travel"}
 
 
 def test_matchup_requires_teams():
@@ -232,7 +233,14 @@ def test_all_zero_weights_fall_back_to_equal():
 def test_default_weights(conn):
     from awful.engines import consensus_weights
 
-    defaults = {"Ladder": 50, "Home Ground": 25, "Streak": 10, "Head to Head": 10, "Break": 5}
+    defaults = {
+        "Ladder": 45,
+        "Home Ground": 25,
+        "Streak": 10,
+        "Head to Head": 10,
+        "Break": 5,
+        "Travel": 5,
+    }
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
     # Streak has no stored weight, so it keeps its default.

@@ -75,7 +75,7 @@ def _tip(
 
     Consensus tips are `strong` (bold); individual engine tips are lighter.
     """
-    if prediction is None:
+    if prediction is None:  # the engine abstained
         return Text("–", style="dim")
     team = teams.get(prediction.winner_id)
     tip = Text(team.abbrev if team else "?", style="bold" if strong else "")

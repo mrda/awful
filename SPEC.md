@@ -24,7 +24,7 @@ _Numbered R1, R2, R3, …_
   - A team's win–loss streak up to this point in the season.
 
   More such queries will be specified later.
-- **R4 — Pluggable prediction framework.** Provide a prediction framework with a common API that answers: for these two teams at this ground, who will win? Multiple prediction engines will implement this API (engine functionality to be specified later). Each prediction returns a winner (never a draw), plus an optional confidence and margin.
+- **R4 — Pluggable prediction framework.** Provide a prediction framework with a common API that answers: for these two teams at this ground, who will win? Multiple prediction engines will implement this API (engine functionality to be specified later). Each prediction returns a winner (never a draw), plus an optional confidence and margin. An engine may instead abstain on a game (favour neither team); an abstaining engine is shown as "–" and is left out of that game's consensus.
 - **R5 — Current round.** On startup, awful determines the current round (when run during the AFL season) and displays that round's games. When run outside the season:
   - If the next season's fixture is available, display the first round of the next season (the Opening Round, i.e. Round 0, if the fixture has one; otherwise Round 1).
   - Otherwise, display the historical results of the prediction engines.
@@ -55,13 +55,16 @@ _Numbered R1, R2, R3, …_
   - **Shared ground** (the venue is home to both teams, e.g. Collingwood v Richmond at the MCG): tip the listed home team, at half the usual margin.
   - **Neutral ground** (the venue is home to neither team, e.g. Adelaide v Melbourne in Darwin): tip the listed home team, by 1 point.
 - **R20 — Consensus weights.** Each engine has a consensus weight: the percentage of the decision it accounts for. Weights total 100%.
-  - **Defaults:** Ladder 50%, Home Ground 25%, Streak 10%, Head to Head 10%, Break 5%.
+  - **Defaults:** Ladder 45%, Home Ground 25%, Streak 10%, Head to Head 10%, Break 5%, Travel 5%.
   - **`awful consensus`** displays each engine's weight, and whether it is the default or the user's own.
   - **`awful consensus set ENGINE=PERCENT...`** changes weights (e.g. `awful consensus set "Ladder=70" "Home Ground=30"`) and persists them in the local database. Engines not mentioned are scaled proportionally so the total stays 100%; an explicit set that doesn't total 100% is rejected.
   - **`awful consensus reset`** restores the defaults.
 - **R21 — Streak prediction engine.** An engine named **"Streak"** scores each team one point per consecutive win this season going into the round (a loss or draw resets the score to zero), and tips the team with the higher score. Its predicted margin is 3 points per point of difference, derived from historical results. If the scores are level, it tips the listed home team by 1 point.
 - **R22 — Head to Head prediction engine.** An engine named **"Head to Head"** tips the team with the better record against its opponent across all stored meetings (finals included), weighting recent meetings more heavily: a meeting's weight halves for every year since it was played. Its predicted margin is half the weighted average margin of those meetings (at least 1 point). With no meetings, or an exactly even record, it tips the listed home team by 1 point.
 - **R23 — Break prediction engine.** An engine named **"Break"** tips the team that has had the longer break since its last game, counted in days. A team's first game of the season counts as 10 days' rest, so in the first round every team is equally rested. The margin grows with the difference in rest (1 point per day), with an extra 6 points when the rested team is coming off a bye (a break of 12 days or more) and its opponent isn't. Equal rest tips the listed home team by 1 point.
+- **R24 — Travel prediction engine.** An engine named **"Travel"** tips the team that doesn't have to travel. Each team has a home region (e.g. Victoria for Collingwood, South Australia for Adelaide) and each ground a region; a team travels when the ground is outside its home region. For example, Adelaide v Collingwood at Adelaide Oval tips Adelaide.
+  - **Margin:** 8 points (the historical advantage of not travelling), increased when the local team is used to travelling and the visitor isn't, measured by the share of each team's games in the past year played outside its home region.
+  - **Both local** (e.g. North Melbourne v Essendon at Docklands) or **both travelling** (e.g. Sydney v West Coast in Darwin): the engine abstains.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 

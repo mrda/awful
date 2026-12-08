@@ -99,3 +99,60 @@ HOME_GROUNDS: dict[str, frozenset[str]] = {
 def is_home_ground(team: str, venue: str) -> bool:
     """Whether `venue` is one of `team`'s regular home grounds (False for unknown teams)."""
     return canonical(venue) in HOME_GROUNDS.get(team, frozenset())
+
+
+# Travel regions (SPEC R24). Grounds in a team's home region need no travel; any other
+# ground does. Grounds not listed are travel for everyone.
+GROUND_REGIONS: dict[str, str] = {
+    "M.C.G.": "Victoria",
+    "Docklands": "Victoria",
+    "Kardinia Park": "Victoria",
+    "Eureka Stadium": "Victoria",
+    "Adelaide Oval": "South Australia",
+    "Norwood Oval": "South Australia",
+    "Barossa Park": "South Australia",
+    "Adelaide Hills": "South Australia",
+    "Perth Stadium": "Western Australia",
+    "Subiaco": "Western Australia",
+    "Hands Oval": "Western Australia",
+    "Gabba": "South-east Queensland",
+    "Carrara": "South-east Queensland",
+    "S.C.G.": "Sydney",
+    "Sydney Showground": "Sydney",
+    "Stadium Australia": "Sydney",
+    "Manuka Oval": "Canberra",
+    "York Park": "Tasmania",
+    "Bellerive Oval": "Tasmania",
+    "Marrara Oval": "Northern Territory",
+    "Traeger Park": "Northern Territory",
+    "Cazaly's Stadium": "North Queensland",
+    "Riverway Stadium": "North Queensland",
+    "Jiangwan Stadium": "China",
+}
+
+TEAM_REGIONS: dict[str, str] = {
+    "Adelaide": "South Australia",
+    "Brisbane Lions": "South-east Queensland",
+    "Carlton": "Victoria",
+    "Collingwood": "Victoria",
+    "Essendon": "Victoria",
+    "Fremantle": "Western Australia",
+    "Geelong": "Victoria",
+    "Gold Coast": "South-east Queensland",
+    "Greater Western Sydney": "Sydney",
+    "Hawthorn": "Victoria",
+    "Melbourne": "Victoria",
+    "North Melbourne": "Victoria",
+    "Port Adelaide": "South Australia",
+    "Richmond": "Victoria",
+    "St Kilda": "Victoria",
+    "Sydney": "Sydney",
+    "West Coast": "Western Australia",
+    "Western Bulldogs": "Victoria",
+}
+
+
+def travels(team: str, venue: str) -> bool:
+    """Whether `team` has to travel to play at `venue` (True if either is unknown)."""
+    region = GROUND_REGIONS.get(canonical(venue))
+    return region is None or region != TEAM_REGIONS.get(team)
