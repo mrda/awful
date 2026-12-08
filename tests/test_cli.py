@@ -198,3 +198,22 @@ def test_consensus_reset(tmp_path):
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
     assert "45%" in result.output and "custom" not in result.output
+
+
+# --- awful engines (SPEC R9) ---------------------------------------------------
+
+
+def test_engines_command(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["engines"], env={"COLUMNS": "100"})
+    assert result.exit_code == 0, result.output
+    assert "Engine results" in result.output and "Consensus" in result.output
+    assert "2026" in result.output and "Accuracy by season" in result.output
+
+
+def test_default_falls_back_to_engine_results(squiggle, monkeypatch):
+    runner.invoke(app, ["update"])
+    monkeypatch.setattr(awful.cli, "round_to_show", lambda conn: None)
+    result = runner.invoke(app, [], env={"COLUMNS": "100"})
+    assert result.exit_code == 0, result.output
+    assert "Engine results" in result.output

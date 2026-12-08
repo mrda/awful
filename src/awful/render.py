@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 
 from rich.console import Console, Group, RenderableType
@@ -13,6 +14,7 @@ from rich.table import Table
 from rich.text import Text
 
 from awful.engines import Prediction, consensus
+from awful.evaluation import CONSENSUS, Evaluation, Score
 from awful.rounds import Round
 from awful.squiggle import Game, Team
 from awful.venues import zone
@@ -256,3 +258,125 @@ def consensus_view(
         Text.assemble(("Reset with   ", "dim"), "awful consensus reset"),
     ]
     return Group(*parts)
+
+
+def _accuracy_cell(score: Score, best: float | None) -> Text:
+    if score.accuracy is None:
+        return Text("–", style="dim")
+    text = f"{score.accuracy:.1%}"
+    return Text(text, style="bold green" if best is not None and score.accuracy >= best else "")
+
+
+def _fitted(console: Console, build: Callable[[bool], Table]) -> Table:
+    """The table at its natural width if that fits the terminal, else its compact form."""
+    table = build(False)
+    unbounded = console.options.update_width(10_000)
+    if Measurement.get(console, unbounded, table).maximum <= console.width:
+        return table
+    return build(True)
+
+
+def _summary_table(
+    evaluation: Evaluation,
+    weights: dict[str, float],
+    best_of: Callable[[dict[str, Score]], float | None],
+    compact: bool,
+) -> Table:
+    """Overall record per engine. Compact: shorter headers for narrow terminals."""
+    headers = (
+        ["Engine", "Wt", "Tips", "Right", "Acc", "Error"]
+        if compact
+        else ["Engine", "Weight", "Tips", "Correct", "Accuracy", "Margin error"]
+    )
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column(headers[0], no_wrap=True)
+    for header in headers[1:]:
+        table.add_column(header, justify="right", no_wrap=True)
+    best = best_of(evaluation.overall)
+    for name in evaluation.names:
+        score = evaluation.overall[name]
+        error = score.mean_margin_error
+        if error is None:
+            error_cell = Text("–", style="dim")
+        else:
+            error_cell = Text(f"{error:.1f}" if compact else f"{error:.1f} pts")
+        table.add_row(
+            Text(name, style="bold"),
+            Text("–" if name == CONSENSUS else _percent(weights.get(name, 0)), style="dim"),
+            f"{score.tips:,}",
+            f"{score.correct:,}",
+            _accuracy_cell(score, best),
+            error_cell,
+        )
+    return table
+
+
+def _seasons_table(
+    evaluation: Evaluation, best_of: Callable[[dict[str, Score]], float | None], compact: bool
+) -> Table:
+    """Accuracy per season and engine. Compact: fixed widths so headers wrap by word."""
+    padding = (0, 0, 0, 1) if compact else (0, 1)
+    table = Table(box=None, pad_edge=False, padding=padding, header_style="dim")
+    table.add_column("Season", no_wrap=True)
+    rows = []
+    for year in evaluation.seasons:
+        scores = evaluation.by_season[year]
+        best = best_of(scores)
+        rows.append(
+            [Text(str(year), style="bold")] + [_accuracy_cell(scores[n], best) for n in scores]
+        )
+    for i, name in enumerate(evaluation.names, start=1):
+        width = None
+        if compact:  # the longest value or header word, so headers wrap between words
+            longest_value = max((len(row[i]) for row in rows), default=0)
+            width = max(longest_value, *(len(word) for word in name.split()))
+        table.add_column(name, justify="right", width=width)
+    for row in rows:
+        table.add_row(*row)
+    return table
+
+
+def engines_view(
+    evaluation: Evaluation, weights: dict[str, float], console: Console
+) -> RenderableType:
+    """Each engine's tipping record over stored seasons (SPEC R9)."""
+    if not evaluation.seasons:
+        return Group(
+            Text("Engine results", style="bold"),
+            Text(),
+            Text("No completed games to score yet. Run awful update.", style="dim"),
+        )
+    first, last = evaluation.seasons[-1], evaluation.seasons[0]
+    span = f"{first}–{last}" if first != last else str(first)
+    games = evaluation.overall[CONSENSUS].games
+    title = Text.assemble(
+        ("Engine results", "bold"), ("  ·  ", "dim"), f"{games:,} home-and-away games, {span}"
+    )
+
+    def best_of(scores: dict[str, Score]) -> float | None:
+        values = [s.accuracy for s in scores.values() if s.accuracy is not None]
+        return max(values) if values else None
+
+    summary = _fitted(
+        console, lambda compact: _summary_table(evaluation, weights, best_of, compact)
+    )
+    seasons = _fitted(console, lambda compact: _seasons_table(evaluation, best_of, compact))
+
+    notes = [
+        "Accuracy is the share of tips that were right; draws count as correct. "
+        "Margin error is the average gap between the predicted and actual margin.",
+        "Engines only see results from before each game. Engines that abstain (Travel, "
+        "when both teams are local or both travel) are scored on the games they tipped. "
+        "The consensus uses the current weights.",
+    ]
+    return Group(
+        title,
+        Text(),
+        summary,
+        Text(),
+        Text("Accuracy by season", style="bold"),
+        Text(),
+        seasons,
+        Text(),
+        *(Text(note, style="dim") for note in notes),
+    )

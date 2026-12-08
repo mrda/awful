@@ -24,7 +24,8 @@ from awful.engines import (
     load_engines,
     predict_games,
 )
-from awful.render import consensus_view, round_view
+from awful.evaluation import evaluate
+from awful.render import consensus_view, engines_view, round_view
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
@@ -47,10 +48,6 @@ class State:
 
 def _client() -> SquiggleClient:
     return SquiggleClient()
-
-
-def _not_yet(feature: str) -> None:
-    console.print(f"[bold]{feature}[/bold] [dim]— coming soon.[/dim]")
 
 
 def _format_time(when: datetime) -> str:
@@ -146,8 +143,8 @@ def main(
                 if not result.ok:
                     _report_offline(conn, result)
             rnd = round_to_show(conn)
-            if rnd is None:
-                _not_yet("Engine results")  # R5 fallback; filled in by milestone 7
+            if rnd is None:  # off-season with no fixture yet: show engine history (R5)
+                _show_engines(conn)
                 return
             _show_round(conn, rnd)
 
@@ -211,10 +208,17 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
     raise typer.Exit(1)
 
 
+def _show_engines(conn: sqlite3.Connection) -> None:
+    with console.status("Scoring engines…") as status:
+        result = evaluate(conn, on_season=lambda y: status.update(f"Scoring engines · {y}"))
+    console.print(engines_view(result, consensus_weights(conn), console))
+
+
 @app.command()
-def engines() -> None:
-    """Show each prediction engine's historical results."""
-    _not_yet("Engine results")
+def engines(ctx: typer.Context) -> None:
+    """Show how each prediction engine would have tipped past seasons."""
+    with _open(ctx) as conn:
+        _show_engines(conn)
 
 
 # --- consensus weights (SPEC R20) ---------------------------------------------
