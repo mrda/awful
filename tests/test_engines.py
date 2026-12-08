@@ -143,15 +143,20 @@ def margin(conn, year, rnd, home, away):
     return LadderEngine(conn).predict(matchup).margin
 
 
-def test_margin_is_two_points_per_position(conn):
+def test_early_rounds_margin_per_position(conn):
+    from awful.engines.ladder import EARLY_POINTS_PER_POSITION
+
     # Going into round 3: Ants 1st, Bees 4th.
-    assert margin(conn, 2026, 3, BEES, ANTS) == 6
+    assert margin(conn, 2026, 3, BEES, ANTS) == pytest.approx(3 * EARLY_POINTS_PER_POSITION)
 
 
 @pytest.mark.parametrize("rnd", [0, 1])
-def test_first_round_margin_is_one_point_per_position(conn, rnd):
+def test_first_round_margin_per_position(conn, rnd):
+    from awful.engines.ladder import FIRST_ROUNDS_POINTS_PER_POSITION
+
     # 2025 final ladder: Dogs 1st, Ants 4th.
-    assert margin(conn, 2026, rnd, ANTS, DOGS) == 3
+    expected = 3 * FIRST_ROUNDS_POINTS_PER_POSITION
+    assert margin(conn, 2026, rnd, ANTS, DOGS) == pytest.approx(expected)
 
 
 def test_new_team_margin_counts_it_as_last(conn):
