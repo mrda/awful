@@ -54,6 +54,7 @@ def test_engine_order():
         "Elo",
         "Margin Rating",
         "Form",
+        "Percentage",
     ]
 
 

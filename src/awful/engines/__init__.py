@@ -13,6 +13,7 @@ from awful.engines import travel as _travel  # noqa: F401  (isort: skip)
 from awful.engines import elo as _elo  # noqa: F401  (isort: skip)
 from awful.engines import margin_rating as _margin_rating  # noqa: F401  (isort: skip)
 from awful.engines import form as _form  # noqa: F401  (isort: skip)
+from awful.engines import percentage as _percentage  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     Consensus,
     Engine,
