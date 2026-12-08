@@ -131,3 +131,7 @@ A log of the prompts used to develop this project.
 64. Ok, slight correction for display the premiership table before the season starts. In this case, i.e. running "awful table 2027" right now should display the final table positions after the end of the 2026 season
 
 65. Let's squish the last two commits
+
+66. What other prediction engines could we include that are based on statistics (and not things like players selected, professional tipsters, betting odds)?
+
+67. Ok then, let's add Elo as a prediction engine. If you need my input, just ask. Otherwise implement and give it a default consensus percentage of 5%.

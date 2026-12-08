@@ -51,6 +51,7 @@ def test_engine_order():
         "Head to Head",
         "Break",
         "Travel",
+        "Elo",
     ]
 
 
