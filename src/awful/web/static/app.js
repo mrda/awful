@@ -353,6 +353,8 @@ function gameCard(game) {
   // Every engine that tipped picks the consensus side: say so.
   const voting = (game.engines || []).filter((engine) => !engine.abstained && engine.tip?.winner);
   const unanimous = tip?.winner && voting.length >= 2 && voting.every((engine) => engine.tip.winner.id === tip.winner.id);
+  // Green if the unanimous pick was right, red if wrong, light blue while the game is still to be played.
+  const agreeTone = !unanimous || !played ? "is-pending" : tip.correct ? "is-right" : "is-wrong";
 
   return h(
     "article",
@@ -363,7 +365,7 @@ function gameCard(game) {
       h("time", { datetime: game.start }, game.time),
       h("span", { class: "venue" }, game.venue),
       live ? h("span", { class: "chip chip-live" }, "Live") : null,
-      unanimous ? h("span", { class: "chip chip-agree" }, `All ${voting.length} agree`) : null,
+      unanimous ? h("span", { class: `chip chip-agree ${agreeTone}` }, `All ${voting.length} agree`) : null,
     ),
     h("div", { class: "matchup" }, home, centre, away),
     h("footer", { class: "card-foot" }, pill, stamp),

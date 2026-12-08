@@ -241,7 +241,9 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   text-transform: uppercase;
 }
 .chip-live { background: var(--accent); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
-.chip-agree { background: var(--good); color: var(--surface); }
+.chip-agree.is-right { background: var(--good); color: var(--surface); }
+.chip-agree.is-wrong { background: var(--bad); color: var(--surface); }
+.chip-agree.is-pending { background: #9fd8f7; color: #0b2540; }
 @keyframes pulse { 50% { opacity: 0.55; } }
 
 .matchup {
