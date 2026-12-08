@@ -42,6 +42,14 @@ uv sync
 
 `uv sync` creates a virtualenv in `.venv` and installs awful and its dependencies there. Nothing is installed system-wide.
 
+Optionally, install the bundled database so your first run doesn't have to download ten seasons from Squiggle:
+
+```sh
+./setup.sh
+```
+
+This copies `data/awful.db` to `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME`). If you already have a database it's left alone; `./setup.sh --force` replaces it, along with any consensus weights you've saved. awful brings the bundled data up to date the next time it syncs.
+
 Run awful through uv:
 
 ```sh
@@ -212,7 +220,7 @@ Each game's line shows the **consensus**: the team backed by the greater share o
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
-On the very first run, awful downloads about 11 seasons of data, which takes around 10 seconds. After that, plain `awful` checks Squiggle for new data at most once an hour.
+On the very first run, awful downloads about 11 seasons of data, which takes around 10 seconds (or run `./setup.sh` first to skip it). After that, plain `awful` checks Squiggle for new data at most once an hour.
 
 ### Look up any round
 
