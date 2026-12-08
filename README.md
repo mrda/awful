@@ -2,9 +2,9 @@
 
 A small app for predicting Australian Football League (AFL) game results.
 
-awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Six engines are built in: **Ladder**, **Home Ground**, **Streak**, **Head to Head**, **Break** and **Travel**.
+awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Ten engines are built in: **Margin Rating**, **Elo**, **Percentage**, **Form**, **Ladder**, **Home Ground**, **Travel**, **Streak**, **Head to Head** and **Break**. Replayed over 2017–2026, the consensus tips 70.2% of games correctly, better than any single engine.
 
-> **Status:** early development. Data, ladder, round views, six prediction engines, a weighted consensus and engine scoring all work today; CLI polish is next. A web app is planned for later. See [What's coming](#whats-coming).
+> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. A web app and further tipping ideas are planned. See [What's coming](#whats-coming).
 
 ## Contents
 
@@ -604,7 +604,8 @@ awful never sends contact details unless you set this variable.
 - **Grounds:** Squiggle has used several names for some grounds over the years (Marvel Stadium and Docklands, for example). awful merges them so records at a ground aren't split.
 - **Ladder:** computed from stored results for any season and round (4 points for a win, 2 for a draw, ties broken by percentage). It is tested against Squiggle's official standings.
 - **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
-- **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips.
+- **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips. `awful engines explain` describes each one in detail.
+- **Consensus:** a weighted vote of the engines picks the winner; the margin blends every engine's margin by weight, scaled to match past results.
 - **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team. Its predicted margin per ladder position between the teams grows as the season firms up: 0.9 points in the first two rounds (last season's ladder is a weak guide), 1.3 in Rounds 2–5 and 2.5 from Round 6, fitted to 2018–2026 results.
 - **Home Ground engine:** tips the team playing at its home ground, by 8 points, which is the average home-ground advantage in 2017–2026. The MCG is home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; other clubs have their own grounds (the SCG for Sydney, for example). Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. If the ground is home to both teams (Collingwood v Richmond at the MCG), it tips the listed home team by half that. If it's home to neither (Adelaide v Melbourne in Darwin), it tips the listed home team by 1 point.
 - **Streak engine:** scores each team by its current run this season going into the round: +1 per consecutive win, −1 per consecutive loss, and 0 after a draw. It tips the higher score by 2.8 points per point of difference. Counting losing runs makes streaks a much better guide to the margin than winning runs alone. Level scores, including the start of the season, go to the listed home team by 1 point.
@@ -631,7 +632,12 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
+All eight CLI milestones are done. Since then awful has gained the premiership table (`awful table`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin and `awful engines explain`.
+
+Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
+
+- **F1:** a web app.
+- **F2–F7:** ways to tip better, such as consensus weights that change through the season, a Scoring Shots engine and ground-specific home advantage.
 
 ## Development
 
