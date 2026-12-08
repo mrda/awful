@@ -80,7 +80,7 @@ src/awful/
   cli.py            + `awful serve [--host] [--port] [--open]`
   roundinfo.py      shared round data for the CLI and web: titles, local times,
                     consensus, engine tips, results, tally (moved out of render.py)
-  teams.py          club colours for badges (primary, secondary, text colour)
+  teams.py          club colours for badges (vertical stripes, left to right)
   web/
     app.py          Starlette app: routes, error handling
     api.py          JSON for seasons and rounds (built on roundinfo.py)
@@ -100,7 +100,7 @@ Splitting `roundinfo.py` out of `render.py` keeps one source of truth: the CLI a
 Read-only JSON, all from the local database:
 
 - `GET /api/seasons` → stored years, each year's rounds (`number`, `name`, `played`/`total` games), and the round to open on (R5).
-- `GET /api/rounds/{year}/{round}` → the round title details; the season tally (R35: consensus correct and tipped in that season's completed home-and-away games up to and including this round); each game (start time and zone label, teams with names and abbreviations, ground, scores, `status`: upcoming / live / played); the consensus (winner, margin, share, correct); each engine's tip (name, weight, winner, margin, correct, or abstained), heaviest first; and the round tally.
+- `GET /api/rounds/{year}/{round}` → the round title details; each game (start time and zone label, teams with names and abbreviations, ground, scores, `status`: upcoming / live / played); the consensus (winner, margin, share, correct); each engine's tip (name, weight, winner, margin, correct, or abstained), heaviest first; and the round tally (R35: the consensus's correct and tipped games, which drives the round score).
 - Unknown year or round → `404` with a friendly message the page can show.
 
 ## The page
@@ -126,9 +126,9 @@ Read-only JSON, all from the local database:
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **Season tally (R35):** a scoreboard-style banner under the drop-downs: consensus tips right so far this season, up to and including the selected round, with a percentage and a progress bar. The number rolls up like a scoreboard when it changes. Before a season starts it reads "No games played yet this season".
+- **Round score (R35):** a banner under the drop-downs reading "awful got 7 of 9 right! 77%", with a progress bar. A round in play reads "Round so far"; before any result it says so.
 - **Choosing a round:** the year and round drop-downs, previous/next buttons and the `←`/`→` keys. The choice lives in the URL (`/2026/6`), so bookmarks, sharing and the back button work. The page opens on the round plain `awful` would show.
-- **Game cards:** grouped by day; start time in the ground's local time; team badges as initials in each club's colours, e.g. black and white for Collingwood, navy and gold for Hawthorn (no club logos, which are trademarks); the consensus tip as a pill with its margin and share of weight.
+- **Game cards:** grouped by day; start time in the ground's local time; team badges as a circle of vertical stripes in each club's colours, e.g. black and white for Collingwood, brown and gold for Hawthorn (no club logos, which are trademarks); the consensus tip as a pill with its margin and share of weight.
 - **Upcoming games:** no score, just the tip. A share-of-weight meter shows how split the engines are.
 - **Played games:** the score with the winner emphasised, the result, and a ✓ or ✗ stamp on the consensus. A live game shows its score with a gentle pulse.
 - **"What the engines think":** a native `<details>` section (keyboard and screen-reader friendly), closed by default. Inside, one row per engine, heaviest weight first: name, weight, tip and margin, plus ✓/✗ for played games and "–" when it abstains. The summary line says how many agreed with the consensus, or how many got it right.
@@ -157,8 +157,8 @@ Read-only JSON, all from the local database:
 
 - **W1 — Version and skeleton (done).** Version 0.2.0. Add `starlette` and `uvicorn`; `awful serve` serves a placeholder page and `/api/health`; it binds to `127.0.0.1:8000` and gives a friendly message if the port is busy.
 - **W2 — Shared round data (done).** Move round titles, local times, consensus, engine tips, results and tallies into `roundinfo.py`; the CLI renders from it with identical output, which the existing tests check.
-- **W3 — JSON API (done).** `/api/seasons` and `/api/rounds/{year}/{round}`, including the season tally, with tests for upcoming, played, live and missing rounds and for tallies in past, current and future rounds.
-- **W4 — Round page (done).** Drop-downs, prev/next, URL routing, the season tally banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
+- **W3 — JSON API (done).** `/api/seasons` and `/api/rounds/{year}/{round}`, with tests for upcoming, played, live and missing rounds and for draws in the round tally.
+- **W4 — Round page (done).** Drop-downs, prev/next, URL routing, the round score banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
 - **W5 — Engine details.** The expandable "What the engines think" section with ✓/✗ and abstentions; keyboard and screen-reader checks.
 - **W6 — Whimsy and polish.** The palette, type, stamps, tumbling-footy loader, ribbons and confetti; light and dark; reduced motion; loading, empty and error states; screenshots at desktop and mobile sizes.
 - **W7 — Docs.** README section for `awful serve` with screenshots; SPEC and PLAN status updated.
@@ -167,9 +167,9 @@ Read-only JSON, all from the local database:
 
 1. **Framework:** Starlette + uvicorn.
 2. **Data:** the web app is strictly offline; it reads the local database and never syncs (run `awful update` for fresh data).
-3. **Team badges:** initials in each club's own colours.
-4. **Scope:** rounds only for 0.2, plus the season tally (R35). The premiership table, engine scores and weights stay in the CLI.
+3. **Team badges:** vertical stripes in each club's own colours.
+4. **Scope:** rounds only for 0.2, plus the round score (R35). The premiership table, engine scores and weights stay in the CLI.
 
 ## Notes
 
-- **Season tally cost:** it replays the engines over the season's games up to the round (at most about 200 games, well under a second). The server caches it per season and round.
+- **Round score cost:** none beyond the round's own tally, which is already computed for the round.

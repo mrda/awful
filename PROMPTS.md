@@ -189,3 +189,11 @@ A log of the prompts used to develop this project.
 93. Let's start W1
 
 94. Please go ahead with W2
+
+95. Ok, before we go any further we need to sort out scoring in the web interface. I only want the round correct score ("You got 7 of 9 right! 77%") not the whole season. Can you adjust that?
+
+96. Just a few minor changes: 1. The subtitle needs to change from "Footy tips from ten engines and one consensus" to "Can I be a less awful footy tipster?". 2. Instead of "You got 5 of 9 right!" or similar for the round score, say "awful got 5 of 9 right!"
+
+97. The team logos could be updated I think. Can we have vertical striped flags of the team colours, cut into the same size circle? We don't need the team abbreviation on them either.
+
+98. That looks great! For teams that didn't play in a particular round, can you add them below the last game in the round, but about the prediction engine scores? Perhaps something like "Teams that didn't play this round: TEAM1, TEAM2". Be careful not to include Tasmania until they enter the competition.

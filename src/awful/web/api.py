@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from awful import db, teams
-from awful.engines import consensus, consensus_weights, load_engines, predict_games
+from awful.engines import consensus_weights, load_engines, predict_games
 from awful.roundinfo import GameInfo, RoundInfo, TeamInfo, Tip, display_name, round_info
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game
@@ -49,7 +49,7 @@ def _team(info: TeamInfo | None) -> dict | None:
     return {
         **asdict(info),
         "display": display_name(info.name),
-        "colours": {"background": badge.background, "text": badge.text, "accent": badge.accent},
+        "colours": list(badge),
     }
 
 
@@ -94,27 +94,6 @@ def _game(info: GameInfo) -> dict:
     }
 
 
-def _season_tally(conn: sqlite3.Connection, year: int, number: int) -> dict:
-    """The consensus's correct tips in `year`'s completed home-and-away games up to and
-    including round `number` (SPEC R35). Draws count as correct."""
-    games = [
-        g
-        for g in db.season_games(conn, year)
-        if not g.is_final and g.round <= number and g.is_complete
-    ]
-    engines = load_engines(conn)
-    weights = consensus_weights(conn)
-    predictions = predict_games(engines, games)
-    correct = tipped = 0
-    for game in games:
-        tips = predictions.get(game.id, {})
-        combined = consensus(game.hteam_id, tips, weights) if game.hteam_id is not None else None
-        if combined is not None:
-            tipped += 1
-            correct += bool(combined.is_correct(game))
-    return {"correct": correct, "tipped": tipped}
-
-
 def seasons(conn: sqlite3.Connection) -> dict:
     """Stored seasons, each with its rounds, and the round to open on (R5, R31)."""
     years = []
@@ -147,7 +126,7 @@ def seasons(conn: sqlite3.Connection) -> dict:
 
 
 def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
-    """One round: its games, the engines' tips, the round tally and the season tally."""
+    """One round: its games, the engines' tips and the round tally."""
     if year not in db.stored_years(conn):
         raise ApiError(404, f"No {year} season in the local data.")
     rnd = get_round(conn, year, number)
@@ -158,7 +137,12 @@ def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
     weights = consensus_weights(conn)
     predictions = predict_games(engines, rnd.games)
     info: RoundInfo = round_info(
-        rnd, {t.id: t for t in db.teams(conn)}, predictions, names, weights
+        rnd,
+        {t.id: t for t in db.teams(conn)},
+        predictions,
+        names,
+        weights,
+        season_games=db.season_games(conn, year),
     )
     return {
         "year": info.year,
@@ -170,5 +154,5 @@ def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
         "total": info.total,
         "games": [_game(g) for g in info.games],
         "tally": [asdict(t) for t in info.tally],
-        "season_tally": _season_tally(conn, year, number),
+        "resting": [_team(t) for t in info.resting],
     }
