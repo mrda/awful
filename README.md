@@ -122,14 +122,14 @@ Sat 20 Mar
   Head to Head                                                CAR by 3
   Break                                                       RIC by 1
 
-3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 6     100%  Adelaide Oval
+3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 7     100%  Adelaide Oval
   Ladder                                                      ADE by 6
   Home Ground                                                 ADE by 8
   Streak                                                      ADE by 1
   Head to Head                                                ADE by 15
   Break                                                       ADE by 1
 
-7:40pm AEDT            St Kilda     v     Collingwood       COL by 4      80%  M.C.G.
+7:40pm AEDT            St Kilda     v     Collingwood       COL by 4      85%  M.C.G.
   Ladder                                                      COL by 2
   Home Ground                                                 COL by 8
   Streak                                                      STK by 1
@@ -191,7 +191,7 @@ Fri 23 Apr
   Break                                                                GWS by 1 ✗
 
 Sat 24 Apr
-1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  WCE by 3 ✗      70%  Kardinia Park
+1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  WCE by 3 ✗      65%  Kardinia Park
   Ladder                                                               WCE by 4 ✗
   Home Ground                                                          GEE by 8 ✓
   Streak                                                               GEE by 1 ✓
@@ -212,7 +212,7 @@ Sat 24 Apr
   Head to Head                                                         BRI by 8 ✓
   Break                                                                CAR by 1 ✗
 
-7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓      80%  M.C.G.
+7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓      85%  M.C.G.
   Ladder                                                               MEL by 6 ✓
   Home Ground                                                          MEL by 4 ✓
   Streak                                                               MEL by 12 ✓
@@ -234,14 +234,14 @@ Sun 25 Apr
   Head to Head                                                         ADE by 3 ✗
   Break                                                                HAW by 1 ✓
 
-3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  ESS by 4 ✓      50%  M.C.G.
+3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 4 ✗      50%  M.C.G.
   Ladder                                                               ESS by 4 ✓
   Home Ground                                                          COL by 8 ✗
   Streak                                                               COL by 1 ✗
   Head to Head                                                         COL by 1 ✗
   Break                                                                COL by 1 ✗
 
-6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 14 ✓     80%  Adelaide Oval
+6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 14 ✓     85%  Adelaide Oval
   Ladder                                                               POR by 18 ✓
   Home Ground                                                          POR by 8 ✓
   Streak                                                               POR by 6 ✓
@@ -267,7 +267,7 @@ Fri 23 Apr
   Break                              GWS by 1 ✗
 
 Sat 24 Apr
-1:45pm AEST     GEE  136–39   WCE  WCE by 3 ✗      70%
+1:45pm AEST     GEE  136–39   WCE  WCE by 3 ✗      65%
   Ladder                             WCE by 4 ✗
   Home Ground                        GEE by 8 ✓
   Streak                             GEE by 1 ✓
@@ -284,7 +284,7 @@ $ awful round 1990 1
 
 ### Weight the consensus
 
-Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 50%, Home Ground 20%, Streak 10%, Head to Head 10% and Break 10%. `awful consensus` shows the current weights:
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 50%, Home Ground 25%, Streak 10%, Head to Head 10% and Break 5%. `awful consensus` shows the current weights:
 
 ```
 $ awful consensus
@@ -292,10 +292,10 @@ Consensus weights
 
 Engine        Weight
 Ladder           50%  ━━━━━━━━━━──────────  default
-Home Ground      20%  ━━━━────────────────  default
+Home Ground      25%  ━━━━━───────────────  default
 Streak           10%  ━━──────────────────  default
 Head to Head     10%  ━━──────────────────  default
-Break            10%  ━━──────────────────  default
+Break             5%  ━───────────────────  default
 
 Change with  awful consensus set "Ladder=60"  (others rebalance to 100%)
 Reset with   awful consensus reset
@@ -312,7 +312,7 @@ Engines you leave out are scaled so the total stays 100%, keeping their proporti
 ```
 $ awful consensus set Ladder=80
 ✓ Consensus weights saved
-  Adjusted Home Ground to 8%, Streak to 4%, Head to Head to 4%, Break to 4% so the total is 100%.
+  Adjusted Home Ground to 10%, Streak to 4%, Head to Head to 4%, Break to 2% so the total is 100%.
 ```
 
 Setting every engine explicitly to something other than 100% in total is rejected. `awful consensus reset` restores the defaults.
