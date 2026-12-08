@@ -155,7 +155,7 @@ Read-only JSON, all from the local database:
 
 ## Milestones
 
-- **W1 — Version and skeleton.** Version 0.2.0 (done). Add `starlette` and `uvicorn`; `awful serve` serves a placeholder page and `/api/health`; it binds to `127.0.0.1:8000` and gives a friendly message if the port is busy.
+- **W1 — Version and skeleton (done).** Version 0.2.0. Add `starlette` and `uvicorn`; `awful serve` serves a placeholder page and `/api/health`; it binds to `127.0.0.1:8000` and gives a friendly message if the port is busy.
 - **W2 — Shared round data.** Move round titles, local times, consensus, engine tips, results and tallies into `roundinfo.py`; the CLI renders from it with identical output, which the existing tests check.
 - **W3 — JSON API.** `/api/seasons` and `/api/rounds/{year}/{round}`, including the season tally, with tests for upcoming, played, live and missing rounds and for tallies in past, current and future rounds.
 - **W4 — Round page.** Drop-downs, prev/next, URL routing, the season tally banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
