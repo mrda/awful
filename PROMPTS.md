@@ -225,3 +225,9 @@ A log of the prompts used to develop this project.
 111. Ok, let's make a change here. If both teams have the same number of days break, do not include Break in the consensus. Display a "-" just like we do for Travel if both teams are from the same city.
 
 112. Let's regenerare the README samples so the correct value for Break is displayed
+
+113. Let's add a new CLI command, "retune". This needs to perform the same actions that you do when I ask you to tune the consensus percentages. i.e. run scenarios at different prediction engine weights to find the best tipping score possible with the available engines. To be clear, number of correct tips is primary, margin is secondary. Before we make code changes, please outline the approach you will take to find the optimal consensus weights.
+
+114. That sounds great! Please go ahead and implement.
+
+115. When executing a retune (awful retune) please print out the seed used, so the user knows what one was used.

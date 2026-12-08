@@ -32,6 +32,7 @@ from awful.render import (
     engines_view,
     explain_view,
     percent,
+    retune_view,
     round_view,
     table_view,
 )
@@ -477,6 +478,61 @@ def consensus_reset(ctx: typer.Context) -> None:
         console.print("[green]✓[/] Consensus weights reset to defaults")
         console.print()
         _show_consensus(conn)
+
+
+@app.command(
+    cls=_Command,
+    help=(
+        "Search for the consensus weights that tip the most games right.\n\n"
+        "Tries many weightings of the engines over every stored season and keeps the one "
+        "with the most correct tips (then the smaller margin error). It also checks the "
+        "result on seasons it didn't tune on. Nothing is saved unless you add [bold]--apply[/]."
+    ),
+)
+def retune(
+    ctx: typer.Context,
+    minimum: Annotated[
+        int,
+        typer.Option("--min", min=1, max=10, help="Smallest share (percent) any engine may have."),
+    ] = 3,
+    restarts: Annotated[
+        int, typer.Option(min=0, help="Extra random starting points for the search.")
+    ] = 20,
+    seed: Annotated[int, typer.Option(help="Seeds the random starts, so runs repeat.")] = 0,
+    apply: Annotated[
+        bool,
+        typer.Option(
+            "--apply", metavar=" ", show_default=False, help="Save the best weights found."
+        ),
+    ] = False,
+) -> None:
+    """Search for the consensus weights that tip the most games right."""
+    from awful import retune as tuning
+
+    with _open(ctx) as conn:
+        current = consensus_weights(conn)
+        with console.status("Running the engines…") as status:
+            cache = tuning.collect(
+                conn, on_season=lambda year: status.update(f"Running the engines · {year}")
+            )
+            if not cache.games:
+                err_console.print("[bold red]✗[/] No completed games to tune on yet.")
+                err_console.print("[dim]  Run [bold]awful update[/bold] first.[/dim]")
+                raise typer.Exit(1)
+            outcome = tuning.retune(
+                cache,
+                current,
+                floor=minimum,
+                restarts=restarts,
+                seed=seed,
+                on_step=lambda text: status.update(f"{text}…"),
+            )
+        if apply:
+            db.set_engine_weights(conn, {n: float(w) for n, w in outcome.best.weights.items()})
+        console.print(retune_view(outcome, saved=apply))
+        if apply:
+            console.print()
+            _show_consensus(conn)
 
 
 @app.command(cls=_Command)

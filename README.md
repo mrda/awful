@@ -18,6 +18,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
   - [Weight the consensus](#weight-the-consensus)
+  - [Retune the consensus](#retune-the-consensus)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
   - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
@@ -86,6 +87,7 @@ $ awful --help
 │ update     Fetch new fixture and results data.                               │
 │ round      Show a round and its predictions.                                 │
 │ ladder     Show the premiership ladder for a season.                         │
+│ retune     Search for the consensus weights that tip the most games right.   │
 │ serve      Serve the web front end on this machine (read-only; never         │
 │            downloads data).                                                  │
 │ engines    Show how each prediction engine would have tipped past seasons.   │
@@ -667,6 +669,31 @@ Elo to 9.9%, Margin Rating to 20.6%, Form to 4.9%, Percentage to 5.8% so the tot
 ```
 
 Setting every engine explicitly to something other than 100% in total is rejected. `awful consensus reset` restores the defaults.
+
+### Retune the consensus
+
+`awful retune` looks for the consensus weights that would have tipped the most games right. It replays every engine over every stored season once, then tries thousands of weightings, keeping the one with the most correct tips. If two weightings tip the same number right, the one with the smaller margin error wins, so margin never outweighs a correct tip.
+
+```
+$ awful retune
+Retune  ·  1,971 home-and-away games, 2017–2026
+
+Engine           Current    Best    Change
+Margin Rating        25%     19%        -6
+...
+Over every game    Correct    Accuracy    Margin error
+Current weights      1,381       70.1%        26.4 pts
+Best weights         1,389       70.5%        26.4 pts
+
+Held-out seasons    Correct    Accuracy    Margin error
+Retuned               1,370       69.5%        26.4 pts
+Current weights       1,381       70.1%        26.4 pts
+Equal weights         1,353       68.6%        26.6 pts
+```
+
+The first comparison is flattering by design: weights tuned on every game will always do at least as well on those games. The held-out table is the honest one. For each season it tunes on the other seasons and scores the season the weights never saw. If retuned weights don't beat your current ones there, the gain is probably chance.
+
+Nothing is saved unless you add `--apply`, which stores the best weights like `awful consensus set` does (undo with `awful consensus reset`). `--min` sets the smallest share any engine may have (default 3%), `--restarts` the number of random starting points (default 20), and `--seed` makes a run repeatable (the seed used is printed at the end, 0 unless you say otherwise). It takes about 15 seconds.
 
 ### Update the data
 
