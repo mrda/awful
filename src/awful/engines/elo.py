@@ -71,7 +71,6 @@ class EloEngine(Engine):
         ),
         ("Tips", "The higher-rated team once the ground is allowed for."),
         ("Margin", f"{POINTS_PER_RATING:g} points per rating point of difference."),
-        ("Tuned", "Every constant chosen by grid search on 2018–2026 results."),
     )
 
     def __init__(self, conn) -> None:

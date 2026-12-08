@@ -155,4 +155,5 @@ def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
         "games": [_game(g) for g in info.games],
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
+        "explanations": {e.name: [list(row) for row in e.explanation] for e in engines},
     }

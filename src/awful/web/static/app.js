@@ -186,6 +186,80 @@ function teamSide(team, { winner, loser }) {
   );
 }
 
+// The "awful engines explain" text, shown while hovering or focusing an engine.
+const popover = $("engine-pop");
+
+let activeRow = null; // the engine row the popover is describing
+
+function placePopover(row) {
+  const box = row.getBoundingClientRect();
+  if (box.bottom < 0 || box.top > window.innerHeight) return hideEngine();
+  const size = popover.getBoundingClientRect();
+  const left = Math.max(12, Math.min(box.left, window.innerWidth - size.width - 12));
+  const below = box.bottom + 8;
+  const top = below + size.height > window.innerHeight - 12 ? Math.max(12, box.top - size.height - 8) : below;
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+
+function showEngine(row, name, share) {
+  const rows = state.detail?.explanations?.[name];
+  if (!rows) return;
+  activeRow = row;
+  popover.replaceChildren(
+    h("h4", { class: "engine-pop-title" }, name, share ? h("span", { class: "engine-pop-share" }, `  ·  ${share} of the consensus`) : null),
+    h("dl", { class: "engine-pop-rows" }, ...rows.flatMap(([heading, text]) => [h("dt", {}, heading), h("dd", {}, text)])),
+  );
+  popover.hidden = false;
+  placePopover(row);
+}
+
+function hideEngine() {
+  activeRow = null;
+  popover.hidden = true;
+}
+
+function engineRow(engine, total, played) {
+  const tip = engine.tip;
+  const scored = played && tip && tip.correct !== null;
+  const abstained = engine.abstained || !tip;
+  const weighting = total > 0 ? h("span", { class: "engine-weighting" }, ` (${pct(engine.weight / total)} weighting)`) : null;
+  const text = abstained
+    ? h("span", { class: "engine-tip is-none", "aria-label": "no tip" }, "–", weighting)
+    : h(
+        "span",
+        { class: "engine-tip" },
+        tip.winner.abbrev,
+        tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : "",
+        weighting,
+      );
+  const mark = scored
+    ? h(
+        "span",
+        { class: `engine-mark ${tip.correct ? "is-right" : "is-wrong"}`, "aria-label": tip.correct ? "right" : "wrong" },
+        tip.correct ? "✓" : "✗",
+      )
+    : h("span", { class: "engine-mark", "aria-hidden": "true" });
+  const share = total > 0 ? pct(engine.weight / total) : null;
+  const name = h("span", { class: "engine-name", tabindex: "0" }, engine.name);
+  name.addEventListener("mouseenter", () => showEngine(name, engine.name, share));
+  name.addEventListener("mouseleave", hideEngine);
+  name.addEventListener("focus", () => showEngine(name, engine.name, share));
+  name.addEventListener("blur", hideEngine);
+  return h("li", { class: `engine-row${abstained ? " is-abstain" : ""}` }, name, text, mark);
+}
+
+function engineSection(game) {
+  if (!game.engines || game.engines.length === 0) return null;
+  const total = game.engines.reduce((sum, engine) => sum + engine.weight, 0);
+  return h(
+    "details",
+    { class: "engines" },
+    h("summary", {}, game.status === "played" ? "Why did we predict this?" : "Why do we predict this?"),
+    h("ul", { class: "engine-list" }, ...game.engines.map((engine) => engineRow(engine, total, game.status === "played"))),
+  );
+}
+
 function gameCard(game) {
   const played = game.status === "played";
   const live = game.status === "live";
@@ -209,9 +283,9 @@ function gameCard(game) {
         "div",
         { class: "tip" },
         h("span", { class: "tip-label" }, "Consensus"),
-        h("strong", {}, tip.winner.abbrev, tip.margin !== null ? ` by ${Math.round(tip.margin)}` : ""),
+        h("strong", {}, tip.winner.abbrev, tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : ""),
         tip.share !== null && game.consensus_support !== null
-          ? h("span", { class: "tip-share" }, pct(tip.share))
+          ? h("span", { class: "tip-share" }, `(${pct(tip.share)} certain)`)
           : null,
       )
     : h("div", { class: "tip tip-none" }, "No tip");
@@ -235,7 +309,17 @@ function gameCard(game) {
     ),
     h("div", { class: "matchup" }, home, centre, away),
     h("footer", { class: "card-foot" }, pill, stamp),
+    engineSection(game),
   );
+}
+
+// Opening one "Why do we predict this?" section closes any other open in the list.
+function keepOneEngineSectionOpen(event) {
+  const opened = event.target;
+  if (!(opened instanceof HTMLDetailsElement) || !opened.open) return;
+  for (const other of $("games").querySelectorAll("details.engines[open]")) {
+    if (other !== opened) other.open = false;
+  }
 }
 
 function renderGames(games) {
@@ -346,6 +430,11 @@ $("year").addEventListener("change", (event) => {
 $("round").addEventListener("change", (event) => go(state.year, Number(event.target.value)));
 $("prev").addEventListener("click", () => step(-1));
 $("next").addEventListener("click", () => step(1));
+$("games").addEventListener("toggle", keepOneEngineSectionOpen, true);
+// Keep the popover beside its engine as the page moves.
+const followEngine = () => activeRow && placePopover(activeRow);
+window.addEventListener("scroll", followEngine, { passive: true });
+window.addEventListener("resize", followEngine);
 
 document.addEventListener("keydown", (event) => {
   if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey) return;

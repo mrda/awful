@@ -197,3 +197,15 @@ A log of the prompts used to develop this project.
 97. The team logos could be updated I think. Can we have vertical striped flags of the team colours, cut into the same size circle? We don't need the team abbreviation on them either.
 
 98. That looks great! For teams that didn't play in a particular round, can you add them below the last game in the round, but about the prediction engine scores? Perhaps something like "Teams that didn't play this round: TEAM1, TEAM2". Be careful not to include Tasmania until they enter the competition.
+
+99. Let's move onto W5
+
+100. Ok, a few changes needed here. Instead of "What the engines think" use "Why do we predict this?". And each time we list the prediction engine weighting, it should be in the form of "(25% weighting)" and it should go after the prediction i.e. "SYD by 13 points (25% weighting)". `The consensus should also state "points" after its prediction "Consensus FRE by 23 points (94% certain)". And finally, when you open the prediction engine section for a game, it should close any other prediction engine sections opened, i.e. only one prediction engine section should be open at anyone time.
+
+101. For the case of past games, instead of saying "Why do we predict this?" say "Why did we predict this?"
+
+102. Let's add hover over for the prediction engines. If a user hovers their mouse over a prediction engine, it should display the output from 'awful engines explain <engine-name>'
+
+103. Change the hover so it is only on the prediction engine name, not the whole row.
+
+104. Remove the "tuned" section from both the CLI and web version of the prediction engine description.

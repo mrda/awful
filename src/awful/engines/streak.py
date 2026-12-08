@@ -38,7 +38,6 @@ class StreakEngine(Engine):
             f"Level scores, including the start of the season, go to the listed home team "
             f"by {LEVEL_MARGIN:g}.",
         ),
-        ("Tuned", "Points per streak point fitted to 2018–2026 results."),
     )
 
     def score(self, team_id: int, matchup: Matchup) -> int:

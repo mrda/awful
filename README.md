@@ -495,7 +495,6 @@ Percentage  ·  7% of the consensus
             early in the season doesn't decide it.
   Margin    0.74 points per percentage point of difference.
   Level     Level percentages go to the listed home team by 1.
-  Tuned     Starting weight and margin fitted to 2018–2026 results.
 ```
 
 The figures come straight from each engine's settings, so the explanations stay accurate when an engine is retuned.

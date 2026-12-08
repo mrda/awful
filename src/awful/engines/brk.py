@@ -44,7 +44,6 @@ class BreakEngine(Engine):
             "Deliberately small: rest has barely predicted results.",
         ),
         ("Level", f"Equal rest goes to the listed home team by {LEVEL_MARGIN:g}."),
-        ("Tuned", "Points per day fitted to 2018–2026 results."),
     )
 
     def rest_days(self, team_id: int, matchup: Matchup) -> int:

@@ -102,6 +102,12 @@ def test_round_tally_counts_played_games_only(client):
     assert consensus["tipped"] == 2 and consensus["correct"] == 2
 
 
+def test_round_detail_carries_each_engines_explanation(client):
+    explanations = client.get("/api/rounds/2026/2").json()["explanations"]
+    assert "Margin Rating" in explanations
+    assert all(len(row) == 2 for row in explanations["Margin Rating"])
+
+
 def test_round_tally_counts_draws_as_correct(client):
     body = client.get("/api/rounds/2026/1").json()
     consensus = next(t for t in body["tally"] if t["name"] == "Consensus")

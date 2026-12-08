@@ -41,7 +41,6 @@ class HomeGroundEngine(Engine):
             f"{HOME_GROUND_MARGIN / 2:g}; if it's home to neither, the listed home team by "
             f"{NEUTRAL_MARGIN:g}.",
         ),
-        ("Tuned", "Home advantage measured over 2017–2026."),
     )
 
     def __init__(self, conn) -> None:

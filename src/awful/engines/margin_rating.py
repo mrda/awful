@@ -58,7 +58,6 @@ class MarginRatingEngine(Engine):
             f"team that has travelled.",
         ),
         ("Tips", "The higher-rated team once the ground is allowed for, by the difference."),
-        ("Tuned", "Constants chosen by grid search on 2018–2026 results."),
     )
 
     def __init__(self, conn) -> None:

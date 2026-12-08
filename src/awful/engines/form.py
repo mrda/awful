@@ -41,11 +41,6 @@ class FormEngine(Engine):
             f"{MARGIN_FACTOR:g} times the difference between the two averages.",
         ),
         ("Level", f"No games or level form go to the listed home team by {LEVEL_MARGIN:g}."),
-        (
-            "Tuned",
-            "Longer windows tip slightly better but turn into a season-long rating; "
-            f"{GAMES} games keeps it about current form. Margin fitted to 2018–2026.",
-        ),
     )
 
     def __init__(self, conn) -> None:
