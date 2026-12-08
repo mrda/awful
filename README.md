@@ -4,7 +4,7 @@ A small app for predicting Australian Football League (AFL) game results.
 
 awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Six engines are built in: **Ladder**, **Home Ground**, **Streak**, **Head to Head**, **Break** and **Travel**.
 
-> **Status:** early development. Data, ladder, round views and the first prediction engine work today; engine scoring is next. A web app is planned for later. See [What's coming](#whats-coming).
+> **Status:** early development. Data, ladder, round views, six prediction engines, a weighted consensus and engine scoring all work today; CLI polish is next. A web app is planned for later. See [What's coming](#whats-coming).
 
 ## Contents
 
@@ -13,6 +13,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 - [Usage](#usage)
   - [See the current round](#see-the-current-round)
   - [Look up any round](#look-up-any-round)
+  - [See how the engines have done](#see-how-the-engines-have-done)
   - [Weight the consensus](#weight-the-consensus)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
@@ -73,7 +74,7 @@ $ awful --help
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
 │ round      Show a round and its predictions.                                 │
-│ engines    Show each prediction engine's historical results.                 │
+│ engines    Show how each prediction engine would have tipped past seasons.   │
 │ consensus  Show or change how much each engine counts towards the consensus. │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ```
@@ -83,7 +84,7 @@ $ awful --help
 Run `awful` with no arguments to see the round that matters right now:
 
 - **During the season:** the current round, i.e. the earliest home-and-away round with games still to play.
-- **In the off-season:** next season's first round (the Opening Round if there is one), once the fixture is published.
+- **In the off-season:** next season's first round (the Opening Round if there is one), once the fixture is published; until then, how the engines have done (see [`awful engines`](#see-how-the-engines-have-done)).
 
 ```
 $ awful
@@ -301,6 +302,48 @@ $ awful round 1990 1
   awful keeps the last 10 completed seasons; stored: 2017–2027.
 ```
 
+### See how the engines have done
+
+`awful engines` replays every engine, and the consensus, over every stored completed home-and-away game, and shows how often each would have tipped the winner. Engines only see results from before each game, so these are the tips they would have made at the time.
+
+```
+$ awful engines
+Engine results  ·  1,971 home-and-away games, 2017–2026
+
+Engine        Weight   Tips  Correct  Accuracy  Margin error
+Consensus          –  1,971    1,261     64.0%      28.9 pts
+Ladder           45%  1,971    1,252     63.5%      28.7 pts
+Home Ground      25%  1,971    1,146     58.1%      30.6 pts
+Streak           10%  1,971    1,162     59.0%      30.5 pts
+Head to Head     10%  1,971    1,175     59.6%      29.7 pts
+Break             5%  1,971    1,063     53.9%      31.1 pts
+Travel            5%  1,142      675     59.1%      30.8 pts
+
+Accuracy by season
+
+Season  Consensus  Ladder  Home Ground  Streak  Head to Head  Break  Travel
+2026        67.6%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%
+2025        69.1%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%
+2024        62.8%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%
+2023        60.4%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%
+2022        66.7%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%
+2021        63.6%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%
+2020        60.1%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%
+2019        59.1%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%
+2018        66.2%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%
+2017        63.1%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%
+
+Accuracy is the share of tips that were right; draws count as correct. Margin
+error is the average gap between the predicted and actual margin.
+Engines only see results from before each game. Engines that abstain (Travel,
+when both teams are local or both travel) are scored on the games they tipped.
+The consensus uses the current weights.
+```
+
+Accuracy is the share of tips that were right; draws count as correct, as in standard tipping competitions. Margin error is the average gap between predicted and actual margin. The best figure in each row is highlighted. Travel shows fewer tips because it abstains when both teams are local or both travel. Scoring takes about a second.
+
+Outside the season, once next season's first round isn't yet fixtured, plain `awful` shows this view instead of a round.
+
 ### Weight the consensus
 
 Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 45%, Home Ground 25%, Streak 10%, Head to Head 10%, Break 5% and Travel 5%. `awful consensus` shows the current weights:
@@ -412,10 +455,10 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 4. Ladder and tipping queries | Done |
 | 5. Current round and round view | Done |
 | 6. Prediction framework and Ladder engine | Done |
-| 7. Engine evaluation (`awful engines`) | Next |
-| 8. CLI polish | Planned |
+| 7. Engine evaluation (`awful engines`) | Done |
+| 8. CLI polish | Next |
 
-Until milestone 7, `awful engines` prints a placeholder. Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
+Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
 
 ## Development
 
@@ -447,6 +490,7 @@ src/awful/
   rounds.py     which round to show
   engines/      prediction framework (base.py) and engines (ladder.py, home_ground.py, streak.py, head_to_head.py, brk.py, travel.py)
   venues.py     canonical ground names, time zones, home grounds and travel regions
+  evaluation.py replays engines over past games to score them
   render.py     terminal views
 ```
 
