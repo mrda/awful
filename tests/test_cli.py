@@ -144,7 +144,7 @@ def test_consensus_shows_defaults(tmp_path):
 
 def test_consensus_set_persists(tmp_path):
     path = str(tmp_path / "c.db")
-    args = ["consensus", "set", "ladder=60", "Home Ground=25", "streak=15"]
+    args = ["consensus", "set", "ladder=60", "Home Ground=25", "streak=15", "head to head=0"]
     result = runner.invoke(app, ["--db", path, *args])
     assert result.exit_code == 0, result.output
     shown = runner.invoke(app, ["--db", path, "consensus"]).output
@@ -158,14 +158,19 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
     # The other engines keep their 30:20 proportions within the remaining 25%.
     assert "Adjusted Home Ground to 15%, Streak to 10%" in result.output
     conn = db.connect(tmp_path / "c.db")
-    assert db.engine_weights(conn) == {"Ladder": 75.0, "Home Ground": 15.0, "Streak": 10.0}
+    assert db.engine_weights(conn) == {
+        "Ladder": 75.0,
+        "Home Ground": 15.0,
+        "Streak": 10.0,
+        "Head to Head": 0.0,
+    }
     conn.close()
 
 
 @pytest.mark.parametrize(
     "args",
     [
-        ["Ladder=70", "Home Ground=20", "Streak=20"],
+        ["Ladder=70", "Home Ground=20", "Streak=20", "Head to Head=0"],
         ["Ladder=80", "Home Ground=30"],
         ["Nope=10"],
         ["Ladder=abc"],

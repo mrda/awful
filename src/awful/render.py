@@ -245,10 +245,14 @@ def consensus_view(
                 style="yellow",
             ),
         ]
-    example = " ".join(f'"{name}={_percent(w)[:-1]}"' for name, w in weights.items())
+    first = next(iter(weights), "Ladder")
     parts += [
         Text(),
-        Text.assemble(("Change with  ", "dim"), f"awful consensus set {example}"),
+        Text.assemble(
+            ("Change with  ", "dim"),
+            f'awful consensus set "{first}=60"',
+            ("  (others rebalance to 100%)", "dim"),
+        ),
         Text.assemble(("Reset with   ", "dim"), "awful consensus reset"),
     ]
     return Group(*parts)

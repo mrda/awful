@@ -2,7 +2,7 @@
 
 A small app for predicting Australian Football League (AFL) game results.
 
-awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Three engines are built in: **Ladder**, **Home Ground** and **Streak**.
+awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Four engines are built in: **Ladder**, **Home Ground**, **Streak** and **Head to Head**.
 
 > **Status:** early development. Data, ladder, round views and the first prediction engine work today; engine scoring is next. A web app is planned for later. See [What's coming](#whats-coming).
 
@@ -89,56 +89,65 @@ Run `awful` with no arguments to see the round that matters right now:
 $ awful
 2027 · Round 1  next season
 
-                                                           Consensus
+                                                            Consensus
 Wed 17 Mar
-7:30pm AEDT             Sydney     v     Geelong           SYD by 4     100%  S.C.G.
-  Ladder                                                     SYD by 3
-  Home Ground                                                SYD by 8
-  Streak                                                     SYD by 1
+7:30pm AEDT              Sydney     v     Geelong           SYD by 4     100%  S.C.G.
+  Ladder                                                      SYD by 3
+  Home Ground                                                 SYD by 8
+  Streak                                                      SYD by 1
+  Head to Head                                                GEE by 13
 
 Thu 18 Mar
-5:10pm AWST          Fremantle     v     Western Bulldogs  FRE by 6     100%  Perth Stadium
-  Ladder                                                     FRE by 7
-  Home Ground                                                FRE by 8
-  Streak                                                     FRE by 1
+5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 6     100%  Perth Stadium
+  Ladder                                                      FRE by 7
+  Home Ground                                                 FRE by 8
+  Streak                                                      FRE by 1
+  Head to Head                                                FRE by 6
 
 Fri 19 Mar
-7:50pm AEDT           Hawthorn     v     Brisbane Lions    HAW by 5      50%  M.C.G.
-  Ladder                                                     BRI by 1
-  Home Ground                                                HAW by 8
-  Streak                                                     HAW by 1
+7:50pm AEDT            Hawthorn     v     Brisbane Lions    HAW by 5      50%  M.C.G.
+  Ladder                                                      BRI by 1
+  Home Ground                                                 HAW by 8
+  Streak                                                      HAW by 1
+  Head to Head                                                BRI by 13
 
 Sat 20 Mar
-12:35pm AEDT          Richmond     v     Carlton           CAR by 7      50%  M.C.G.
-  Ladder                                                     CAR by 7
-  Home Ground                                                RIC by 8
-  Streak                                                     RIC by 1
+12:35pm AEDT           Richmond     v     Carlton           CAR by 7      50%  M.C.G.
+  Ladder                                                      CAR by 7
+  Home Ground                                                 RIC by 8
+  Streak                                                      RIC by 1
+  Head to Head                                                CAR by 3
 
-3:45pm ACDT           Adelaide     v     GWS Giants        ADE by 6     100%  Adelaide Oval
-  Ladder                                                     ADE by 6
-  Home Ground                                                ADE by 8
-  Streak                                                     ADE by 1
+3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 6     100%  Adelaide Oval
+  Ladder                                                      ADE by 6
+  Home Ground                                                 ADE by 8
+  Streak                                                      ADE by 1
+  Head to Head                                                ADE by 15
 
-7:40pm AEDT           St Kilda     v     Collingwood       COL by 4      80%  M.C.G.
-  Ladder                                                     COL by 2
-  Home Ground                                                COL by 8
-  Streak                                                     STK by 1
+7:40pm AEDT            St Kilda     v     Collingwood       COL by 4      80%  M.C.G.
+  Ladder                                                      COL by 2
+  Home Ground                                                 COL by 8
+  Streak                                                      STK by 1
+  Head to Head                                                COL by 7
 
 Sun 21 Mar
-1:10pm AEDT    North Melbourne     v     Port Adelaide     NOR by 3     100%  Docklands
-  Ladder                                                     NOR by 1
-  Home Ground                                                NOR by 8
-  Streak                                                     NOR by 1
+1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 3     100%  Docklands
+  Ladder                                                      NOR by 1
+  Home Ground                                                 NOR by 8
+  Streak                                                      NOR by 1
+  Head to Head                                                POR by 3
 
-3:15pm AEDT          Melbourne     v     Essendon          MEL by 8     100%  M.C.G.
-  Ladder                                                     MEL by 11
-  Home Ground                                                MEL by 8
-  Streak                                                     MEL by 1
+3:15pm AEDT           Melbourne     v     Essendon          MEL by 8     100%  M.C.G.
+  Ladder                                                      MEL by 11
+  Home Ground                                                 MEL by 8
+  Streak                                                      MEL by 1
+  Head to Head                                                ESS by 1
 
-3:10pm AWST         West Coast     v     Gold Coast        WCE by 5      50%  Perth Stadium
-  Ladder                                                     GCS by 3
-  Home Ground                                                WCE by 8
-  Streak                                                     WCE by 1
+3:10pm AWST          West Coast     v     Gold Coast        WCE by 5      50%  Perth Stadium
+  Ladder                                                      GCS by 3
+  Home Ground                                                 WCE by 8
+  Streak                                                      WCE by 1
+  Head to Head                                                GCS by 25
 ```
 
 Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `70%`. Beneath each game, one indented line per engine shows that engine's own tip and margin. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
@@ -163,54 +172,63 @@ Played games show the final score, the winner in bold, the result, and whether t
 $ awful round 2021 6
 2021 · Round 6
 
-                                                                    Consensus
+                                                                     Consensus
 Fri 23 Apr
-7:50pm AEST       GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 18 ✓     70%  Manuka Oval
-  Ladder                                                              WBD by 22 ✓
-  Home Ground                                                         GWS by 1 ✗
-  Streak                                                              WBD by 9 ✓
+7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 18 ✓     70%  Manuka Oval
+  Ladder                                                               WBD by 22 ✓
+  Home Ground                                                          GWS by 1 ✗
+  Streak                                                               WBD by 9 ✓
+  Head to Head                                                         WBD by 1 ✓
 
 Sat 24 Apr
-1:45pm AEST          Geelong  136–39   West Coast        GEE by 97  GEE by 5 ✓      50%  Kardinia Park
-  Ladder                                                              WCE by 4 ✗
-  Home Ground                                                         GEE by 8 ✓
-  Streak                                                              GEE by 1 ✓
+1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  GEE by 5 ✓      50%  Kardinia Park
+  Ladder                                                               WCE by 4 ✗
+  Home Ground                                                          GEE by 8 ✓
+  Streak                                                               GEE by 1 ✓
+  Head to Head                                                         WCE by 1 ✗
 
-1:45pm AEST       Gold Coast  100–60   Sydney            GCS by 40  SYD by 24 ✗     50%  Carrara
-  Ladder                                                              SYD by 24 ✗
-  Home Ground                                                         GCS by 8 ✓
-  Streak                                                              GCS by 1 ✓
+1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  SYD by 24 ✗     50%  Carrara
+  Ladder                                                               SYD by 24 ✗
+  Home Ground                                                          GCS by 8 ✓
+  Streak                                                               GCS by 1 ✓
+  Head to Head                                                         GCS by 3 ✓
 
-4:35pm AEST          Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 2 ✓      70%  Docklands
-  Ladder                                                              BRI by 2 ✓
-  Home Ground                                                         CAR by 8 ✗
-  Streak                                                              BRI by 3 ✓
+4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  BRI by 2 ✓      70%  Docklands
+  Ladder                                                               BRI by 2 ✓
+  Home Ground                                                          CAR by 8 ✗
+  Streak                                                               BRI by 3 ✓
+  Head to Head                                                         BRI by 8 ✓
 
-7:25pm AEST        Melbourne   82–48   Richmond          MEL by 34  MEL by 7 ✓     100%  M.C.G.
-  Ladder                                                              MEL by 6 ✓
-  Home Ground                                                         MEL by 4 ✓
-  Streak                                                              MEL by 12 ✓
+7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 7 ✓     100%  M.C.G.
+  Ladder                                                               MEL by 6 ✓
+  Home Ground                                                          MEL by 4 ✓
+  Streak                                                               MEL by 12 ✓
+  Head to Head                                                         RIC by 16 ✗
 
-6:15pm AWST        Fremantle   99–48   North Melbourne   FRE by 51  FRE by 13 ✓    100%  Perth Stadium
-  Ladder                                                              FRE by 18 ✓
-  Home Ground                                                         FRE by 8 ✓
-  Streak                                                              FRE by 6 ✓
+6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 13 ✓    100%  Perth Stadium
+  Ladder                                                               FRE by 18 ✓
+  Home Ground                                                          FRE by 8 ✓
+  Streak                                                               FRE by 6 ✓
+  Head to Head                                                         FRE by 25 ✓
 
 Sun 25 Apr
-12:30pm AEST        Hawthorn  102–99   Adelaide          HAW by 3   ADE by 20 ✗     50%  York Park
-  Ladder                                                              ADE by 20 ✗
-  Home Ground                                                         HAW by 1 ✓
-  Streak                                                              HAW by 1 ✓
+12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   ADE by 20 ✗     50%  York Park
+  Ladder                                                               ADE by 20 ✗
+  Home Ground                                                          HAW by 1 ✓
+  Streak                                                               HAW by 1 ✓
+  Head to Head                                                         ADE by 3 ✗
 
-3:20pm AEST      Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      50%  M.C.G.
-  Ladder                                                              ESS by 4 ✓
-  Home Ground                                                         COL by 8 ✗
-  Streak                                                              COL by 1 ✗
+3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      50%  M.C.G.
+  Ladder                                                               ESS by 4 ✓
+  Home Ground                                                          COL by 8 ✗
+  Streak                                                               COL by 1 ✗
+  Head to Head                                                         COL by 1 ✗
 
-6:10pm ACST    Port Adelaide   93–39   St Kilda          POR by 54  POR by 13 ✓    100%  Adelaide Oval
-  Ladder                                                              POR by 18 ✓
-  Home Ground                                                         POR by 8 ✓
-  Streak                                                              POR by 6 ✓
+6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 13 ✓    100%  Adelaide Oval
+  Ladder                                                               POR by 18 ✓
+  Home Ground                                                          POR by 8 ✓
+  Streak                                                               POR by 6 ✓
+  Head to Head                                                         STK by 1 ✗
 ```
 
 Drawn games show `Draw` in the result column.
@@ -221,18 +239,19 @@ The layout adapts to your terminal. On narrower terminals the venue is dropped, 
 $ awful round 2021 6        # in a 60-column terminal
 2021 · Round 6
 
-                                  Consensus
+                                   Consensus
 Fri 23 Apr
-7:50pm AEST    GWS  65–104   WBD  WBD by 18 ✓     70%
-  Ladder                            WBD by 22 ✓
-  Home Ground                       GWS by 1 ✗
-  Streak                            WBD by 9 ✓
+7:50pm AEST     GWS  65–104   WBD  WBD by 18 ✓     70%
+  Ladder                             WBD by 22 ✓
+  Home Ground                        GWS by 1 ✗
+  Streak                             WBD by 9 ✓
+  Head to Head                       WBD by 1 ✓
 
 Sat 24 Apr
-1:45pm AEST    GEE  136–39   WCE  GEE by 5 ✓      50%
-  Ladder                            WCE by 4 ✗
-  Home Ground                       GEE by 8 ✓
-  Streak                            GEE by 1 ✓
+1:45pm AEST     GEE  136–39   WCE  GEE by 5 ✓      50%
+  Ladder                             WCE by 4 ✗
+  Home Ground                        GEE by 8 ✓
+  Streak                             GEE by 1 ✓
 ...
 ```
 
@@ -246,18 +265,19 @@ $ awful round 1990 1
 
 ### Weight the consensus
 
-Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 50%, Home Ground 30% and Streak 20%. `awful consensus` shows the current weights:
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 50%, Home Ground 30%, Streak 20% and Head to Head 0% (it shows its tips but doesn't sway the consensus until you give it a weight). `awful consensus` shows the current weights:
 
 ```
 $ awful consensus
 Consensus weights
 
-Engine       Weight
-Ladder          50%  ━━━━━━━━━━──────────  default
-Home Ground     30%  ━━━━━━──────────────  default
-Streak          20%  ━━━━────────────────  default
+Engine        Weight
+Ladder           50%  ━━━━━━━━━━──────────  default
+Home Ground      30%  ━━━━━━──────────────  default
+Streak           20%  ━━━━────────────────  default
+Head to Head      0%  ────────────────────  default
 
-Change with  awful consensus set "Ladder=50" "Home Ground=30" "Streak=20"
+Change with  awful consensus set "Ladder=60"  (others rebalance to 100%)
 Reset with   awful consensus reset
 ```
 
@@ -335,6 +355,7 @@ awful never sends contact details unless you set this variable.
 - **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team. Its predicted margin is 2 points per ladder position between the teams (1 point per position in the first two rounds, when last season's ladder is a weaker guide), fitted to 2018–2026 results.
 - **Home Ground engine:** tips the team playing at its home ground, by 8 points, which is the average home-ground advantage in 2017–2026. The MCG is home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; other clubs have their own grounds (the SCG for Sydney, for example). Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. If the ground is home to both teams (Collingwood v Richmond at the MCG), it tips the listed home team by half that. If it's home to neither (Adelaide v Melbourne in Darwin), it tips the listed home team by 1 point.
 - **Streak engine:** scores each team one point per consecutive win this season going into the round (a loss or draw resets it), and tips the higher score by 3 points per point of difference, which is roughly what an extra win in a row has been worth in 2017–2026. Level scores, including the start of the season when nobody has a streak, go to the listed home team by 1 point.
+- **Head to Head engine:** tips the team with the better record against its opponent across all stored meetings, finals included, counting recent meetings more: a meeting's weight halves for every year since it was played. That one-year half-life tipped 2019–2026 games best. The margin is half the weighted average margin of those meetings. With no history, or a perfectly even one, it tips the listed home team by 1 point.
 
 ## What's coming
 
@@ -381,7 +402,7 @@ src/awful/
   ladder.py     ladder at any round
   queries.py    head-to-head, ground records, streaks, ladder positions
   rounds.py     which round to show
-  engines/      prediction framework (base.py) and engines (ladder.py, home_ground.py, streak.py)
+  engines/      prediction framework (base.py) and engines (ladder.py, home_ground.py, streak.py, head_to_head.py)
   venues.py     canonical ground names, time zones and clubs' home grounds
   render.py     terminal views
 ```

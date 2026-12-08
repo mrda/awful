@@ -71,17 +71,23 @@ def ladder_positions(
     return {t: positions.get(t) for t in team_ids}
 
 
-def head_to_head(
+def head_to_head_games(
     conn: sqlite3.Connection, team_id: int, opponent_id: int, *, before: datetime | None = None
-) -> Record:
-    """`team_id`'s record against `opponent_id` across all stored games, finals included."""
-    games = _completed_games(
+) -> list[Game]:
+    """Completed games between the two teams, oldest first, finals included."""
+    return _completed_games(
         conn,
         "(hteam_id = ? AND ateam_id = ?) OR (hteam_id = ? AND ateam_id = ?)",
         (team_id, opponent_id, opponent_id, team_id),
         before,
     )
-    return _record(games, team_id)
+
+
+def head_to_head(
+    conn: sqlite3.Connection, team_id: int, opponent_id: int, *, before: datetime | None = None
+) -> Record:
+    """`team_id`'s record against `opponent_id` across all stored games, finals included."""
+    return _record(head_to_head_games(conn, team_id, opponent_id, before=before), team_id)
 
 
 def venue_record(
