@@ -26,7 +26,7 @@ LEVEL_MARGIN = 1.0
 @register
 class BreakEngine(Engine):
     name = "Break"
-    default_weight = 5
+    default_weight = 8
     description = (
         "Tips the team with more days' rest since its last game (a team's first game of "
         "the season counts as 10 days), by 1 point per extra day, plus 6 points if it is "

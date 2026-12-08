@@ -26,7 +26,7 @@ from awful.engines import (
 )
 from awful.evaluation import evaluate
 from awful.ladder import ladder
-from awful.render import consensus_view, engines_view, round_view, table_view
+from awful.render import consensus_view, engines_view, percent, round_view, table_view
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import Game, SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
@@ -420,7 +420,7 @@ def consensus_set(
         console.print("[green]✓[/] Consensus weights saved")
         adjusted = [n for n in weights if n not in updates and weights[n] != current[n]]
         if adjusted:
-            names = ", ".join(f"{n} to {weights[n]:g}%" for n in adjusted)
+            names = ", ".join(f"{n} to {percent(weights[n])}" for n in adjusted)
             console.print(f"[dim]  Adjusted {names} so the total is 100%.[/dim]")
         console.print()
         _show_consensus(conn)

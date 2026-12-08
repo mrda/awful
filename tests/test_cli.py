@@ -181,8 +181,8 @@ def test_table_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "5%" in result.output
-    assert "Elo" in result.output and "35%" in result.output
+    assert "Ladder" in result.output and "3%" in result.output
+    assert "Margin Rating" in result.output and "25%" in result.output
     assert all(
         n in result.output for n in ("Streak", "Head to Head", "Break", "Travel", "Elo", "5%")
     )
@@ -200,26 +200,19 @@ def test_consensus_set_persists(tmp_path):
 
 
 def test_consensus_set_rebalances_unmentioned(tmp_path):
+    from awful.engines import engine_classes
+
+    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    ladder = 100 - (100 - defaults["Ladder"]) / 2  # leaves the others exactly half as much
     path = str(tmp_path / "c.db")
-    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=24"])
+    result = runner.invoke(app, ["--db", path, "consensus", "set", f"Ladder={ladder}"])
     assert result.exit_code == 0, result.output
-    # The others keep their 15:10:10:5:5:35:5:5:5 proportions within the remaining 76%.
-    assert "Adjusted Home Ground to 12%" in result.output
+    assert f"Adjusted Home Ground to {defaults['Home Ground'] / 2:g}%" in result.output
     conn = db.connect(tmp_path / "c.db")
     weights = db.engine_weights(conn)
     conn.close()
-    expected = {
-        "Ladder": 24,
-        "Home Ground": 12,
-        "Streak": 8,
-        "Head to Head": 8,
-        "Break": 4,
-        "Travel": 4,
-        "Elo": 28,
-        "Margin Rating": 4,
-        "Form": 4,
-        "Percentage": 4,
-    }
+    # The others keep their proportions to each other within what's left.
+    expected = {name: weight / 2 for name, weight in defaults.items()} | {"Ladder": ladder}
     assert weights == pytest.approx(expected)
 
 
@@ -248,7 +241,7 @@ def test_consensus_reset(tmp_path):
     runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
-    assert "35%" in result.output and "custom" not in result.output
+    assert "25%" in result.output and "custom" not in result.output
 
 
 # --- awful engines (SPEC R9) ---------------------------------------------------

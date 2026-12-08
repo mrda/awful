@@ -23,7 +23,7 @@ LEVEL_MARGIN = 1.0
 @register
 class PercentageEngine(Engine):
     name = "Percentage"
-    default_weight = 5
+    default_weight = 7
     description = (
         "Tips the team with the better percentage (points for as a share of points "
         "against) in this season's home-and-away games, starting from last season's "

@@ -24,7 +24,7 @@ LEVEL_MARGIN = 1.0
 @register
 class FormEngine(Engine):
     name = "Form"
-    default_weight = 5
+    default_weight = 6
     description = (
         "Tips the team with the better average margin over its last eight games, across "
         "seasons. The margin is two-thirds of the difference between the two averages."
