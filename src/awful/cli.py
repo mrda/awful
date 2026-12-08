@@ -488,6 +488,38 @@ def consensus_reset(ctx: typer.Context) -> None:
         _show_consensus(conn)
 
 
+@app.command(cls=_Command)
+def serve(
+    ctx: typer.Context,
+    host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port to listen on.", min=1, max=65535)] = 8000,
+) -> None:
+    """Serve the web front end on this machine (read-only; never downloads data)."""
+    import socket
+
+    import uvicorn
+
+    from awful.web.app import create_app
+
+    state: State = ctx.obj
+    if not state.db_path.exists():
+        err_console.print(f"[bold red]✗[/] No database at {_home_relative(state.db_path)}.")
+        err_console.print("[dim]  Run [bold]awful update[/bold] (or ./setup.sh) first.[/dim]")
+        raise typer.Exit(1)
+    try:
+        with socket.create_server((host, port)):
+            pass
+    except OSError:
+        err_console.print(f"[bold red]✗[/] Couldn't listen on {host}:{port}.")
+        err_console.print("[dim]  Something else may be using it. Try [bold]--port[/bold].[/dim]")
+        raise typer.Exit(1) from None
+    console.print(f"[green]✓[/] awful is serving at [bold]http://{host}:{port}[/bold]")
+    console.print("[dim]  Press Ctrl-C to stop.[/dim]")
+    uvicorn.run(
+        create_app(state.db_path), host=host, port=port, log_level="warning", access_log=False
+    )
+
+
 def run() -> None:
     """Console entry point: `app`, with a tidy message on Ctrl-C."""
     try:
