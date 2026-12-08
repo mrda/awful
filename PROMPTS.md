@@ -171,3 +171,7 @@ A log of the prompts used to develop this project.
 84. Nah, it's ok as is. But feel free to remind me to update the example database if we make changes.
 
 85. Let's add a subcommand to "engines". Let's add an "explain" option which explains how each prediction engine works in detail.
+
+86. Would there be an improvement to tipping accuracy if I allowed you to adjust the consensus percentages down to zero? If so, what's the best consensus percentages based on the 10 years of data we're using?
+
+87. You gave me some other ideas for improving tipping accuracy, add them into SPEC.md as future work. And remove the Acceptance Criteria section.
