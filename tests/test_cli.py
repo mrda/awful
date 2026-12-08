@@ -137,8 +137,8 @@ def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
     assert "Ladder" in result.output and "50%" in result.output
-    assert "Home Ground" in result.output and "20%" in result.output
-    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "10%"))
+    assert "Home Ground" in result.output and "25%" in result.output
+    assert all(n in result.output for n in ("Streak", "Head to Head", "Break", "10%", "5%"))
     assert "default" in result.output
 
 
@@ -156,17 +156,17 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
     result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=80"])
     assert result.exit_code == 0, result.output
-    # The others keep their 20:10:10:10 proportions within the remaining 20%.
-    assert "Adjusted Home Ground to 8%, Streak to 4%, Head to Head to 4%, Break to 4%" in (
+    # The others keep their 25:10:10:5 proportions within the remaining 20%.
+    assert "Adjusted Home Ground to 10%, Streak to 4%, Head to Head to 4%, Break to 2%" in (
         result.output.replace("\n", " ")
     )
     conn = db.connect(tmp_path / "c.db")
     assert db.engine_weights(conn) == {
         "Ladder": 80.0,
-        "Home Ground": 8.0,
+        "Home Ground": 10.0,
         "Streak": 4.0,
         "Head to Head": 4.0,
-        "Break": 4.0,
+        "Break": 2.0,
     }
     conn.close()
 
