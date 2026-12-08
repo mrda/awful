@@ -157,3 +157,7 @@ A log of the prompts used to develop this project.
 77. That sounds really wise, please implement as suggested.
 
 78. Let's commit these changes and push to github first.
+
+79. Let's look at build option 1, but make sure you can give me a comparison at the end about whether the change was worthwhile or not.
+
+80. Let's add the hybrid approach to maintain the tipc correct while improving the margin a little

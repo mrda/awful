@@ -97,7 +97,8 @@ def test_game_line_shows_consensus_and_engine_lines_beneath():
     lines = render(rnd, 120, preds, ["Ladder", "Home Ground", "Coin flip"]).splitlines()
     game_line = next(line for line in lines if "100–80" in line)
     assert "Consensus" in "\n".join(lines)
-    assert "ADE by 15 ✓" in game_line and "67%" in game_line
+    # Consensus margin: 1.87 x the average home margin (30 / 3) - 1.3 = 17.4.
+    assert "ADE by 17 ✓" in game_line and "67%" in game_line
     below = lines[lines.index(game_line) + 1 : lines.index(game_line) + 4]
     assert [line.split()[0] for line in below] == ["Ladder", "Home", "Coin"]
     assert all(line.startswith("  ") for line in below)
@@ -141,7 +142,8 @@ def test_weights_change_consensus_and_share():
         )
     )
     game_line = next(line for line in console.export_text().splitlines() if "100–80" in line)
-    assert "GWS by 8 ✗" in game_line and "70%" in game_line
+    # 1.87 x (0.3 x 10 - 0.7 x 8) - 1.3 = -6.2, i.e. GWS by 6.
+    assert "GWS by 6 ✗" in game_line and "70%" in game_line
 
 
 def test_consensus_view():
