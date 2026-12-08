@@ -103,3 +103,5 @@ A log of the prompts used to develop this project.
 50. Let's add another prediction engine: Streak. We want to choose teams that are on a winning streak. Score these as one point per consecutive win. The team with the biggest score is what is selected here. Give this a consensus rating of 20% by default, reducing the default values for the other two prediction engines by 10% each.
 
 51. And another prediction engine called "Head to Head". This one considers the historical results of the two teams. The predicted team is the one who has won more games against its opponent, but it should be chronologically weighted, more recent wins should count more than wins from years ago.
+
+52. Let's change the defaults. head to head and stream to 10% each, home ground to 20%, ladder to 60%

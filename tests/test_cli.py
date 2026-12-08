@@ -136,9 +136,9 @@ def test_round_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "50%" in result.output
-    assert "Home Ground" in result.output and "30%" in result.output
-    assert "Streak" in result.output and "20%" in result.output
+    assert "Ladder" in result.output and "60%" in result.output
+    assert "Home Ground" in result.output and "20%" in result.output
+    assert "Streak" in result.output and "Head to Head" in result.output and "10%" in result.output
     assert "default" in result.output
 
 
@@ -153,16 +153,16 @@ def test_consensus_set_persists(tmp_path):
 
 def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
-    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=75"])
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=80"])
     assert result.exit_code == 0, result.output
-    # The other engines keep their 30:20 proportions within the remaining 25%.
-    assert "Adjusted Home Ground to 15%, Streak to 10%" in result.output
+    # The others keep their 20:10:10 proportions within the remaining 20%.
+    assert "Adjusted Home Ground to 10%, Streak to 5%, Head to Head to 5%" in result.output
     conn = db.connect(tmp_path / "c.db")
     assert db.engine_weights(conn) == {
-        "Ladder": 75.0,
-        "Home Ground": 15.0,
-        "Streak": 10.0,
-        "Head to Head": 0.0,
+        "Ladder": 80.0,
+        "Home Ground": 10.0,
+        "Streak": 5.0,
+        "Head to Head": 5.0,
     }
     conn.close()
 
@@ -192,4 +192,4 @@ def test_consensus_reset(tmp_path):
     runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=90"])
     result = runner.invoke(app, ["--db", path, "consensus", "reset"])
     assert result.exit_code == 0
-    assert "50%" in result.output and "custom" not in result.output
+    assert "60%" in result.output and "custom" not in result.output
