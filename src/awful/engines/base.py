@@ -116,6 +116,34 @@ HOME_ADJUSTMENT = -1.3
 CLOSE_MARGIN = 1.0
 
 
+# How the consensus works, for `awful engines explain`.
+CONSENSUS_EXPLANATION: tuple[tuple[str, str], ...] = (
+    (
+        "Tips",
+        "A weighted vote: each engine backs a team with its share of the consensus "
+        "(see awful consensus), and the team with more weight behind it is tipped. The "
+        "percentage shown is that share. Engines that abstain don't vote.",
+    ),
+    (
+        "Margin",
+        f"Every engine's margin from the home team's side (0 for engines without one), "
+        f"averaged by weight and × {MARGIN_SCALE:g}, with {abs(HOME_ADJUSTMENT):g} points "
+        f"{'taken off' if HOME_ADJUSTMENT < 0 else 'added to'} the home team's side. If "
+        f"that leans the other way, the vote still stands, by {CLOSE_MARGIN:g} point.",
+    ),
+    (
+        "Ties",
+        "An evenly split vote goes to the side whose backers predict the bigger margin, "
+        "then to the home team.",
+    ),
+    (
+        "Tuned",
+        "Weights chosen by searching combinations over 2017–2026 with every engine at 3% "
+        "or more; margin constants fitted to the same seasons.",
+    ),
+)
+
+
 def _consensus_margin(
     home_id: int,
     winner: int,
@@ -144,6 +172,8 @@ class Engine(ABC):
 
     name: ClassVar[str]
     description: ClassVar[str]
+    # A detailed explanation for `awful engines explain`: (heading, text) pairs.
+    explanation: ClassVar[tuple[tuple[str, str], ...]] = ()
     # Default share of the consensus, as a percentage (SPEC R20). Users can override it
     # with `awful consensus set`.
     default_weight: ClassVar[float] = 0.0

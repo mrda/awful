@@ -29,6 +29,25 @@ class HeadToHeadEngine(Engine):
         "meetings more (a meeting's weight halves every year). The margin is half the "
         "weighted average margin of those meetings."
     )
+    explanation = (
+        ("Idea", "Some teams have the wood on others."),
+        (
+            "Tips",
+            f"The team with the better record against this opponent across every stored "
+            f"meeting, finals included. Recent meetings count more: a meeting's weight "
+            f"halves every {HALF_LIFE_YEARS:g} year{'s' if HALF_LIFE_YEARS != 1 else ''}.",
+        ),
+        (
+            "Margin",
+            f"{MARGIN_FACTOR:g} times the weighted average margin of those meetings.",
+        ),
+        (
+            "Level",
+            f"No meetings, or a perfectly even record, go to the listed home team by "
+            f"{LEVEL_MARGIN:g}.",
+        ),
+        ("Tuned", "Half-life and margin share chosen on 2019–2026 results."),
+    )
 
     def predict(self, matchup: Matchup) -> Prediction:
         home, away = matchup.home_id, matchup.away_id

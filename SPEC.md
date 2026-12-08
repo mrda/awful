@@ -42,7 +42,7 @@ _Numbered R1, R2, R3, …_
   - `awful` — show the current round and each engine's predictions (R5, R6).
   - `awful update` — fetch new data (R1, R2).
   - `awful round [<year>] <n>` — show a given round (of the current season, or of `<year>`) and its predictions (R16).
-  - `awful engines` — show each engine's historical results (R9).
+  - `awful engines` — show each engine's historical results (R9). `awful engines explain [<engine>]` explains in detail how each engine (or just `<engine>`) works, heaviest consensus weight first, and how the consensus combines them (R18).
   - `awful consensus` — show, set or reset each engine's consensus weight (R20).
   - `awful table <year> [<round>]` — show the premiership table for `<year>` (R25).
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.

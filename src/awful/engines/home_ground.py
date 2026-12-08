@@ -25,6 +25,24 @@ class HomeGroundEngine(Engine):
         "both teams, tips the listed home team by half that; if it's home to neither, "
         "the listed home team by 1 point."
     )
+    explanation = (
+        ("Idea", "Teams play better at their own ground."),
+        (
+            "Tips",
+            "The team playing at one of its regular home grounds: the MCG for Collingwood, "
+            "Richmond, Melbourne and Hawthorn, Docklands for Carlton, Essendon, North "
+            "Melbourne, St Kilda and the Western Bulldogs, and each other club's main "
+            "ground. Secondary grounds such as Marrara, Manuka or York Park don't count.",
+        ),
+        (
+            "Margin",
+            f"{HOME_GROUND_MARGIN:g} points, the average home-ground advantage. If the "
+            f"ground is home to both teams, the listed home team by "
+            f"{HOME_GROUND_MARGIN / 2:g}; if it's home to neither, the listed home team by "
+            f"{NEUTRAL_MARGIN:g}.",
+        ),
+        ("Tuned", "Home advantage measured over 2017–2026."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)

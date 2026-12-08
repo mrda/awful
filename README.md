@@ -15,6 +15,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Look up any round](#look-up-any-round)
   - [See the premiership table](#see-the-premiership-table)
   - [See how the engines have done](#see-how-the-engines-have-done)
+  - [Find out how an engine works](#find-out-how-an-engine-works)
   - [Weight the consensus](#weight-the-consensus)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
@@ -478,6 +479,25 @@ are scored on the games they tipped. The consensus uses the current weights.
 Accuracy is the share of tips that were right; draws count as correct, as in standard tipping competitions. Margin error is the average gap between predicted and actual margin. The best figure in each season is highlighted. On narrower terminals the per-season table turns on its side, with engines as rows, and the oldest seasons are dropped if it still doesn't fit. Travel shows fewer tips because it abstains when both teams are local or both travel. Scoring takes about a second.
 
 Outside the season, once next season's first round isn't yet fixtured, plain `awful` shows this view instead of a round.
+
+### Find out how an engine works
+
+`awful engines explain` explains in detail how every engine works, heaviest consensus weight first, and finishes with how the consensus combines them. Name an engine to see just that one (names aren't case-sensitive):
+
+```
+$ awful engines explain percentage
+Percentage  ·  7% of the consensus
+  Idea      Higher-scoring teams have the capacity to win more often.
+  Tips      The team with the better percentage (points for as a percentage of points
+            against) in this season's home-and-away games so far.
+  Start     Each team's scoring from last season counts as 8 games' worth, so one blowout
+            early in the season doesn't decide it.
+  Margin    0.74 points per percentage point of difference.
+  Level     Level percentages go to the listed home team by 1.
+  Tuned     Starting weight and margin fitted to 2018–2026 results.
+```
+
+The figures come straight from each engine's settings, so the explanations stay accurate when an engine is retuned.
 
 ### Weight the consensus
 

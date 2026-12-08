@@ -29,6 +29,24 @@ class FormEngine(Engine):
         "Tips the team with the better average margin over its last eight games, across "
         "seasons. The margin is two-thirds of the difference between the two averages."
     )
+    explanation = (
+        ("Idea", "How a team is playing right now, win or lose."),
+        (
+            "Tips",
+            f"Averages each team's margin over its last {GAMES} games, across seasons and "
+            f"finals included, and tips the team with the better average.",
+        ),
+        (
+            "Margin",
+            f"{MARGIN_FACTOR:g} times the difference between the two averages.",
+        ),
+        ("Level", f"No games or level form go to the listed home team by {LEVEL_MARGIN:g}."),
+        (
+            "Tuned",
+            "Longer windows tip slightly better but turn into a season-long rating; "
+            f"{GAMES} games keeps it about current form. Margin fitted to 2018–2026.",
+        ),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)

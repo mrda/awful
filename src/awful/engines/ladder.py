@@ -29,6 +29,25 @@ class LadderEngine(Engine):
         "ladder position from Round 6 (1.3 in Rounds 2-5, and 0.9 in the first two "
         "rounds, which use last season's ladder)."
     )
+    explanation = (
+        ("Idea", "Teams higher on the ladder are usually better teams."),
+        (
+            "Tips",
+            "The team higher on the premiership ladder going into the round (4 points a "
+            "win, 2 a draw, then percentage). In the Opening Round and Round 1 it uses last "
+            "season's final ladder; a team with no position there, such as a new club, "
+            "ranks last.",
+        ),
+        (
+            "Margin",
+            f"{POINTS_PER_POSITION:g} points per ladder position between the teams from "
+            f"Round 6, {EARLY_POINTS_PER_POSITION:g} in Rounds 2–5 and "
+            f"{FIRST_ROUNDS_POINTS_PER_POSITION:g} in the first two rounds, when the ladder "
+            "says less.",
+        ),
+        ("Level", "Teams on the same position go to the listed home team."),
+        ("Tuned", "Points per position fitted to 2018–2026 results, by stage of season."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)

@@ -31,6 +31,26 @@ class TravelEngine(Engine):
         "visitor rarely travels and the local team often does. Abstains when both teams "
         "are local or both are travelling."
     )
+    explanation = (
+        ("Idea", "Interstate trips are hard; staying home is an advantage."),
+        (
+            "Tips",
+            "The team that doesn't have to travel. Each club has a home region (Victoria, "
+            "South Australia, Western Australia, south-east Queensland or Sydney) and a "
+            "team travels when the ground is outside it.",
+        ),
+        (
+            "Margin",
+            f"{BASE_MARGIN:g} points, plus up to {EXPERIENCE_BONUS:g} more when the local "
+            f"team has travelled often in the past year and the visitor rarely has.",
+        ),
+        (
+            "Abstains",
+            "When both teams are local or both are travelling: it shows – and is left out "
+            "of that game's consensus.",
+        ),
+        ("Tuned", "Travel advantage measured over 2018–2026."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)

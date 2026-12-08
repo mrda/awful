@@ -29,6 +29,25 @@ class PercentageEngine(Engine):
         "against) in this season's home-and-away games, starting from last season's "
         "scoring. Higher-scoring teams have the capacity to win more often."
     )
+    explanation = (
+        ("Idea", "Higher-scoring teams have the capacity to win more often."),
+        (
+            "Tips",
+            "The team with the better percentage (points for as a percentage of points "
+            "against) in this season's home-and-away games so far.",
+        ),
+        (
+            "Start",
+            f"Each team's scoring from last season counts as {PRIOR_GAMES:g} games' worth, "
+            "so one blowout early in the season doesn't decide it.",
+        ),
+        (
+            "Margin",
+            f"{POINTS_PER_PERCENT:g} points per percentage point of difference.",
+        ),
+        ("Level", f"Level percentages go to the listed home team by {LEVEL_MARGIN:g}."),
+        ("Tuned", "Starting weight and margin fitted to 2018–2026 results."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)
