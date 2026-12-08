@@ -210,7 +210,10 @@ def round_view(
 
     The layout degrades to fit the terminal: first the venue is dropped, then team names
     are abbreviated, then the result column goes (scores and ✓/✗ still show the outcome).
+    Engines are listed by consensus weight, heaviest first (ties keep their given order).
     """
+    if weights is not None and engine_names:
+        engine_names = sorted(engine_names, key=lambda name: -weights.get(name, 0.0))
     title = _round_title(rnd)
     layouts = [
         {"show_venue": True, "short": False, "show_result": True},

@@ -221,3 +221,18 @@ def test_tally_keeps_engine_order_when_an_engine_abstains_first():
     out = render(Round(2026, 1, "Round 1", [first, second]), 120, preds, ["Travel", "Ladder"])
     tally = out[out.index("Tips this round") :]
     assert tally.index("Travel") < tally.index("Ladder")
+
+
+def test_engines_listed_by_consensus_weight():
+    g = played(100, 80)
+    preds = tips_for(g, Ladder=Prediction(1), Elo=Prediction(1), Break=Prediction(2))
+    rnd = Round(2026, 1, "Round 1", [g])
+    console = Console(width=120, record=True, color_system=None)
+    weights = {"Ladder": 15, "Elo": 35, "Break": 15}
+    console.print(round_view(rnd, TEAMS, console, preds, ["Ladder", "Break", "Elo"], weights))
+    out = console.export_text()
+    lines = [line.split()[0] for line in out.splitlines() if line.strip()]
+    engine_lines = [w for w in lines if w in weights]
+    assert engine_lines == ["Elo", "Ladder", "Break"]
+    tally = out.split("Tips this round")[1]
+    assert tally.index("Elo") < tally.index("Ladder") < tally.index("Break")
