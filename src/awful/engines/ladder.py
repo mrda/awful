@@ -46,7 +46,6 @@ class LadderEngine(Engine):
             "says less.",
         ),
         ("Level", "Teams on the same position go to the listed home team."),
-        ("Tuned", "Points per position fitted to 2018–2026 results, by stage of season."),
     )
 
     def __init__(self, conn) -> None:

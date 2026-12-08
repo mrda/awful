@@ -46,7 +46,6 @@ class PercentageEngine(Engine):
             f"{POINTS_PER_PERCENT:g} points per percentage point of difference.",
         ),
         ("Level", f"Level percentages go to the listed home team by {LEVEL_MARGIN:g}."),
-        ("Tuned", "Starting weight and margin fitted to 2018–2026 results."),
     )
 
     def __init__(self, conn) -> None:

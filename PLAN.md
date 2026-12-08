@@ -119,7 +119,7 @@ Read-only JSON, all from the local database:
 │  │ 7:40pm AEST · M.C.G.                                   │  │
 │  │  (COL) Collingwood   92  –  71   Carlton (CAR)         │  │
 │  │  Consensus  COL by 14 · 72%                   ✓        │  │
-│  │  ▸ What the engines think  (8 of 10 got it right)      │  │
+│  │  ▸ Why did we predict this? (past games)  (8 of 10 got it right)      │  │
 │  └────────────────────────────────────────────────────────┘  │
 │  ...                                                         │
 │  Tips this round:  Consensus 7/9 · Elo 6/9 · ...             │
@@ -131,7 +131,7 @@ Read-only JSON, all from the local database:
 - **Game cards:** grouped by day; start time in the ground's local time; team badges as a circle of vertical stripes in each club's colours, e.g. black and white for Collingwood, brown and gold for Hawthorn (no club logos, which are trademarks); the consensus tip as a pill with its margin and share of weight.
 - **Upcoming games:** no score, just the tip. A share-of-weight meter shows how split the engines are.
 - **Played games:** the score with the winner emphasised, the result, and a ✓ or ✗ stamp on the consensus. A live game shows its score with a gentle pulse.
-- **"What the engines think":** a native `<details>` section (keyboard and screen-reader friendly), closed by default. Inside, one row per engine, heaviest weight first: name, weight, tip and margin, plus ✓/✗ for played games and "–" when it abstains. The summary line says how many agreed with the consensus, or how many got it right.
+- **"Why do we predict this?" (or "Why did we predict this?" for played games):** a native `<details>` section (keyboard and screen-reader friendly), closed by default. Inside, one row per engine, heaviest weight first: name, then the tip and margin with its weighting in brackets, plus ✓/✗ for played games and "–" when it abstains. Only one section is open at a time. Hovering or focusing an engine name opens a popover with its `awful engines explain` text (from the round payload's `explanations`), following the row as the page scrolls.
 - **Round tally:** a footer strip of correct tips for the consensus and each engine, with the best highlighted, as in the CLI.
 
 ## Look and feel: modern, fun, a little whimsical
@@ -159,7 +159,7 @@ Read-only JSON, all from the local database:
 - **W2 — Shared round data (done).** Move round titles, local times, consensus, engine tips, results and tallies into `roundinfo.py`; the CLI renders from it with identical output, which the existing tests check.
 - **W3 — JSON API (done).** `/api/seasons` and `/api/rounds/{year}/{round}`, with tests for upcoming, played, live and missing rounds and for draws in the round tally.
 - **W4 — Round page (done).** Drop-downs, prev/next, URL routing, the round score banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
-- **W5 — Engine details.** The expandable "What the engines think" section with ✓/✗ and abstentions; keyboard and screen-reader checks.
+- **W5 — Engine details (done).** The expandable "Why do we predict this?" section with ✓/✗ and abstentions; keyboard and screen-reader checks.
 - **W6 — Whimsy and polish.** The palette, type, stamps, tumbling-footy loader, ribbons and confetti; light and dark; reduced motion; loading, empty and error states; screenshots at desktop and mobile sizes.
 - **W7 — Docs.** README section for `awful serve` with screenshots; SPEC and PLAN status updated.
 

@@ -46,7 +46,6 @@ class HeadToHeadEngine(Engine):
             f"No meetings, or a perfectly even record, go to the listed home team by "
             f"{LEVEL_MARGIN:g}.",
         ),
-        ("Tuned", "Half-life and margin share chosen on 2019–2026 results."),
     )
 
     def predict(self, matchup: Matchup) -> Prediction:

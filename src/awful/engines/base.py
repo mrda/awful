@@ -136,11 +136,6 @@ CONSENSUS_EXPLANATION: tuple[tuple[str, str], ...] = (
         "An evenly split vote goes to the side whose backers predict the bigger margin, "
         "then to the home team.",
     ),
-    (
-        "Tuned",
-        "Weights chosen by searching combinations over 2017–2026 with every engine at 3% "
-        "or more; margin constants fitted to the same seasons.",
-    ),
 )
 
 

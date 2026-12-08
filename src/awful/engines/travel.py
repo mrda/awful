@@ -49,7 +49,6 @@ class TravelEngine(Engine):
             "When both teams are local or both are travelling: it shows – and is left out "
             "of that game's consensus.",
         ),
-        ("Tuned", "Travel advantage measured over 2018–2026."),
     )
 
     def __init__(self, conn) -> None:
