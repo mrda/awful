@@ -161,3 +161,7 @@ A log of the prompts used to develop this project.
 79. Let's look at build option 1, but make sure you can give me a comparison at the end about whether the change was worthwhile or not.
 
 80. Let's add the hybrid approach to maintain the tipc correct while improving the margin a little
+
+81. Let's try expanding the dataset to the last 15 years. Please give me a before and after to see if tipping accuracy improved from doing so. Consequently, don't commit until I can digest the results.
+
+82. Revert please. We don't want 15 seasons of data based on what you've told me.
