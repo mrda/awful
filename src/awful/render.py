@@ -420,29 +420,41 @@ def _summary_table(
 
 
 def _seasons_table(
-    evaluation: Evaluation, best_of: Callable[[dict[str, Score]], float | None], compact: bool
+    evaluation: Evaluation, best_of: Callable[[dict[str, Score]], float | None]
 ) -> Table:
-    """Accuracy per season and engine. Compact: no % signs, and fixed widths so headers
-    wrap by word."""
-    padding = (0, 0, 0, 1) if compact else (0, 1)
-    table = Table(box=None, pad_edge=False, padding=padding, header_style="dim")
+    """Accuracy per season (rows) and engine (columns)."""
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
     table.add_column("Season", no_wrap=True)
-    rows = []
+    for name in evaluation.names:
+        table.add_column(name, justify="right", no_wrap=True)
     for year in evaluation.seasons:
         scores = evaluation.by_season[year]
         best = best_of(scores)
-        rows.append(
-            [Text(str(year), style="bold")]
-            + [_accuracy_cell(scores[n], best, sign=not compact) for n in scores]
+        table.add_row(
+            Text(str(year), style="bold"), *(_accuracy_cell(scores[n], best) for n in scores)
         )
-    for i, name in enumerate(evaluation.names, start=1):
-        width = None
-        if compact:  # the longest value or header word, so headers wrap between words
-            longest_value = max((len(row[i]) for row in rows), default=0)
-            width = max(longest_value, *(len(word) for word in name.split()))
-        table.add_column(name, justify="right", width=width)
-    for row in rows:
-        table.add_row(*row)
+    return table
+
+
+def _seasons_by_engine(
+    evaluation: Evaluation,
+    best_of: Callable[[dict[str, Score]], float | None],
+    seasons: list[int],
+) -> Table:
+    """The narrow form: engines as rows, `seasons` as columns, and no % signs."""
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("", no_wrap=True)
+    best = {year: best_of(evaluation.by_season[year]) for year in seasons}
+    for year in seasons:
+        table.add_column(str(year), justify="right", no_wrap=True)
+    for name in evaluation.names:
+        table.add_row(
+            Text(name, style="bold"),
+            *(
+                _accuracy_cell(evaluation.by_season[year][name], best[year], sign=False)
+                for year in seasons
+            ),
+        )
     return table
 
 
@@ -472,11 +484,17 @@ def engines_view(
     summary = _fitted(
         console, lambda compact: _summary_table(evaluation, weights, best_of, compact)
     )
-    seasons = _seasons_table(evaluation, best_of, compact=False)
-    seasons_title = "Accuracy by season"
+    seasons: Table = _seasons_table(evaluation, best_of)
+    seasons_title, hidden = "Accuracy by season", 0
     if not _fits(console, seasons):
-        seasons = _seasons_table(evaluation, best_of, compact=True)
-        seasons_title += " (%)"  # compact cells drop their % signs
+        # Turn the table on its side, then drop the oldest seasons until it fits.
+        seasons_title += " (%)"
+        shown = list(evaluation.seasons)
+        seasons = _seasons_by_engine(evaluation, best_of, shown)
+        while len(shown) > 1 and not _fits(console, seasons):
+            shown.pop()
+            seasons = _seasons_by_engine(evaluation, best_of, shown)
+        hidden = len(evaluation.seasons) - len(shown)
 
     notes = [
         "Accuracy is the share of tips that were right; draws count as correct. "
@@ -493,6 +511,16 @@ def engines_view(
         Text(seasons_title, style=f"bold {ACCENT}"),
         Text(),
         seasons,
+        *(
+            [
+                Text(
+                    f"Widen the terminal to see {hidden} older season{'s' * (hidden != 1)}.",
+                    style="dim",
+                )
+            ]
+            if hidden
+            else []
+        ),
         Text(),
         *(Text(note, style="dim") for note in notes),
     )

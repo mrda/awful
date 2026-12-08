@@ -139,3 +139,7 @@ A log of the prompts used to develop this project.
 68. let's reexamine the consensus weights again. What do you suggested each percentage should be? Please use all of them, with none less than 5%.
 
 69. Please display the prediction engines in consensus percentage ordering under each game.
+
+70. What other prediction engine ideas did you previously recommend?
+
+71. Ok, let's lean into these. Please implement a "Margin Rating" prediction engine. Just give it a 5% consensus default for now.

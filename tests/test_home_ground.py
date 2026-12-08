@@ -52,6 +52,7 @@ def test_engine_order():
         "Break",
         "Travel",
         "Elo",
+        "Margin Rating",
     ]
 
 
