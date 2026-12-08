@@ -11,6 +11,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "httpx>=0.29.0",
+    "numpy>=2.5.5",
     "rich>=15.0.0",
     "starlette>=1.10.0",
     "typer>=0.29.3",

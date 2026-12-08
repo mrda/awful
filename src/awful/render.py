@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from rich.console import Console, Group, RenderableType
 from rich.measure import Measurement
@@ -27,6 +28,9 @@ from awful.roundinfo import (
 )
 from awful.rounds import Round
 from awful.squiggle import Game, Team
+
+if TYPE_CHECKING:  # numpy is only loaded when `awful retune` runs
+    from awful.retune import Outcome
 
 # Palette: every view draws from these so colour means the same thing everywhere.
 ACCENT = "cyan"  # titles, highlights, live games
@@ -554,4 +558,106 @@ def explain_view(
         for heading, text in rows:
             grid.add_row(heading, text)
         parts.append(Padding(grid, (0, 0, 0, 2)))
+    return Group(*parts)
+
+
+def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
+    """What `awful retune` found: the best weights, how they score, and the held-out check
+    (SPEC R37). `saved` says the new weights have just been stored."""
+    first, last = outcome.years[0], outcome.years[-1]
+    span = f"{first}–{last}" if first != last else str(first)
+    title = Text.assemble(
+        ("Retune", f"bold {ACCENT}"),
+        ("  ·  ", "dim"),
+        f"{outcome.games:,} home-and-away games, {span}",
+    )
+
+    shares = Table(box=None, pad_edge=False, padding=(0, 2), header_style="dim")
+    shares.add_column("Engine", no_wrap=True)
+    for header in ("Current", "Best", "Change"):
+        shares.add_column(header, justify="right", no_wrap=True)
+    for name, best in sorted(outcome.best.weights.items(), key=lambda item: -item[1]):
+        now = outcome.current.weights.get(name, 0.0)
+        change = best - now
+        shares.add_row(
+            name,
+            percent(now),
+            Text(percent(best), style="bold"),
+            Text(
+                "–" if change == 0 else f"{change:+g}",
+                style="dim" if change == 0 else GOOD if change > 0 else BAD,
+            ),
+        )
+
+    def row(table: Table, label: str, tipped: int, correct: int, error: float | None) -> None:
+        table.add_row(
+            label,
+            f"{correct:,}",
+            percent(100 * correct / tipped) if tipped else "–",
+            f"{error:.1f} pts" if error is not None else "–",
+        )
+
+    def results(first_column: str) -> Table:
+        table = Table(box=None, pad_edge=False, padding=(0, 2), header_style="dim")
+        table.add_column(first_column, no_wrap=True)
+        for header in ("Correct", "Accuracy", "Margin error"):
+            table.add_column(header, justify="right", no_wrap=True)
+        return table
+
+    scores = results("Over every game")
+    for label, result in (("Current weights", outcome.current), ("Best weights", outcome.best)):
+        row(scores, label, result.tipped, result.correct, result.margin_error)
+
+    parts: list[RenderableType] = [title, Text(), shares, Text(), scores]
+    if outcome.checks:
+        held = results("Held-out seasons")
+        for check in outcome.checks:
+            row(held, check.label, check.tipped, check.correct, check.margin_error)
+        by_label = {check.label: check for check in outcome.checks}
+        gain = by_label["Retuned"].correct - by_label["Current weights"].correct
+        if gain > 0:
+            verdict = Text(
+                f"On seasons they hadn't seen, retuned weights tipped {gain} more "
+                f"game{'s' if gain != 1 else ''} right than your current weights.",
+                style=GOOD,
+            )
+        else:
+            verdict = Text(
+                "On seasons they hadn't seen, retuned weights did no better than your "
+                "current weights, so the gain above may be chance.",
+                style=WARN,
+            )
+        parts += [
+            Text(),
+            held,
+            Text(),
+            verdict,
+            Text(
+                "Each season is scored with weights tuned on the other seasons only.",
+                style="dim",
+            ),
+        ]
+    else:
+        parts += [
+            Text(),
+            Text("Only one season is stored, so there is no held-out check.", style="dim"),
+        ]
+    parts.append(
+        Text(
+            f"Random starts used seed {outcome.seed}; repeat this run with --seed {outcome.seed}.",
+            style="dim",
+        )
+    )
+    parts.append(Text())
+    if saved:
+        parts.append(Text("✓ Saved as your consensus weights.", style=GOOD))
+    else:
+        parts.append(
+            Text.assemble(
+                "Nothing saved. Run ",
+                ("awful retune --apply", "bold"),
+                " to keep these weights.",
+                style="dim",
+            )
+        )
     return Group(*parts)
