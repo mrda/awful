@@ -38,7 +38,7 @@ def test_first_game_of_season_counts_as_ten_days(conn):
     store(conn, [game(2025, 20, ANTS, BEES, 90, 80)])  # last season doesn't count
     g = game(2026, 1, BEES, ANTS)
     assert BreakEngine(conn).rest_days(ANTS, Matchup.from_game(g)) == 10
-    assert predict(conn, g) == (BEES, 1.0)  # level: home team by 1
+    assert BreakEngine(conn).predict(Matchup.from_game(g)) is None  # level: no tip
 
 
 def test_more_rest_wins_by_a_little_per_day(conn):
@@ -75,12 +75,14 @@ def test_both_off_byes_no_bonus(conn):
     assert predict(conn, g) == (CATS, 1)
 
 
-def test_equal_rest_goes_home(conn):
+def test_equal_rest_gives_no_tip(conn):
     store(conn, [game(2026, 1, ANTS, BEES, 90, 80)])
-    assert predict(conn, game(2026, 2, BEES, ANTS)) == (BEES, 1.0)
+    # Round 2: Ants and Bees have each had 7 days' rest since round 1 (both teams, same break).
+    assert BreakEngine(conn).predict(Matchup.from_game(game(2026, 2, BEES, ANTS))) is None
 
 
 def test_ignores_games_at_or_after_kickoff(conn):
     g = game(2026, 2, ANTS, BEES, 90, 80)
     store(conn, [g])
-    assert predict(conn, g) == (ANTS, 1.0)  # its own result isn't "last game"
+    # Its own result isn't "last game": both teams count as a first game (10 days), so level.
+    assert BreakEngine(conn).rest_days(ANTS, Matchup.from_game(g)) == 10

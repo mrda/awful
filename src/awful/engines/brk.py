@@ -17,7 +17,7 @@ SEASON_START_REST_DAYS = 10
 # predicts the margin (correlation 0.02), and byes no better, so margins are kept tiny:
 # Break nudges close calls rather than adding noise.
 POINTS_PER_DAY = 0.4
-# Equal rest: tip the listed home team by the smallest margin.
+# The smallest margin the engine ever predicts (when rest differs by less than one day's worth).
 LEVEL_MARGIN = 1.0
 
 
@@ -27,8 +27,8 @@ class BreakEngine(Engine):
     default_weight = 8
     description = (
         "Tips the team with more days' rest since its last game (a team's first game of "
-        "the season counts as 10 days), by 0.4 points per extra day. Equal rest goes to "
-        "the listed home team by 1 point."
+        "the season counts as 10 days), by 0.4 points per extra day. Equal rest gives no "
+        "tip."
     )
     explanation = (
         ("Idea", "Better-rested teams should have fresher legs."),
@@ -36,14 +36,14 @@ class BreakEngine(Engine):
             "Tips",
             f"The team with more days since its last game. A team's first game of the "
             f"season counts as {SEASON_START_REST_DAYS} days' rest, so the first round is "
-            f"level; a bye simply counts as extra days.",
+            f"level and gets no tip; a bye simply counts as extra days.",
         ),
         (
             "Margin",
             f"{POINTS_PER_DAY:g} points per extra day of rest (at least {LEVEL_MARGIN:g}). "
             "Deliberately small: rest has barely predicted results.",
         ),
-        ("Level", f"Equal rest goes to the listed home team by {LEVEL_MARGIN:g}."),
+        ("Level", "Equal rest gives no tip, so the other engines decide that game."),
     )
 
     def rest_days(self, team_id: int, matchup: Matchup) -> int:
@@ -58,11 +58,11 @@ class BreakEngine(Engine):
             return SEASON_START_REST_DAYS
         return (_date(matchup.start) - _date(previous[0].start)).days
 
-    def predict(self, matchup: Matchup) -> Prediction:
+    def predict(self, matchup: Matchup) -> Prediction | None:
         home = self.rest_days(matchup.home_id, matchup)
         away = self.rest_days(matchup.away_id, matchup)
         if home == away:
-            return Prediction(matchup.home_id, margin=LEVEL_MARGIN)
+            return None  # equal rest: favour neither, so Break stays out of the consensus
         winner = matchup.home_id if home > away else matchup.away_id
         return Prediction(winner, margin=max(LEVEL_MARGIN, POINTS_PER_DAY * abs(home - away)))
 
