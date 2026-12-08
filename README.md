@@ -13,6 +13,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 - [Usage](#usage)
   - [See the current round](#see-the-current-round)
   - [Look up any round](#look-up-any-round)
+  - [Open the web page](#open-the-web-page)
   - [See the premiership table](#see-the-premiership-table)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
@@ -398,6 +399,37 @@ $ awful round 1990 1
   awful keeps the last 10 completed seasons; stored: 2017–2027.
 ```
 
+### Open the web page
+
+`awful serve` starts a web page with the same rounds, tips and results as the CLI. It only reads your local data, so it works offline, and it listens on `127.0.0.1` by default:
+
+```
+$ awful serve
+✓ awful is serving at http://127.0.0.1:8000
+  Press Ctrl-C to stop.
+```
+
+Open that address in a browser. Pick a season and round, step through rounds with the arrows or the `←` and `→` keys, or bookmark a round such as `/2026/6`.
+
+For each round you'll see:
+
+- **Round score:** how many tips the consensus got right, e.g. "awful got 6 of 9 right!" A round still in play says "so far".
+- **Game cards:** the teams in their club colours (as stripes, with no logos), the result, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
+- **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right. Hover over an engine's name to read how it works.
+- **Round tally:** how many tips each engine got right in the round.
+
+![A played round on the web page](docs/screenshots/desktop-played.png)
+
+The page follows your system's light or dark setting and respects reduced motion. On a phone it stacks each game so team names fit:
+
+![An upcoming round on a phone](docs/screenshots/mobile-upcoming.png)
+
+Use `--host` and `--port` to change the address. Set `--host 0.0.0.0` only if you want other devices on your network to see the page; it has no login. The page never downloads data: run `awful update` to refresh it.
+
+```
+$ awful serve --port 8080
+```
+
 ### See the premiership table
 
 `awful table [YEAR [ROUND]]` shows the premiership table (the ladder) as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful table 2027` shows how 2026 finished. Finals don't change the table.
@@ -636,7 +668,7 @@ All eight CLI milestones are done. Since then awful has gained the premiership t
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
-- **F1:** a web app.
+- **F1:** the web page's remaining features: the premiership table, engine scores and changing weights.
 - **F2–F7:** ways to tip better, such as consensus weights that change through the season, a Scoring Shots engine and ground-specific home advantage.
 
 ## Development
