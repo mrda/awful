@@ -105,3 +105,4 @@ _Numbered F1, F2, F3, …_
 - **F5 — Expected Wins prediction engine.** Estimate how many games each team "should" have won from its points for and against, and tip the team whose ladder position understates its scoring (the unlucky team).
 - **F6 — Ground Record prediction engine.** Tip on each team's record at this particular ground. Samples are small, so it needs shrinking towards an overall average.
 - **F7 — Held-out evaluation.** Hold out a season (or treat each new season as it's played) when tuning engine constants and consensus weights, so reported accuracy isn't flattered by tuning on the same games it's scored on.
+- **F8 - Consider how to host somewhere.** Work out how we can host somewhere like Github Pages in a read-only way.
