@@ -44,7 +44,7 @@ class _Rating:
 @register
 class EloEngine(Engine):
     name = "Elo"
-    default_weight = 5
+    default_weight = 35
     description = (
         "Rates every team from its results, moving ratings more for bigger wins and "
         "upsets, with a bonus for playing at home and a partial reset each season. Tips "

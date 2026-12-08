@@ -26,7 +26,7 @@ def conn(tmp_path):
 
 def test_registered_with_default_weight():
     cls = next(c for c in engine_classes() if c.name == "Head to Head")
-    assert cls.default_weight == 5
+    assert cls.default_weight == 10
 
 
 def test_more_wins_tipped_regardless_of_venue(conn):

@@ -90,11 +90,12 @@ Run `awful` with no arguments to see the round that matters right now:
 - **In the off-season:** next season's first round (the Opening Round if there is one), once the fixture is published; until then, how the engines have done (see [`awful engines`](#see-how-the-engines-have-done)).
 
 ```
+$ awful
 2027 · Round 1   9 games · Wed 17 – Sun 21 Mar
 
                                                             Consensus
 Wed 17 Mar
-7:30pm AEDT              Sydney     v     Geelong           SYD by 6      95%  S.C.G.
+7:30pm AEDT              Sydney     v     Geelong           SYD by 6      90%  S.C.G.
   Ladder                                                      SYD by 3
   Home Ground                                                 SYD by 8
   Streak                                                      SYD by 1
@@ -104,7 +105,7 @@ Wed 17 Mar
   Elo                                                         SYD by 10
 
 Thu 18 Mar
-5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 8     100%  Perth Stadium
+5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 12    100%  Perth Stadium
   Ladder                                                      FRE by 7
   Home Ground                                                 FRE by 8
   Streak                                                      FRE by 1
@@ -114,7 +115,7 @@ Thu 18 Mar
   Elo                                                         FRE by 25
 
 Fri 19 Mar
-7:50pm AEDT            Hawthorn     v     Brisbane Lions    HAW by 7      55%  M.C.G.
+7:50pm AEDT            Hawthorn     v     Brisbane Lions    HAW by 6      75%  M.C.G.
   Ladder                                                      BRI by 1
   Home Ground                                                 HAW by 8
   Streak                                                      HAW by 1
@@ -124,7 +125,7 @@ Fri 19 Mar
   Elo                                                         HAW by 8
 
 Sat 20 Mar
-12:35pm AEDT           Richmond     v     Carlton           CAR by 9      62%  M.C.G.
+12:35pm AEDT           Richmond     v     Carlton           CAR by 18     63%  M.C.G.
   Ladder                                                      CAR by 7
   Home Ground                                                 RIC by 8
   Streak                                                      RIC by 1
@@ -133,7 +134,7 @@ Sat 20 Mar
   Travel                                                      –
   Elo                                                         CAR by 27
 
-3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 8     100%  Adelaide Oval
+3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 11    100%  Adelaide Oval
   Ladder                                                      ADE by 6
   Home Ground                                                 ADE by 8
   Streak                                                      ADE by 1
@@ -142,7 +143,7 @@ Sat 20 Mar
   Travel                                                      ADE by 8
   Elo                                                         ADE by 21
 
-7:40pm AEDT            St Kilda     v     Collingwood       COL by 5      88%  M.C.G.
+7:40pm AEDT            St Kilda     v     Collingwood       COL by 9      79%  M.C.G.
   Ladder                                                      COL by 2
   Home Ground                                                 COL by 8
   Streak                                                      STK by 1
@@ -152,7 +153,7 @@ Sat 20 Mar
   Elo                                                         COL by 13
 
 Sun 21 Mar
-1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 5      95%  Docklands
+1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 9      90%  Docklands
   Ladder                                                      NOR by 1
   Home Ground                                                 NOR by 8
   Streak                                                      NOR by 1
@@ -161,7 +162,7 @@ Sun 21 Mar
   Travel                                                      NOR by 8
   Elo                                                         NOR by 17
 
-3:15pm AEDT           Melbourne     v     Essendon          MEL by 11     94%  M.C.G.
+3:15pm AEDT           Melbourne     v     Essendon          MEL by 19     89%  M.C.G.
   Ladder                                                      MEL by 11
   Home Ground                                                 MEL by 8
   Streak                                                      MEL by 1
@@ -170,7 +171,7 @@ Sun 21 Mar
   Travel                                                      –
   Elo                                                         MEL by 36
 
-3:10pm AWST          West Coast     v     Gold Coast        WCE by 7      50%  Perth Stadium
+3:10pm AWST          West Coast     v     Gold Coast        GCS by 10     60%  Perth Stadium
   Ladder                                                      GCS by 3
   Home Ground                                                 WCE by 8
   Streak                                                      WCE by 1
@@ -199,11 +200,12 @@ awful round 2026 0     # the 2026 Opening Round
 Played games show the final score, the winner in bold, the result, and whether the consensus and each engine's tip were right (✓) or wrong (✗). A draw counts as a correct tip for everyone, as in standard tipping competitions:
 
 ```
+$ awful round 2021 6
 2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played
 
                                                                      Consensus
 Fri 23 Apr
-7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 18 ✓     69%  Manuka Oval
+7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 13 ✓     79%  Manuka Oval
   Ladder                                                               WBD by 22 ✓
   Home Ground                                                          GWS by 1 ✗
   Streak                                                               WBD by 9 ✓
@@ -213,7 +215,7 @@ Fri 23 Apr
   Elo                                                                  WBD by 14 ✓
 
 Sat 24 Apr
-1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  GEE by 9 ✓      50%  Kardinia Park
+1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  GEE by 11 ✓     70%  Kardinia Park
   Ladder                                                               WCE by 4 ✗
   Home Ground                                                          GEE by 8 ✓
   Streak                                                               GEE by 1 ✓
@@ -222,7 +224,7 @@ Sat 24 Apr
   Travel                                                               GEE by 11 ✓
   Elo                                                                  GEE by 16 ✓
 
-1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  GCS by 6 ✓      55%  Carrara
+1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  SYD by 11 ✗     50%  Carrara
   Ladder                                                               SYD by 24 ✗
   Home Ground                                                          GCS by 8 ✓
   Streak                                                               GCS by 1 ✓
@@ -231,7 +233,7 @@ Sat 24 Apr
   Travel                                                               GCS by 8 ✓
   Elo                                                                  SYD by 5 ✗
 
-4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 10 ✗     50%  Docklands
+4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 7 ✗      60%  Docklands
   Ladder                                                               BRI by 2 ✓
   Home Ground                                                          CAR by 8 ✗
   Streak                                                               BRI by 3 ✓
@@ -240,7 +242,7 @@ Sat 24 Apr
   Travel                                                               CAR by 15 ✗
   Elo                                                                  CAR by 6 ✗
 
-7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  MEL by 6 ✓      81%  M.C.G.
+7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  RIC by 10 ✗     53%  M.C.G.
   Ladder                                                               MEL by 6 ✓
   Home Ground                                                          MEL by 4 ✓
   Streak                                                               MEL by 12 ✓
@@ -249,7 +251,7 @@ Sat 24 Apr
   Travel                                                               –
   Elo                                                                  RIC by 9 ✗
 
-6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 14 ✓    100%  Perth Stadium
+6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 20 ✓    100%  Perth Stadium
   Ladder                                                               FRE by 18 ✓
   Home Ground                                                          FRE by 8 ✓
   Streak                                                               FRE by 6 ✓
@@ -259,7 +261,7 @@ Sat 24 Apr
   Elo                                                                  FRE by 35 ✓
 
 Sun 25 Apr
-12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   ADE by 18 ✗     56%  York Park
+12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   HAW by 3 ✓      74%  York Park
   Ladder                                                               ADE by 20 ✗
   Home Ground                                                          HAW by 1 ✓
   Streak                                                               HAW by 1 ✓
@@ -268,7 +270,7 @@ Sun 25 Apr
   Travel                                                               –
   Elo                                                                  HAW by 5 ✓
 
-3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      50%  M.C.G.
+3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      84%  M.C.G.
   Ladder                                                               ESS by 4 ✓
   Home Ground                                                          COL by 8 ✗
   Streak                                                               COL by 1 ✗
@@ -277,7 +279,7 @@ Sun 25 Apr
   Travel                                                               –
   Elo                                                                  COL by 8 ✗
 
-6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 14 ✓     90%  Adelaide Oval
+6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 19 ✓     85%  Adelaide Oval
   Ladder                                                               POR by 18 ✓
   Home Ground                                                          POR by 8 ✓
   Streak                                                               POR by 6 ✓
@@ -286,8 +288,7 @@ Sun 25 Apr
   Travel                                                               POR by 8 ✓
   Elo                                                                  POR by 30 ✓
 
-Tips this round   Consensus 6/9   Ladder 6/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Break 3/9   Elo 5/9
-Travel 4/5
+Tips this round   Consensus 5/9   Ladder 6/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Break 3/9   Travel 4/5   Elo 5/9
 ```
 
 The header sums up the round: how many games, when they're played and how many are done. Once games are played, the last line tallies how many each engine, and the consensus, tipped correctly, with the best highlighted. A game in progress shows its live score and `live` in place of a result.
@@ -297,11 +298,12 @@ Drawn games show `Draw` in the result column.
 The layout adapts to your terminal. On narrower terminals the venue is dropped, then team names are abbreviated, then the result column goes (the score and ✓/✗ still tell the story), so tips are never cut off:
 
 ```
+$ awful round 2021 6        # in a 60-column terminal
 2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played
 
                                    Consensus
 Fri 23 Apr
-7:50pm AEST     GWS  65–104   WBD  WBD by 18 ✓     69%
+7:50pm AEST     GWS  65–104   WBD  WBD by 13 ✓     79%
   Ladder                             WBD by 22 ✓
   Home Ground                        GWS by 1 ✗
   Streak                             WBD by 9 ✓
@@ -311,7 +313,7 @@ Fri 23 Apr
   Elo                                WBD by 14 ✓
 
 Sat 24 Apr
-1:45pm AEST     GEE  136–39   WCE  GEE by 9 ✓      50%
+1:45pm AEST     GEE  136–39   WCE  GEE by 11 ✓     70%
   Ladder                             WCE by 4 ✗
   Home Ground                        GEE by 8 ✓
   Streak                             GEE by 1 ✓
@@ -370,31 +372,32 @@ Teams are ranked on premiership points (4 for a win, 2 for a draw), then percent
 `awful engines` replays every engine, and the consensus, over every stored completed home-and-away game, and shows how often each would have tipped the winner. Engines only see results from before each game, so these are the tips they would have made at the time.
 
 ```
+$ awful engines
 Engine results  ·  1,971 home-and-away games, 2017–2026
 
 Engine        Weight   Tips  Correct  Accuracy  Margin error
-Consensus          –  1,971    1,302     66.1%      28.5 pts
-Ladder           40%  1,971    1,252     63.5%      28.7 pts
-Home Ground      20%  1,971    1,146     58.1%      30.6 pts
-Streak            5%  1,971    1,162     59.0%      30.5 pts
-Head to Head      5%  1,971    1,175     59.6%      29.7 pts
+Consensus          –  1,971    1,370     69.5%      27.2 pts
+Ladder           15%  1,971    1,252     63.5%      28.7 pts
+Home Ground      15%  1,971    1,146     58.1%      30.6 pts
+Streak           15%  1,971    1,162     59.0%      30.5 pts
+Head to Head     10%  1,971    1,175     59.6%      29.7 pts
 Break             5%  1,971    1,063     53.9%      31.1 pts
-Travel           20%  1,142      675     59.1%      30.8 pts
-Elo               5%  1,971    1,366     69.3%      26.6 pts
+Travel            5%  1,142      675     59.1%      30.8 pts
+Elo              35%  1,971    1,366     69.3%      26.6 pts
 
 Accuracy by season
 
 Season  Consensus  Ladder  Home Ground  Streak  Head to Head  Break  Travel    Elo
 2026        72.0%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%  71.5%
-2025        70.0%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%  74.9%
-2024        62.8%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%  64.7%
-2023        63.3%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%  69.6%
-2022        70.7%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%  74.7%
-2021        63.6%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%  66.2%
-2020        64.7%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%  71.2%
-2019        65.7%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%  68.7%
-2018        66.2%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%  67.7%
-2017        61.1%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%  64.1%
+2025        74.9%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%  74.9%
+2024        65.2%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%  64.7%
+2023        70.0%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%  69.6%
+2022        75.3%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%  74.7%
+2021        66.7%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%  66.2%
+2020        70.6%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%  71.2%
+2019        68.7%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%  68.7%
+2018        67.7%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%  67.7%
+2017        64.1%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%  64.1%
 
 Accuracy is the share of tips that were right; draws count as correct. Margin error is the average
 gap between the predicted and actual margin.
@@ -408,19 +411,20 @@ Outside the season, once next season's first round isn't yet fixtured, plain `aw
 
 ### Weight the consensus
 
-Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Ladder 40%, Home Ground 20%, Travel 20%, Streak 5%, Head to Head 5%, Break 5% and Elo 5%. Most were chosen by replaying the engines over 2017–2026: Ladder carries about half the decision, and the two home-advantage engines (Home Ground and Travel) can overrule it when they agree. Elo, the newest engine, starts at 5%. `awful consensus` shows the current weights:
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Elo 35%, Ladder 15%, Home Ground 15%, Streak 15%, Head to Head 10%, Travel 5% and Break 5%. They were chosen by replaying the engines over 2017–2026, keeping every engine at 5% or more: they tipped 69.5% of games correctly, against 66.1% for the previous defaults. Elo, the strongest engine, carries just under half the decision, so the others can overrule it only when most of them agree. `awful consensus` shows the current weights:
 
 ```
+$ awful consensus
 Consensus weights
 
 Engine        Weight
-Ladder           40%  ━━━━━━━━────────────  default
-Home Ground      20%  ━━━━────────────────  default
-Streak            5%  ━───────────────────  default
-Head to Head      5%  ━───────────────────  default
+Ladder           15%  ━━━─────────────────  default
+Home Ground      15%  ━━━─────────────────  default
+Streak           15%  ━━━─────────────────  default
+Head to Head     10%  ━━──────────────────  default
 Break             5%  ━───────────────────  default
-Travel           20%  ━━━━────────────────  default
-Elo               5%  ━───────────────────  default
+Travel            5%  ━───────────────────  default
+Elo              35%  ━━━━━━━─────────────  default
 
 Change with  awful consensus set "Ladder=60"
              The other engines rebalance to total 100%.
@@ -435,10 +439,11 @@ awful consensus set "Ladder=70" "Home Ground=30"
 
 Engines you leave out are scaled so the total stays 100%, keeping their proportions to each other:
 
-$ awful consensus set Ladder=28
+```
+$ awful consensus set Ladder=32
 ✓ Consensus weights saved
-  Adjusted Home Ground to 24%, Streak to 6%, Head to Head to 6%, Break to 6%, Travel to 24%, Elo to
-6% so the total is 100%.
+  Adjusted Home Ground to 12%, Streak to 12%, Head to Head to 8%, Break to 4%, Travel to 4%, Elo to
+28% so the total is 100%.
 ```
 
 Setting every engine explicitly to something other than 100% in total is rejected. `awful consensus reset` restores the defaults.

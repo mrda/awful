@@ -23,7 +23,7 @@ _SECONDS_PER_YEAR = 365.25 * 24 * 60 * 60
 @register
 class HeadToHeadEngine(Engine):
     name = "Head to Head"
-    default_weight = 5
+    default_weight = 10
     description = (
         "Tips the team with the better record against its opponent, counting recent "
         "meetings more (a meeting's weight halves every year). The margin is half the "
