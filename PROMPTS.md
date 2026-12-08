@@ -111,3 +111,5 @@ A log of the prompts used to develop this project.
 54. reduce break to 5%, and increase home ground by 5%
 
 55. Alright, one more prediction enginer, "Travel". Choose the team who has had to travel less. For example, if Adelaide is playing Collingwood at Adelaide Oval, then Adelaide does not have to travel, but Collingwood does, so choose Adelaide. Because Collingwood rarely ventures out of Victoria and Adelaide travels every other week on average, increase the margin of Adelaide's win prediction. If both teams are traveling, say Sydney is playing WCE in Darwin, favour neither team. If both teams are local, say North Melbourne is playing Essendon at Docklands, favour neither. Give this a defaults consensus rating of 5%, and adjust ladder downwards accordingly.
+
+56. push the commits
