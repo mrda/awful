@@ -29,9 +29,9 @@ def predict(conn, g):
     return p.winner_id, p.margin
 
 
-def test_registered_with_five_percent():
+def test_registered_with_default_weight():
     cls = next(c for c in engine_classes() if c.name == "Break")
-    assert cls.default_weight == 5
+    assert cls.default_weight == 8
 
 
 def test_first_game_of_season_counts_as_ten_days(conn):

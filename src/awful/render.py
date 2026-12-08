@@ -309,7 +309,7 @@ def _bar(share: float, width: int = 20) -> Text:
     return Text.assemble(("━" * filled, ACCENT), ("─" * (width - filled), TRACK))
 
 
-def _percent(value: float) -> str:
+def percent(value: float) -> str:
     return f"{value:.1f}%".replace(".0%", "%")
 
 
@@ -337,16 +337,14 @@ def consensus_view(
     table.add_column("", style="dim", no_wrap=True)
     for name, weight in weights.items():
         share = weight / total if total else 0.0
-        table.add_row(
-            name, _percent(weight), _bar(share), "custom" if name in custom else "default"
-        )
+        table.add_row(name, percent(weight), _bar(share), "custom" if name in custom else "default")
 
     parts: list[RenderableType] = [Text("Consensus weights", style=f"bold {ACCENT}"), Text(), table]
     if abs(total - 100) > 1e-6:
         parts += [
             Text(),
             Text(
-                f"⚠ Weights total {_percent(total)}; each engine's share is scaled to fit.",
+                f"⚠ Weights total {percent(total)}; each engine's share is scaled to fit.",
                 style=WARN,
             ),
         ]
@@ -410,7 +408,7 @@ def _summary_table(
             error_cell = Text(f"{error:.1f}" if compact else f"{error:.1f} pts")
         table.add_row(
             Text(name, style="bold"),
-            Text("–" if name == CONSENSUS else _percent(weights.get(name, 0)), style="dim"),
+            Text("–" if name == CONSENSUS else percent(weights.get(name, 0)), style="dim"),
             f"{score.tips:,}",
             f"{score.correct:,}",
             _accuracy_cell(score, best),

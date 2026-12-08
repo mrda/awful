@@ -30,7 +30,7 @@ LEVEL_MARGIN = 1.0
 @register
 class MarginRatingEngine(Engine):
     name = "Margin Rating"
-    default_weight = 5
+    default_weight = 25
     description = (
         "Gives every team a rating in points that best explains all of this season's "
         "margins at once, allowing for the ground, so wins over strong teams count for "

@@ -147,3 +147,5 @@ A log of the prompts used to develop this project.
 72. Let's add in the "Form" prediction engine as you suggested.
 
 73. One more prediction engine first! Let's add in the "Percentage" prediction engine as you suggested. I like this one because higher scoring teams have the capacity to win more often.
+
+74. Yes, please retune the weights. But please set the lowest weight to 3%.

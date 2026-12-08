@@ -65,7 +65,7 @@ def predict(conn, home, away, venue):
 
 def test_registered_with_default_weight():
     cls = next(c for c in engine_classes() if c.name == "Travel")
-    assert cls.default_weight == 5
+    assert cls.default_weight == 9
 
 
 def test_local_team_tipped(conn):
