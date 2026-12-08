@@ -3,12 +3,57 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>awful</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>awful · footy tips</title>
+    <link rel="stylesheet" href="/static/app.css" />
+    <script type="module" src="/static/app.js" defer></script>
   </head>
   <body>
-    <main>
-      <h1>awful</h1>
-      <p>The web front end is coming soon. The CLI already works: try <code>awful</code>.</p>
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏉</span>
+        <div>
+          <h1>awful</h1>
+          <p class="tagline">Footy tips from ten engines and one consensus.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="controls" aria-label="Choose a round">
+        <div class="field">
+          <label for="year">Season</label>
+          <select id="year" disabled></select>
+        </div>
+        <div class="field field-round">
+          <label for="round">Round</label>
+          <select id="round" disabled></select>
+        </div>
+        <div class="stepper" role="group" aria-label="Step through rounds">
+          <button type="button" id="prev" aria-label="Previous round" disabled>‹</button>
+          <button type="button" id="next" aria-label="Next round" disabled>›</button>
+        </div>
+      </section>
+
+      <section class="season-tally" id="season-tally" aria-live="polite" hidden></section>
+
+      <section class="round-head" id="round-head" hidden>
+        <h2 id="round-title"></h2>
+        <p id="round-summary" class="muted"></p>
+      </section>
+
+      <div class="alert" id="alert" role="alert" hidden>
+        <p id="alert-text"></p>
+        <button type="button" id="retry" class="button">Try again</button>
+      </div>
+
+      <section id="games" class="games" aria-busy="false" aria-live="polite"></section>
+
+      <footer class="round-tally" id="round-tally" hidden aria-label="Round tally"></footer>
     </main>
+
+    <noscript>
+      <p class="alert alert-plain">awful's web page needs JavaScript. The CLI works without it: try <code>awful</code>.</p>
+    </noscript>
   </body>
 </html>

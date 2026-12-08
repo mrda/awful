@@ -11,11 +11,16 @@ from pathlib import Path
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
-from starlette.routing import Route
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 from awful import __version__
 from awful.web import api
 from awful.web.api import ApiError
+
+
+def _static_dir() -> str:
+    return str(files("awful.web").joinpath("static"))
 
 
 def _index(request: Request) -> HTMLResponse:
@@ -63,9 +68,11 @@ def create_app(db_path: Path) -> Starlette:
     app = Starlette(
         routes=[
             Route("/", _index),
+            Route("/{year:int}/{number:int}", _index),  # the page itself, for a given round
             Route("/api/health", _health),
             Route("/api/seasons", _seasons),
             Route("/api/rounds/{year:int}/{number:int}", _round),
+            Mount("/static", StaticFiles(directory=_static_dir()), name="static"),
         ],
         exception_handlers={ApiError: _api_error},
     )

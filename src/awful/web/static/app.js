@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Michael Davies
+
+// The round page (SPEC R31–R33, R35). Reads the JSON API and renders it. Text from the
+// API is always set with textContent, never parsed as HTML.
+
+const $ = (id) => document.getElementById(id);
+const ROUTE = /^\/(\d{4})\/(\d+)\/?$/;
+
+const state = { seasons: [], year: null, number: null, detail: null };
+
+// --- small helpers ----------------------------------------------------------
+
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "style") {
+      for (const [prop, val] of Object.entries(value)) {
+        if (prop.startsWith("--")) node.style.setProperty(prop, val);
+        else node.style[prop] = val;
+      }
+    } else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+const pct = (share) => `${Math.round(share * 100)}%`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+async function api(path) {
+  const response = await fetch(path, { headers: { Accept: "application/json" } });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `The server answered ${response.status}.`);
+  return body;
+}
+
+// --- routing: the year and round live in the URL (R31) ------------------------
+
+function routeFromPath() {
+  const match = ROUTE.exec(location.pathname);
+  return match ? { year: Number(match[1]), number: Number(match[2]) } : null;
+}
+
+function setUrl(year, number, { replace = false } = {}) {
+  const path = `/${year}/${number}`;
+  if (location.pathname === path) return;
+  history[replace ? "replaceState" : "pushState"]({ year, number }, "", path);
+}
+
+function seasonFor(year) {
+  return state.seasons.find((s) => s.year === year) || null;
+}
+
+// --- controls ----------------------------------------------------------------
+
+function fillControls() {
+  const years = $("year");
+  years.replaceChildren(
+    ...state.seasons.map((s) => h("option", { value: s.year, selected: s.year === state.year }, s.year)),
+  );
+  years.disabled = state.seasons.length === 0;
+
+  const rounds = seasonFor(state.year)?.rounds ?? [];
+  const select = $("round");
+  select.replaceChildren(
+    ...rounds.map((r) =>
+      h("option", { value: r.number, selected: r.number === state.number }, roundLabel(r)),
+    ),
+  );
+  select.disabled = rounds.length === 0;
+
+  const index = rounds.findIndex((r) => r.number === state.number);
+  $("prev").disabled = index <= 0;
+  $("next").disabled = index < 0 || index >= rounds.length - 1;
+}
+
+function roundLabel(round) {
+  if (round.played === round.total) return `${round.name} · all played`;
+  if (round.played === 0) return `${round.name} · to come`;
+  return `${round.name} · ${round.played} of ${round.total} played`;
+}
+
+function step(delta) {
+  const rounds = seasonFor(state.year)?.rounds ?? [];
+  const index = rounds.findIndex((r) => r.number === state.number);
+  const next = rounds[index + delta];
+  if (next) go(state.year, next.number);
+}
+
+// --- rendering ---------------------------------------------------------------
+
+function showAlert(message, retry) {
+  $("alert-text").textContent = message;
+  $("alert").hidden = false;
+  $("games").replaceChildren();
+  $("games").setAttribute("aria-busy", "false");
+  $("round-head").hidden = true;
+  $("season-tally").hidden = true;
+  $("round-tally").hidden = true;
+  $("retry").onclick = retry;
+  $("retry").hidden = !retry;
+}
+
+function showLoading() {
+  $("alert").hidden = true;
+  $("games").setAttribute("aria-busy", "true");
+  $("games").replaceChildren(
+    ...[0, 1].map(() => h("div", { class: "card skeleton", "aria-hidden": "true" })),
+  );
+  $("round-tally").hidden = true;
+}
+
+function renderSeasonTally(tally) {
+  const box = $("season-tally");
+  box.hidden = false;
+  if (!tally || tally.tipped === 0) {
+    box.replaceChildren(
+      h("p", { class: "season-empty" }, "No games played yet this season. The tally starts with the first result."),
+    );
+    return;
+  }
+  const share = tally.correct / tally.tipped;
+  box.replaceChildren(
+    h("div", { class: "season-label" }, "Consensus this season"),
+    h(
+      "div",
+      { class: "season-score" },
+      h("strong", {}, tally.correct),
+      ` of ${tally.tipped} right `,
+      h("span", { class: "season-pct" }, pct(share)),
+    ),
+    h(
+      "div",
+      { class: "bar", role: "img", "aria-label": `${pct(share)} of tips right` },
+      h("span", { style: { width: pct(share) } }),
+    ),
+  );
+}
+
+function renderRoundHead(detail) {
+  const status = detail.off_season
+    ? "next season"
+    : detail.played === detail.total
+      ? "all played"
+      : detail.played
+        ? `${detail.played} of ${detail.total} played`
+        : "";
+  const parts = [plural(detail.total, "game"), detail.span, status].filter(Boolean);
+  $("round-title").textContent = `${detail.year} · ${detail.name}`;
+  $("round-summary").textContent = parts.join(" · ");
+  $("round-head").hidden = false;
+}
+
+function badge(team) {
+  const c = team.colours;
+  return h(
+    "span",
+    {
+      class: "badge",
+      style: { "--badge-bg": c.background, "--badge-fg": c.text, "--badge-ring": c.accent },
+      "aria-hidden": "true",
+    },
+    team.abbrev,
+  );
+}
+
+function teamSide(team, { winner, loser }) {
+  return h(
+    "div",
+    { class: `team${winner ? " is-winner" : ""}${loser ? " is-loser" : ""}` },
+    badge(team),
+    h("span", { class: "team-name" }, team.display),
+  );
+}
+
+function gameCard(game) {
+  const played = game.status === "played";
+  const live = game.status === "live";
+  const decided = (played || live) && !game.is_draw;
+  const home = game.home ? teamSide(game.home, {
+    winner: decided && game.winner?.id === game.home.id,
+    loser: decided && game.winner?.id !== game.home.id,
+  }) : h("span", { class: "team team-tbc" }, "TBC");
+  const away = game.away ? teamSide(game.away, {
+    winner: decided && game.winner?.id === game.away.id,
+    loser: decided && game.winner?.id !== game.away.id,
+  }) : h("span", { class: "team team-tbc" }, "TBC");
+
+  const centre = game.score
+    ? h("div", { class: `score${live ? " is-live" : ""}` }, `${game.score.home}–${game.score.away}`)
+    : h("div", { class: "vs" }, "v");
+
+  const tip = game.consensus;
+  const pill = tip
+    ? h(
+        "div",
+        { class: "tip" },
+        h("span", { class: "tip-label" }, "Consensus"),
+        h("strong", {}, tip.winner.abbrev, tip.margin !== null ? ` by ${Math.round(tip.margin)}` : ""),
+        tip.share !== null && game.consensus_support !== null
+          ? h("span", { class: "tip-share" }, pct(tip.share))
+          : null,
+      )
+    : h("div", { class: "tip tip-none" }, "No tip");
+
+  let stamp = null;
+  if (played && tip && tip.correct !== null) {
+    stamp = tip.correct
+      ? h("span", { class: "stamp stamp-right", "aria-label": "right" }, "✓")
+      : h("span", { class: "stamp stamp-wrong", "aria-label": "wrong" }, "✗");
+  }
+
+  return h(
+    "article",
+    { class: `card card-${game.status}`, "data-id": game.id },
+    h(
+      "header",
+      { class: "card-top" },
+      h("time", { datetime: game.start }, game.time),
+      h("span", { class: "venue" }, game.venue),
+      live ? h("span", { class: "chip chip-live" }, "Live") : null,
+    ),
+    h("div", { class: "matchup" }, home, centre, away),
+    h("footer", { class: "card-foot" }, pill, stamp),
+  );
+}
+
+function renderGames(games) {
+  const container = $("games");
+  container.setAttribute("aria-busy", "false");
+  if (games.length === 0) {
+    container.replaceChildren(h("p", { class: "empty" }, "No games in this round yet."));
+    return;
+  }
+  const days = [];
+  for (const game of games) {
+    let day = days[days.length - 1];
+    if (!day || day.label !== game.day) {
+      day = { label: game.day, games: [] };
+      days.push(day);
+    }
+    day.games.push(game);
+  }
+  container.replaceChildren(
+    ...days.map((day) =>
+      h(
+        "section",
+        { class: "day" },
+        h("h3", { class: "day-label" }, day.label),
+        h("div", { class: "day-games" }, ...day.games.map(gameCard)),
+      ),
+    ),
+  );
+}
+
+function renderTally(tally) {
+  const footer = $("round-tally");
+  if (!tally || tally.length === 0) {
+    footer.hidden = true;
+    return;
+  }
+  footer.hidden = false;
+  footer.replaceChildren(
+    h("span", { class: "tally-label" }, "Tips this round"),
+    ...tally.map((entry) =>
+      h(
+        "span",
+        { class: `tally-chip${entry.best ? " is-best" : ""}${entry.name === "Consensus" ? " is-consensus" : ""}` },
+        h("span", { class: "tally-name" }, entry.name),
+        h("strong", {}, `${entry.correct}/${entry.tipped}`),
+      ),
+    ),
+  );
+}
+
+function render(detail) {
+  $("alert").hidden = true;
+  renderSeasonTally(detail.season_tally);
+  renderRoundHead(detail);
+  renderGames(detail.games);
+  renderTally(detail.tally);
+}
+
+// --- navigation --------------------------------------------------------------
+
+async function go(year, number, { replace = false } = {}) {
+  state.year = year;
+  state.number = number;
+  fillControls();
+  setUrl(year, number, { replace });
+  showLoading();
+  try {
+    state.detail = await api(`/api/rounds/${year}/${number}`);
+    render(state.detail);
+  } catch (error) {
+    showAlert(error.message, () => go(year, number, { replace: true }));
+  }
+  fillControls();
+}
+
+function defaultRoute() {
+  if (state.seasons.length === 0) return null;
+  const opening = state.defaultRound;
+  if (opening) return opening;
+  const latest = state.seasons[state.seasons.length - 1];
+  return { year: latest.year, number: latest.rounds[0]?.number ?? 1 };
+}
+
+async function start() {
+  try {
+    const body = await api("/api/seasons");
+    state.seasons = body.seasons;
+    state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
+  } catch (error) {
+    showAlert(error.message, start);
+    return;
+  }
+  if (state.seasons.length === 0) {
+    showAlert("There's no data to show yet. Run awful update, or ./setup.sh, then reload.", null);
+    return;
+  }
+  const route = routeFromPath();
+  const target = route && seasonFor(route.year) ? route : defaultRoute();
+  await go(target.year, target.number, { replace: true });
+}
+
+$("year").addEventListener("change", (event) => {
+  const year = Number(event.target.value);
+  const first = seasonFor(year)?.rounds[0];
+  if (first) go(year, first.number);
+});
+$("round").addEventListener("change", (event) => go(state.year, Number(event.target.value)));
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey) return;
+  if (event.key === "ArrowLeft") step(-1);
+  if (event.key === "ArrowRight") step(1);
+});
+
+window.addEventListener("popstate", () => {
+  const route = routeFromPath();
+  if (route && seasonFor(route.year)) go(route.year, route.number, { replace: true });
+});
+
+start();
