@@ -160,7 +160,7 @@ Read-only JSON, all from the local database:
 - **W3 — JSON API (done).** `/api/seasons` and `/api/rounds/{year}/{round}`, with tests for upcoming, played, live and missing rounds and for draws in the round tally.
 - **W4 — Round page (done).** Drop-downs, prev/next, URL routing, the round score banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
 - **W5 — Engine details (done).** The expandable "Why do we predict this?" section with ✓/✗ and abstentions; keyboard and screen-reader checks.
-- **W6 — Whimsy and polish.** The palette, type, stamps, tumbling-footy loader, ribbons and confetti; light and dark; reduced motion; loading, empty and error states; screenshots at desktop and mobile sizes.
+- **W6 — Whimsy and polish (done).** The palette, type, stamps, tumbling-footy loader, ribbons and confetti; light and dark; reduced motion; loading, empty and error states; screenshots at desktop and mobile sizes.
 - **W7 — Docs.** README section for `awful serve` with screenshots; SPEC and PLAN status updated.
 
 ## Decisions

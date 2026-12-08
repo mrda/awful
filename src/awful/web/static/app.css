@@ -55,8 +55,18 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* --- masthead ----------------------------------------------------------- */
 
 .masthead {
+  position: relative;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+/* A faint mown-grass stripe along the top edge. */
+.masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #2f7d3a 0 22px, #55a862 22px 44px);
+  opacity: 0.7;
 }
 
 .brand {
@@ -199,8 +209,17 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   border: 1px solid var(--line);
 }
 
-.skeleton { min-height: 8rem; background: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface)); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; border-color: transparent; }
-@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Loading: a football tumbling end over end while the engines think. */
+.loader { display: grid; justify-items: center; gap: 0.6rem; padding: 3.5rem 0 2.5rem; color: var(--muted); }
+.loader-ball { font-size: 3rem; line-height: 1; display: inline-block; animation: tumble 1.1s ease-in-out infinite; }
+.loader-line { font-family: var(--sans); font-size: 0.95rem; }
+@keyframes tumble {
+  0% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-16px) rotate(120deg); }
+  50% { transform: translateY(0) rotate(240deg); }
+  75% { transform: translateY(-8px) rotate(330deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
 
 .card-top {
   display: flex;
@@ -222,6 +241,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   text-transform: uppercase;
 }
 .chip-live { background: var(--accent); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
+.chip-agree { background: var(--good); color: var(--surface); }
 @keyframes pulse { 50% { opacity: 0.55; } }
 
 .matchup {
@@ -357,8 +377,29 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   font: 800 1.2rem/1 var(--sans);
   transform: rotate(-8deg);
 }
+.stamp { animation: stamp-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .stamp-right { color: var(--good); }
 .stamp-wrong { color: var(--bad); }
+@keyframes stamp-in {
+  from { transform: rotate(-8deg) scale(1.9); opacity: 0; }
+  to { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+
+/* Perfect round: a one-off burst of confetti. */
+.confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.confetti-bit {
+  position: absolute;
+  top: -4vh;
+  left: var(--x);
+  width: 0.55rem;
+  height: 0.85rem;
+  border-radius: 2px;
+  background: var(--c);
+  animation: confetti-fall var(--t) var(--d) cubic-bezier(0.3, 0.6, 0.6, 1) both;
+}
+@keyframes confetti-fall {
+  to { transform: translate(var(--drift, 30px), 110vh) rotate(var(--r)); }
+}
 
 /* --- round tally ------------------------------------------------------------ */
 
@@ -384,7 +425,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 .tally-chip.is-best { border-color: var(--good); color: var(--good); }
 .tally-chip.is-consensus .tally-name { font-weight: 700; }
 
-.empty { color: var(--muted); padding: 2rem 0; text-align: center; }
+.empty { color: var(--muted); padding: 2.5rem 0; text-align: center; font-family: var(--sans); font-size: 1.05rem; }
 
 /* --- small screens ------------------------------------------------------------ */
 

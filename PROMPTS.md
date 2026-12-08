@@ -209,3 +209,5 @@ A log of the prompts used to develop this project.
 103. Change the hover so it is only on the prediction engine name, not the whole row.
 
 104. Remove the "tuned" section from both the CLI and web version of the prediction engine description.
+
+105. Let's do W6 and W7
