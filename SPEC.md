@@ -84,10 +84,6 @@ _Numbered O1, O2, O3, …_
 - **O4** — Betting odds.
 - **O5** — Finals.
 
-## Acceptance Criteria
-
-_TBD_
-
 ## Future Work
 
 > Ideas under consideration for later. **Not to be implemented yet.**
@@ -95,3 +91,9 @@ _TBD_
 _Numbered F1, F2, F3, …_
 
 - **F1 — Web app.** A web front end (HTML, CSS, JavaScript) offering the CLI's functionality.
+- **F2 — Season-stage consensus weights.** Separate consensus weights for the early, middle and late season: engines that carry last season over (Elo, Ladder) know most in the first rounds, while this season's results (Margin Rating, Percentage, Form) should dominate later.
+- **F3 — Scoring Shots prediction engine.** Rate teams on scoring shots (goals plus behinds) created and conceded rather than final scores, since kicking accuracy is largely luck. Could also feed Elo and Margin Rating. Needs goals and behinds stored, so a schema migration and a re-download of every season.
+- **F4 — Ground-specific home advantage.** Measure each club's advantage at each of its home grounds (e.g. Geelong at Kardinia Park) instead of a flat bonus, for Home Ground, Elo and Margin Rating.
+- **F5 — Expected Wins prediction engine.** Estimate how many games each team "should" have won from its points for and against, and tip the team whose ladder position understates its scoring (the unlucky team).
+- **F6 — Ground Record prediction engine.** Tip on each team's record at this particular ground. Samples are small, so it needs shrinking towards an overall average.
+- **F7 — Held-out evaluation.** Hold out a season (or treat each new season as it's played) when tuning engine constants and consensus weights, so reported accuracy isn't flattered by tuning on the same games it's scored on.
