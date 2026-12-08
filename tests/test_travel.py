@@ -63,9 +63,9 @@ def predict(conn, home, away, venue):
     return next(n for n, t in TEAMS.items() if t.id == p.winner_id), p.margin
 
 
-def test_registered_with_five_percent():
+def test_registered_with_twenty_percent():
     cls = next(c for c in engine_classes() if c.name == "Travel")
-    assert cls.default_weight == 5
+    assert cls.default_weight == 20
 
 
 def test_local_team_tipped(conn):
