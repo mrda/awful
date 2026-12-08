@@ -181,7 +181,7 @@ def test_table_usage():
 def test_consensus_shows_defaults(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "c.db"), "consensus"])
     assert result.exit_code == 0, result.output
-    assert "Ladder" in result.output and "10%" in result.output
+    assert "Ladder" in result.output and "5%" in result.output
     assert "Elo" in result.output and "35%" in result.output
     assert all(
         n in result.output for n in ("Streak", "Head to Head", "Break", "Travel", "Elo", "5%")
@@ -201,15 +201,15 @@ def test_consensus_set_persists(tmp_path):
 
 def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
-    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=28"])
+    result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=24"])
     assert result.exit_code == 0, result.output
-    # The others keep their 15:15:10:5:5:35:5 proportions within the remaining 72%.
+    # The others keep their 15:15:10:5:5:35:5:5 proportions within the remaining 76%.
     assert "Adjusted Home Ground to 12%" in result.output
     conn = db.connect(tmp_path / "c.db")
     weights = db.engine_weights(conn)
     conn.close()
     expected = {
-        "Ladder": 28,
+        "Ladder": 24,
         "Home Ground": 12,
         "Streak": 12,
         "Head to Head": 8,
@@ -217,6 +217,7 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
         "Travel": 4,
         "Elo": 28,
         "Margin Rating": 4,
+        "Form": 4,
     }
     assert weights == pytest.approx(expected)
 
