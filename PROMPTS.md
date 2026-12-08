@@ -221,3 +221,7 @@ A log of the prompts used to develop this project.
 109. When the ladder is clicked right now, i.e. before the season starts, it should display the ladder as it was at the end of the previous year.
 
 110. Please rename the CLI command "awful table" to "awful ladder" to match the GUI
+
+111. Ok, let's make a change here. If both teams have the same number of days break, do not include Break in the consensus. Display a "-" just like we do for Travel if both teams are from the same city.
+
+112. Let's regenerare the README samples so the correct value for Break is displayed
