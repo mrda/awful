@@ -7,6 +7,7 @@
 from awful.engines import ladder as _ladder  # noqa: F401  (isort: skip)
 from awful.engines import home_ground as _home_ground  # noqa: F401  (isort: skip)
 from awful.engines import streak as _streak  # noqa: F401  (isort: skip)
+from awful.engines import head_to_head as _head_to_head  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     Consensus,
     Engine,

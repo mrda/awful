@@ -44,7 +44,12 @@ def tip(engine, home, away, venue):
 
 
 def test_engine_order():
-    assert [c.name for c in engine_classes()] == ["Ladder", "Home Ground", "Streak"]
+    assert [c.name for c in engine_classes()] == [
+        "Ladder",
+        "Home Ground",
+        "Streak",
+        "Head to Head",
+    ]
 
 
 def test_listed_home_team_at_home(engine):
