@@ -15,6 +15,7 @@ from rich.text import Text
 
 from awful.engines import Prediction, consensus
 from awful.evaluation import CONSENSUS, Evaluation, Score
+from awful.ladder import LadderEntry
 from awful.rounds import Round
 from awful.squiggle import Game, Team
 from awful.venues import zone
@@ -482,3 +483,46 @@ def engines_view(
         Text(),
         *(Text(note, style="dim") for note in notes),
     )
+
+
+def table_view(
+    year: int, label: str, entries: list[LadderEntry], teams: dict[int, Team], console: Console
+) -> RenderableType:
+    """The premiership table (SPEC R25); `label` is e.g. "after Round 6" or "final"."""
+    title = Text(f"{year} · Premiership table", style=f"bold {ACCENT}")
+    title.append(f"   {label}", style="dim")
+    unbounded = console.options.update_width(10_000)
+    for scores, short in ((True, False), (False, False), (False, True)):
+        table = _ladder_table(entries, teams, scores, short)
+        if Measurement.get(console, unbounded, table).maximum <= console.width:
+            break
+    return Group(title, Text(), table)
+
+
+def _ladder_table(
+    entries: list[LadderEntry], teams: dict[int, Team], scores: bool, short: bool
+) -> Table:
+    """`scores`: show points for and against; `short`: abbreviate team names."""
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("", justify="right", style="dim", no_wrap=True)
+    table.add_column("Team", no_wrap=True)
+    headers = ["P", "W", "L", "D"] + (["For", "Agst"] if scores else []) + ["%", "Pts"]
+    for header in headers:
+        table.add_column(header, justify="right", no_wrap=True)
+    for e in entries:
+        team = teams.get(e.team_id)
+        name = (team.abbrev if short else display_name(team.name)) if team else e.team
+        for_against = [f"{e.points_for:,}", f"{e.points_against:,}"] if scores else []
+        pct = f"{e.percentage:.1f}" if e.played and e.points_against else "–"
+        table.add_row(
+            str(e.position),
+            Text(name, style="bold"),
+            str(e.played),
+            str(e.wins),
+            str(e.losses),
+            str(e.draws),
+            *for_against,
+            pct,
+            Text(str(e.points), style="bold"),
+        )
+    return table

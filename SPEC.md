@@ -44,6 +44,7 @@ _Numbered R1, R2, R3, …_
   - `awful round [<year>] <n>` — show a given round (of the current season, or of `<year>`) and its predictions (R16).
   - `awful engines` — show each engine's historical results (R9).
   - `awful consensus` — show, set or reset each engine's consensus weight (R20).
+  - `awful table <year> [<round>]` — show the premiership table for `<year>` (R25).
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
 - **R16 — Historical rounds.** Display any stored round from history, e.g. `awful round 2021 6` shows Round 6 of 2021, in the same format as a current round. Completed games also show the result (which team won, or a draw, and by how much) and the final scores.
 - **R17 — Named engines.** Every prediction engine has a unique, human-readable name (e.g. "Ladder"). The name is used wherever an engine's predictions or results are displayed.
@@ -65,6 +66,7 @@ _Numbered R1, R2, R3, …_
 - **R24 — Travel prediction engine.** An engine named **"Travel"** tips the team that doesn't have to travel. Each team has a home region (e.g. Victoria for Collingwood, South Australia for Adelaide) and each ground a region; a team travels when the ground is outside its home region. For example, Adelaide v Collingwood at Adelaide Oval tips Adelaide.
   - **Margin:** 8 points (the historical advantage of not travelling), increased when the local team is used to travelling and the visitor isn't, measured by the share of each team's games in the past year played outside its home region.
   - **Both local** (e.g. North Melbourne v Essendon at Docklands) or **both travelling** (e.g. Sydney v West Coast in Darwin): the engine abstains.
+- **R25 — Premiership table.** `awful table <year> [<round>]` shows the premiership table (ladder, R8) for `<year>` as it stood after `<round>`. Without `<round>`, it shows the table at the end of the home-and-away season; if the season is still in progress, the table after the latest results, noting how many games are still to play. If the season hasn't started, it shows the previous season's final table instead (e.g. `awful table 2027` before the 2027 season shows the final 2026 table), noting that the season is yet to start. Each team's row shows its position, games played, wins, losses, draws, points for and against, percentage and premiership points. Finals don't affect the table.
 
 **Delivery:** The CLI is built first; the web app is future work (F1).
 

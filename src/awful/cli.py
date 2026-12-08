@@ -25,9 +25,10 @@ from awful.engines import (
     predict_games,
 )
 from awful.evaluation import evaluate
-from awful.render import consensus_view, engines_view, round_view
+from awful.ladder import ladder
+from awful.render import consensus_view, engines_view, round_view, table_view
 from awful.rounds import Round, get_round, round_to_show, season_year
-from awful.squiggle import SquiggleClient, Team
+from awful.squiggle import Game, SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
 
@@ -242,6 +243,71 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
     years = db.stored_years(conn)
     err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
     if years and year not in years:
+        err_console.print(
+            f"[dim]  awful keeps the last 10 completed seasons; "
+            f"stored: {_format_years(years)}.[/dim]"
+        )
+    raise typer.Exit(1)
+
+
+class _TableCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["YEAR [ROUND]"]
+
+
+@app.command("table", cls=_TableCommand)
+def table(
+    ctx: typer.Context,
+    year: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
+    number: Annotated[
+        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
+    ] = None,
+) -> None:
+    """Show the premiership table for a season.
+
+    [bold]awful table 2021[/] shows the table at the end of the 2021 home-and-away season;
+    [bold]awful table 2021 6[/] shows it after round 6.
+    """
+    with _open(ctx) as conn:
+        if number is not None:
+            rnd = get_round(conn, year, number)
+            if rnd is None:
+                _report_missing_round(conn, year, number)
+            label = _after(rnd.name) + _still_to_play(rnd.games)
+        else:
+            games = [g for g in db.season_games(conn, year) if not g.is_final]
+            if not games:
+                _report_missing_season(conn, year)
+            played = [g for g in games if g.is_complete]
+            if not played and db.season_games(conn, year - 1):
+                # Nothing played yet: the previous season's final table stands (SPEC R25).
+                label = f"final · {year} season yet to start"
+                year -= 1
+            elif not played:
+                label = "before the season"
+            elif len(played) == len(games):
+                label = "final"
+            else:
+                latest = max(played, key=lambda g: (g.round, g.start))
+                label = _after(latest.roundname) + _still_to_play(games)
+        entries = ladder(conn, year, number)
+        console.print(table_view(year, label, entries, _teams(conn), console))
+
+
+def _after(round_name: str) -> str:
+    """ "after Round 6", "after the Opening Round"."""
+    return f"after {round_name}" if round_name.startswith("Round") else f"after the {round_name}"
+
+
+def _still_to_play(games: list[Game]) -> str:
+    left = sum(not g.is_complete for g in games)
+    return f" · {left} game{'s' if left != 1 else ''} still to play" if left else ""
+
+
+def _report_missing_season(conn: sqlite3.Connection, year: int) -> None:
+    years = db.stored_years(conn)
+    err_console.print(f"[bold red]✗[/] No {year} season in the local data.")
+    if years:
         err_console.print(
             f"[dim]  awful keeps the last 10 completed seasons; "
             f"stored: {_format_years(years)}.[/dim]"

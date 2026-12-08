@@ -191,3 +191,20 @@ def test_tally_wraps_between_entries():
     assert len(tally) > 1
     for line in tally:
         assert not line.rstrip().endswith("Engine")  # never split "Engine n 1/1"
+
+
+def test_table_view_narrows_gracefully():
+    from awful.ladder import LadderEntry
+    from awful.render import table_view
+
+    entries = [LadderEntry(1, 2, "Greater Western Sydney", 3, 2, 1, 0, 300, 250)]
+
+    def show(width):
+        console = Console(width=width, record=True, color_system=None)
+        console.print(table_view(2026, "after Round 3", entries, TEAMS, console))
+        return console.export_text()
+
+    wide, medium, narrow = show(100), show(40), show(32)
+    assert "after Round 3" in wide and "GWS Giants" in wide and "300" in wide and "120.0" in wide
+    assert "GWS Giants" in medium and "Agst" not in medium and "120.0" in medium
+    assert "GWS " in narrow and "Giants" not in narrow and "8" in narrow.splitlines()[-1]
