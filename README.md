@@ -66,10 +66,10 @@ $ awful --help
  Predict Australian Football League (AFL) game results.
 
 ╭─ Options ────────────────────────────────────────────────────────────────────╮
-│ --db             <file>  Database file to use.                               │
-│                          [default: (~/.local/share/awful/awful.db)]          │
-│ --version        <bool>  Show the version and exit.                          │
-│ --help           <bool>  Show this message and exit.                         │
+│ --db             FILE  Database file to use (default:                        │
+│                        ~/.local/share/awful/awful.db).                       │
+│ --version              Show the version and exit.                            │
+│ --help                 Show this message and exit.                           │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
@@ -88,7 +88,7 @@ Run `awful` with no arguments to see the round that matters right now:
 
 ```
 $ awful
-2027 · Round 1  next season
+2027 · Round 1   9 games · Wed 17 – Sun 21 Mar
 
                                                             Consensus
 Wed 17 Mar
@@ -189,7 +189,7 @@ Played games show the final score, the winner in bold, the result, and whether t
 
 ```
 $ awful round 2021 6
-2021 · Round 6
+2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played
 
                                                                      Consensus
 Fri 23 Apr
@@ -266,7 +266,11 @@ Sun 25 Apr
   Head to Head                                                         STK by 1 ✗
   Break                                                                STK by 2 ✗
   Travel                                                               POR by 8 ✓
+
+Tips this round   Consensus 7/9   Ladder 6/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Break 3/9   Travel 4/5
 ```
+
+The header sums up the round: how many games, when they're played and how many are done. Once games are played, the last line tallies how many each engine, and the consensus, tipped correctly, with the best highlighted. A game in progress shows its live score and `live` in place of a result.
 
 Drawn games show `Draw` in the result column.
 
@@ -274,7 +278,7 @@ The layout adapts to your terminal. On narrower terminals the venue is dropped, 
 
 ```
 $ awful round 2021 6        # in a 60-column terminal
-2021 · Round 6
+2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played
 
                                    Consensus
 Fri 23 Apr
@@ -360,7 +364,8 @@ Head to Head      5%  ━──────────────────�
 Break             5%  ━───────────────────  default
 Travel           20%  ━━━━────────────────  default
 
-Change with  awful consensus set "Ladder=60"  (others rebalance to 100%)
+Change with  awful consensus set "Ladder=60"
+             The other engines rebalance to total 100%.
 Reset with   awful consensus reset
 ```
 
@@ -418,6 +423,15 @@ awful --db ~/footy/awful.db round 2024 10
 awful --db /tmp/scratch.db update
 ```
 
+If the file can't be opened, or isn't an awful database, awful says so rather than crashing:
+
+```
+$ awful --db notes.txt
+✗ Couldn't open the database at notes.txt.
+  File is not a database.
+  Choose another file with --db FILE.
+```
+
 ### Identify yourself to Squiggle
 
 awful identifies itself to Squiggle with the User-Agent `awful/<version>`. Squiggle asks API users to include contact details so they can get in touch if something goes wrong. To add yours, set `AWFUL_CONTACT`:
@@ -456,7 +470,7 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 5. Current round and round view | Done |
 | 6. Prediction framework and Ladder engine | Done |
 | 7. Engine evaluation (`awful engines`) | Done |
-| 8. CLI polish | Next |
+| 8. CLI polish | Done |
 
 Later ideas, including the web app, are listed under Future Work in [SPEC.md](SPEC.md).
 
@@ -477,11 +491,17 @@ The tests never use the network. They run against saved Squiggle responses in `t
 uv run python scripts/capture_fixtures.py 2026 2027
 ```
 
+To check how the terminal views look, render them to PNG at 60 and 120 columns (uses a copy of your database, never the network, and needs Google Chrome and ImageMagick):
+
+```sh
+uv run python scripts/screenshots.py /tmp/awful-shots
+```
+
 Project layout:
 
 ```
 src/awful/
-  cli.py        commands: awful, update, round, engines
+  cli.py        commands: awful, update, round, engines, consensus
   squiggle.py   Squiggle API client
   db.py         SQLite schema, migrations and storage
   sync.py       initial load and incremental updates

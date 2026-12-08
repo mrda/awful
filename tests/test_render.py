@@ -154,3 +154,40 @@ def test_consensus_view():
     console = Console(width=100, record=True, color_system=None)
     console.print(consensus_view({"Ladder": 60, "Home Ground": 40, "New": 0}, set(), {}))
     assert "⚠" not in console.export_text()
+
+
+def test_round_title_summarises_the_round():
+    out = render(Round(2026, 1, "Round 1", [played(100, 80)]), 100).splitlines()[0]
+    assert "2026 · Round 1" in out and "1 game · Sat 7 – Sat 7 Mar · all played" in out
+
+
+def test_round_title_counts_played_games():
+    later = make(datetime(2026, 3, 8, 5, tzinfo=UTC), "Adelaide Oval")
+    out = render(Round(2026, 1, "Round 1", [played(90, 80), later]), 100)
+    assert "2 games · Sat 7 – Sun 8 Mar · 1 of 2 played" in out
+
+
+def test_live_game_shows_score_without_mark():
+    live = make(datetime(2026, 3, 7, 10, tzinfo=UTC), "Adelaide Oval", 40, 30, complete=55)
+    out = render(
+        Round(2026, 1, "Round 1", [live]), 100, tips_for(live, Ladder=Prediction(1)), ["Ladder"]
+    )
+    assert "40–30" in out and "live" in out and "✓" not in out and "Tips this round" not in out
+
+
+def test_tally_counts_correct_tips():
+    g = played(100, 80)
+    preds = tips_for(g, Ladder=Prediction(1), Home_Ground=Prediction(2))
+    out = render(Round(2026, 1, "Round 1", [g]), 120, preds, ["Ladder", "Home Ground"])
+    assert "Tips this round" in out and "Ladder 1/1" in out and "Home Ground 0/1" in out
+
+
+def test_tally_wraps_between_entries():
+    g = played(100, 80)
+    names = [f"Engine {n}" for n in range(8)]
+    preds = {g.id: {name: Prediction(1) for name in names}}
+    out = render(Round(2026, 1, "Round 1", [g]), 40, preds, names)
+    tally = out[out.index("Tips this round") :].splitlines()
+    assert len(tally) > 1
+    for line in tally:
+        assert not line.rstrip().endswith("Engine")  # never split "Engine n 1/1"

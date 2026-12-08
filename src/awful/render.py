@@ -19,6 +19,13 @@ from awful.rounds import Round
 from awful.squiggle import Game, Team
 from awful.venues import zone
 
+# Palette: every view draws from these so colour means the same thing everywhere.
+ACCENT = "cyan"  # titles, highlights, live games
+GOOD = "green"  # correct tips, best results, success
+BAD = "red"  # wrong tips, errors
+WARN = "yellow"  # warnings
+TRACK = "grey30"  # unfilled part of bars
+
 # Shorter display names where the official one is unwieldy in a table.
 DISPLAY_NAMES = {"Greater Western Sydney": "GWS Giants"}
 
@@ -53,14 +60,22 @@ def _team(game: Game, team_id: int | None, teams: dict[int, Team], short: bool) 
     return Text(name)
 
 
+def _is_live(game: Game) -> bool:
+    return 0 < game.complete < 100
+
+
 def _score(game: Game) -> Text:
+    if _is_live(game):
+        return Text(f"{game.hscore}–{game.ascore}", style=ACCENT)
     if not game.is_complete:
         return Text("v", style="dim")
     return Text(f"{game.hscore}–{game.ascore}", style="bold")
 
 
 def _result(game: Game, teams: dict[int, Team]) -> Text:
-    """e.g. "SYD by 63" or "Draw"; blank until the game is complete."""
+    """e.g. "SYD by 63" or "Draw"; "live" while in progress; blank before the game."""
+    if _is_live(game):
+        return Text("live", style=f"italic {ACCENT}")
     if not game.is_complete:
         return Text()
     if game.is_draw:
@@ -86,7 +101,7 @@ def _tip(
     correct = prediction.is_correct(game)
     if correct is not None:
         tip.append(" ")
-        tip.append(*(("✓", "green") if correct else ("✗", "red")))
+        tip.append(*(("✓", GOOD) if correct else ("✗", BAD)))
     return tip
 
 
@@ -118,7 +133,7 @@ def _round_table(
     short: bool,
     show_result: bool,
 ) -> Table:
-    show_result = show_result and any(g.is_complete for g in rnd.games)
+    show_result = show_result and any(g.is_complete or _is_live(g) for g in rnd.games)
     table = Table(
         box=None,
         show_header=bool(engine_names),
@@ -195,10 +210,7 @@ def round_view(
     The layout degrades to fit the terminal: first the venue is dropped, then team names
     are abbreviated, then the result column goes (scores and ✓/✗ still show the outcome).
     """
-    title = Text.assemble((f"{rnd.year} · {rnd.name}", "bold"))
-    if rnd.off_season:
-        title.append("  next season", style="dim italic")
-
+    title = _round_title(rnd)
     layouts = [
         {"show_venue": True, "short": False, "show_result": True},
         {"show_venue": False, "short": False, "show_result": True},
@@ -210,16 +222,102 @@ def round_view(
         table = _round_table(rnd, teams, predictions or {}, engine_names or [], weights, **layout)
         if Measurement.get(console, unbounded, table).maximum <= console.width:
             break
-    return Group(title, Text(), table)
+    parts: list[RenderableType] = [title, Text(), table]
+    tally = _round_tally(rnd, predictions or {}, engine_names or [], weights)
+    if tally is not None:
+        parts += [Text(), tally]
+    return Group(*parts)
+
+
+def _round_title(rnd: Round) -> Text:
+    """e.g. "2021 · Round 6   9 games · Fri 23 – Sun 25 Apr · all played"."""
+    title = Text(f"{rnd.year} · {rnd.name}", style=f"bold {ACCENT}")
+    first, last = _local(rnd.games[0]), _local(rnd.games[-1])
+    if first.month == last.month:
+        span = f"{first:%a %-d} – {last:%a %-d %b}"
+    else:
+        span = f"{first:%a %-d %b} – {last:%a %-d %b}"
+    played = sum(g.is_complete for g in rnd.games)
+    games = len(rnd.games)
+    status = (
+        "next season"
+        if rnd.off_season
+        else "all played"
+        if played == games
+        else f"{played} of {games} played"
+        if played
+        else ""
+    )
+    details = [f"{games} game{'s' if games != 1 else ''}", span, status]
+    title.append("   " + " · ".join(d for d in details if d), style="dim")
+    return title
+
+
+def _round_tally(
+    rnd: Round,
+    predictions: dict[int, dict[str, Prediction]],
+    engine_names: list[str],
+    weights: dict[str, float] | None,
+) -> _Flow | None:
+    """How the consensus and each engine tipped the round's played games."""
+    played = [g for g in rnd.games if g.is_complete and g.id in predictions]
+    if not played or not engine_names:
+        return None
+    counts: dict[str, list[int]] = {}  # name -> [correct, tipped]
+    for game in played:
+        tips = predictions[game.id]
+        combined = consensus(game.hteam_id, tips, weights) if game.hteam_id else None
+        for name, tip in (("Consensus", combined), *((n, tips.get(n)) for n in engine_names)):
+            if tip is not None:
+                count = counts.setdefault(name, [0, 0])
+                count[0] += bool(tip.is_correct(game))
+                count[1] += 1
+    best = max(correct / tipped for correct, tipped in counts.values())
+    items = [Text("Tips this round", style="dim")]
+    for name, (correct, tipped) in counts.items():
+        item = Text(f"{name} ", style="bold" if name == "Consensus" else "")
+        item.append(f"{correct}/{tipped}", style=f"bold {GOOD}" if correct / tipped >= best else "")
+        items.append(item)
+    return _Flow(items)
+
+
+class _Flow:
+    """Lays items out left to right, wrapping between (never within) items."""
+
+    def __init__(self, items: list[Text], gap: int = 3) -> None:
+        self.items, self.gap = items, gap
+
+    def __rich_console__(self, console: Console, options):
+        line = Text()
+        for item in self.items:
+            if line and line.cell_len + self.gap + item.cell_len > options.max_width:
+                yield line
+                line = Text()
+            if line:
+                line.append(" " * self.gap)
+            line.append_text(item)
+        yield line
 
 
 def _bar(share: float, width: int = 20) -> Text:
     filled = round(share * width)
-    return Text.assemble(("━" * filled, "cyan"), ("─" * (width - filled), "grey30"))
+    return Text.assemble(("━" * filled, ACCENT), ("─" * (width - filled), TRACK))
 
 
 def _percent(value: float) -> str:
     return f"{value:.1f}%".replace(".0%", "%")
+
+
+def _hints(*rows: tuple[str, str, str]) -> Table:
+    """Aligned "Label  command" lines, each with an optional dim note underneath."""
+    grid = Table.grid(padding=(0, 2))
+    grid.add_column(style="dim", no_wrap=True)
+    grid.add_column(overflow="fold")
+    for label, command, note in rows:
+        grid.add_row(label, command)
+        if note:
+            grid.add_row("", Text(note, style="dim"))
+    return grid
 
 
 def consensus_view(
@@ -238,24 +336,26 @@ def consensus_view(
             name, _percent(weight), _bar(share), "custom" if name in custom else "default"
         )
 
-    parts: list[RenderableType] = [Text("Consensus weights", style="bold"), Text(), table]
+    parts: list[RenderableType] = [Text("Consensus weights", style=f"bold {ACCENT}"), Text(), table]
     if abs(total - 100) > 1e-6:
         parts += [
             Text(),
             Text(
                 f"⚠ Weights total {_percent(total)}; each engine's share is scaled to fit.",
-                style="yellow",
+                style=WARN,
             ),
         ]
     first = next(iter(weights), "Ladder")
     parts += [
         Text(),
-        Text.assemble(
-            ("Change with  ", "dim"),
-            f'awful consensus set "{first}=60"',
-            ("  (others rebalance to 100%)", "dim"),
+        _hints(
+            (
+                "Change with",
+                f'awful consensus set "{first}=60"',
+                "The other engines rebalance to total 100%.",
+            ),
+            ("Reset with", "awful consensus reset", ""),
         ),
-        Text.assemble(("Reset with   ", "dim"), "awful consensus reset"),
     ]
     return Group(*parts)
 
@@ -264,7 +364,7 @@ def _accuracy_cell(score: Score, best: float | None) -> Text:
     if score.accuracy is None:
         return Text("–", style="dim")
     text = f"{score.accuracy:.1%}"
-    return Text(text, style="bold green" if best is not None and score.accuracy >= best else "")
+    return Text(text, style=f"bold {GOOD}" if best is not None and score.accuracy >= best else "")
 
 
 def _fitted(console: Console, build: Callable[[bool], Table]) -> Table:
@@ -342,7 +442,7 @@ def engines_view(
     """Each engine's tipping record over stored seasons (SPEC R9)."""
     if not evaluation.seasons:
         return Group(
-            Text("Engine results", style="bold"),
+            Text("Engine results", style=f"bold {ACCENT}"),
             Text(),
             Text("No completed games to score yet. Run awful update.", style="dim"),
         )
@@ -350,7 +450,9 @@ def engines_view(
     span = f"{first}–{last}" if first != last else str(first)
     games = evaluation.overall[CONSENSUS].games
     title = Text.assemble(
-        ("Engine results", "bold"), ("  ·  ", "dim"), f"{games:,} home-and-away games, {span}"
+        ("Engine results", f"bold {ACCENT}"),
+        ("  ·  ", "dim"),
+        f"{games:,} home-and-away games, {span}",
     )
 
     def best_of(scores: dict[str, Score]) -> float | None:
@@ -374,7 +476,7 @@ def engines_view(
         Text(),
         summary,
         Text(),
-        Text("Accuracy by season", style="bold"),
+        Text("Accuracy by season", style=f"bold {ACCENT}"),
         Text(),
         seasons,
         Text(),
