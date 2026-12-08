@@ -13,9 +13,9 @@ import sqlite3
 from dataclasses import asdict
 from pathlib import Path
 
-from awful import db
+from awful import db, teams
 from awful.engines import consensus, consensus_weights, load_engines, predict_games
-from awful.roundinfo import GameInfo, RoundInfo, TeamInfo, Tip, round_info
+from awful.roundinfo import GameInfo, RoundInfo, TeamInfo, Tip, display_name, round_info
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game
 
@@ -43,7 +43,14 @@ def open_readonly(path: Path) -> sqlite3.Connection:
 
 
 def _team(info: TeamInfo | None) -> dict | None:
-    return asdict(info) if info is not None else None
+    if info is None:
+        return None
+    badge = teams.colours(info.name)
+    return {
+        **asdict(info),
+        "display": display_name(info.name),
+        "colours": {"background": badge.background, "text": badge.text, "accent": badge.accent},
+    }
 
 
 def _tip(tip: Tip | None) -> dict | None:
