@@ -25,7 +25,7 @@ TRAVEL_HISTORY = timedelta(days=365)
 @register
 class TravelEngine(Engine):
     name = "Travel"
-    default_weight = 20
+    default_weight = 5
     description = (
         "Tips the team that doesn't have to travel, by 8 points, plus more when the "
         "visitor rarely travels and the local team often does. Abstains when both teams "

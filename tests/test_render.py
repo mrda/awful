@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from rich.console import Console
@@ -208,3 +209,15 @@ def test_table_view_narrows_gracefully():
     assert "after Round 3" in wide and "GWS Giants" in wide and "300" in wide and "120.0" in wide
     assert "GWS Giants" in medium and "Agst" not in medium and "120.0" in medium
     assert "GWS " in narrow and "Giants" not in narrow and "8" in narrow.splitlines()[-1]
+
+
+def test_tally_keeps_engine_order_when_an_engine_abstains_first():
+    first, second = played(100, 80), played(90, 80)
+    second = replace(second, id=2)
+    preds = {
+        first.id: {"Ladder": Prediction(1)},
+        second.id: {"Travel": Prediction(1), "Ladder": Prediction(1)},
+    }
+    out = render(Round(2026, 1, "Round 1", [first, second]), 120, preds, ["Travel", "Ladder"])
+    tally = out[out.index("Tips this round") :]
+    assert tally.index("Travel") < tally.index("Ladder")

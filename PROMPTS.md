@@ -135,3 +135,5 @@ A log of the prompts used to develop this project.
 66. What other prediction engines could we include that are based on statistics (and not things like players selected, professional tipsters, betting odds)?
 
 67. Ok then, let's add Elo as a prediction engine. If you need my input, just ask. Otherwise implement and give it a default consensus percentage of 5%.
+
+68. let's reexamine the consensus weights again. What do you suggested each percentage should be? Please use all of them, with none less than 5%.

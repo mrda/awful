@@ -264,15 +264,16 @@ def _round_tally(
     played = [g for g in rnd.games if g.is_complete and g.id in predictions]
     if not played or not engine_names:
         return None
-    counts: dict[str, list[int]] = {}  # name -> [correct, tipped]
+    # name -> [correct, tipped], in display order even if an engine's first tip is late
+    counts: dict[str, list[int]] = {name: [0, 0] for name in ("Consensus", *engine_names)}
     for game in played:
         tips = predictions[game.id]
         combined = consensus(game.hteam_id, tips, weights) if game.hteam_id else None
         for name, tip in (("Consensus", combined), *((n, tips.get(n)) for n in engine_names)):
             if tip is not None:
-                count = counts.setdefault(name, [0, 0])
-                count[0] += bool(tip.is_correct(game))
-                count[1] += 1
+                counts[name][0] += bool(tip.is_correct(game))
+                counts[name][1] += 1
+    counts = {name: count for name, count in counts.items() if count[1]}
     best = max(correct / tipped for correct, tipped in counts.values())
     items = [Text("Tips this round", style="dim")]
     for name, (correct, tipped) in counts.items():

@@ -234,13 +234,13 @@ def test_default_weights(conn):
     from awful.engines import consensus_weights
 
     defaults = {
-        "Ladder": 40,
-        "Home Ground": 20,
-        "Streak": 5,
-        "Head to Head": 5,
+        "Ladder": 15,
+        "Home Ground": 15,
+        "Streak": 15,
+        "Head to Head": 10,
         "Break": 5,
-        "Travel": 20,
-        "Elo": 5,
+        "Travel": 5,
+        "Elo": 35,
     }
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})

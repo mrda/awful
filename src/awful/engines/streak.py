@@ -18,7 +18,7 @@ LEVEL_MARGIN = 1.0
 @register
 class StreakEngine(Engine):
     name = "Streak"
-    default_weight = 5
+    default_weight = 15
     description = (
         "Scores each team one point per consecutive win this season going into the round, "
         "and tips the higher score by 3 points per point of difference. Level scores go "

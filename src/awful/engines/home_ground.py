@@ -19,7 +19,7 @@ NEUTRAL_MARGIN = 1.0
 @register
 class HomeGroundEngine(Engine):
     name = "Home Ground"
-    default_weight = 20
+    default_weight = 15
     description = (
         "Tips the team playing at its home ground, by 8 points. If the ground is home to "
         "both teams, tips the listed home team by half that; if it's home to neither, "
