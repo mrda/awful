@@ -30,6 +30,22 @@ class BreakEngine(Engine):
         "the season counts as 10 days), by 0.4 points per extra day. Equal rest goes to "
         "the listed home team by 1 point."
     )
+    explanation = (
+        ("Idea", "Better-rested teams should have fresher legs."),
+        (
+            "Tips",
+            f"The team with more days since its last game. A team's first game of the "
+            f"season counts as {SEASON_START_REST_DAYS} days' rest, so the first round is "
+            f"level; a bye simply counts as extra days.",
+        ),
+        (
+            "Margin",
+            f"{POINTS_PER_DAY:g} points per extra day of rest (at least {LEVEL_MARGIN:g}). "
+            "Deliberately small: rest has barely predicted results.",
+        ),
+        ("Level", f"Equal rest goes to the listed home team by {LEVEL_MARGIN:g}."),
+        ("Tuned", "Points per day fitted to 2018–2026 results."),
+    )
 
     def rest_days(self, team_id: int, matchup: Matchup) -> int:
         """Whole days (Melbourne dates) since the team's previous game this season."""

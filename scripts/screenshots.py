@@ -26,6 +26,7 @@ VIEWS = {
     "round-upcoming": ["round", "2027", "1"],
     "round-history": ["round", "2021", "6"],
     "engines": ["engines"],
+    "engines-explain": ["engines", "explain"],
     "consensus": ["consensus"],
     "table-final": ["table", "2021"],
     "table-round": ["table", "2021", "6"],

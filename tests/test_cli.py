@@ -299,3 +299,42 @@ def test_typer_ctrl_c_exit_is_reported(monkeypatch):
     with pytest.raises(SystemExit) as exit_:
         awful.cli.run()
     assert exit_.value.code == 130 and "Interrupted" in str(printed)
+
+
+# --- awful engines explain ------------------------------------------------------
+
+
+def test_engines_explain_covers_every_engine_and_the_consensus(tmp_path):
+    from awful.engines import engine_classes
+
+    result = runner.invoke(
+        app, ["--db", str(tmp_path / "e.db"), "engines", "explain"], env={"COLUMNS": "100"}
+    )
+    assert result.exit_code == 0, result.output
+    assert "How the engines work" in result.output
+    for cls in engine_classes():
+        assert f"{cls.name}  ·" in result.output
+    assert "Consensus  ·  how the engines are combined" in result.output
+    # Heaviest weight first.
+    assert result.output.index("Margin Rating  ·") < result.output.index("Ladder  ·")
+
+
+def test_engines_explain_one_engine_ignores_case(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "e.db"), "engines", "explain", "elo"])
+    assert result.exit_code == 0, result.output
+    assert "Elo  ·" in result.output and "1500" in result.output
+    assert "Ladder  ·" not in result.output and "Consensus  ·" not in result.output
+
+
+def test_engines_explain_unknown_engine(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "e.db"), "engines", "explain", "Nope"])
+    assert result.exit_code == 1
+    assert "No engine called 'Nope'" in result.output and "explain" in result.output
+
+
+def test_every_engine_has_an_explanation():
+    from awful.engines import engine_classes
+
+    for cls in engine_classes():
+        headings = [heading for heading, _ in cls.explanation]
+        assert "Idea" in headings and "Tips" in headings, cls.name

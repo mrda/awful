@@ -50,6 +50,29 @@ class EloEngine(Engine):
         "upsets, with a bonus for playing at home and a partial reset each season. Tips "
         "the higher-rated team after allowing for the ground."
     )
+    explanation = (
+        (
+            "Idea",
+            "A running rating for every team, the classic chess method adapted for football.",
+        ),
+        (
+            "Ratings",
+            f"Every team starts at {AVERAGE:g}. After each game, finals included, both "
+            f"ratings move by {K:g} × (result − expected result): the result counts bigger "
+            f"wins for more, and the expected result comes from the rating gap, so upsets "
+            f"move ratings most. Between seasons each rating moves "
+            f"{SEASON_REGRESSION:.0%} of the way back to {AVERAGE:g}.",
+        ),
+        (
+            "Ground",
+            f"{HOME_GROUND_BONUS:g} rating points for playing at your home ground against "
+            f"a team that isn't, and {TRAVEL_BONUS:g} for playing in your home region "
+            f"against a team that has travelled.",
+        ),
+        ("Tips", "The higher-rated team once the ground is allowed for."),
+        ("Margin", f"{POINTS_PER_RATING:g} points per rating point of difference."),
+        ("Tuned", "Every constant chosen by grid search on 2018–2026 results."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)

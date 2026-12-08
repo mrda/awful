@@ -15,6 +15,7 @@ from awful.engines import margin_rating as _margin_rating  # noqa: F401  (isort:
 from awful.engines import form as _form  # noqa: F401  (isort: skip)
 from awful.engines import percentage as _percentage  # noqa: F401  (isort: skip)
 from awful.engines.base import (
+    CONSENSUS_EXPLANATION,
     Consensus,
     Engine,
     Matchup,
@@ -29,6 +30,7 @@ from awful.engines.base import (
 )
 
 __all__ = [
+    "CONSENSUS_EXPLANATION",
     "Consensus",
     "Engine",
     "Matchup",

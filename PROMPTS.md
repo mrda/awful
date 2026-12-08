@@ -167,3 +167,7 @@ A log of the prompts used to develop this project.
 82. Revert please. We don't want 15 seasons of data based on what you've told me.
 
 83. Let's make it easy for people using this project. Copy the database to a new directory and save it as data/awful.db Now create a setup.sh script in the top-level directory that copies data/awful.db to ~/.local/share/awful/awful.db
+
+84. Nah, it's ok as is. But feel free to remind me to update the example database if we make changes.
+
+85. Let's add a subcommand to "engines". Let's add an "explain" option which explains how each prediction engine works in detail.

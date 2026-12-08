@@ -10,6 +10,7 @@ from datetime import datetime
 
 from rich.console import Console, Group, RenderableType
 from rich.measure import Measurement
+from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
@@ -564,3 +565,45 @@ def _ladder_table(
             Text(str(e.points), style="bold"),
         )
     return table
+
+
+def explain_view(
+    engines: list[tuple[str, tuple[tuple[str, str], ...]]],
+    weights: dict[str, float],
+    consensus: tuple[tuple[str, str], ...] | None = None,
+) -> RenderableType:
+    """How each engine works (`awful engines explain`), heaviest consensus weight first.
+
+    `engines` holds (name, explanation) pairs; `consensus`, if given, explains how the
+    engines are combined.
+    """
+    total = sum(weights.values()) or 1.0
+    parts: list[RenderableType] = []
+    if consensus is not None:
+        parts += [
+            Text("How the engines work", style=f"bold {ACCENT}"),
+            Text(
+                "Each engine answers one question: for these two teams at this ground, who "
+                "wins, and by how much? Engines only use results from before the game.",
+                style="dim",
+            ),
+            Text(),
+        ]
+    ordered = sorted(engines, key=lambda e: -weights.get(e[0], 0.0))
+    sections = [
+        (name, f"{percent(100 * weights.get(name, 0.0) / total)} of the consensus", rows)
+        for name, rows in ordered
+    ]
+    if consensus is not None:
+        sections.append(("Consensus", "how the engines are combined", consensus))
+    for i, (name, subtitle, rows) in enumerate(sections):
+        if i:
+            parts.append(Text())
+        parts.append(Text.assemble((name, f"bold {ACCENT}"), ("  ·  " + subtitle, "dim")))
+        grid = Table.grid(padding=(0, 2), pad_edge=False)
+        grid.add_column(style="dim", no_wrap=True, min_width=8)
+        grid.add_column(max_width=80)  # keep lines readable on wide terminals
+        for heading, text in rows:
+            grid.add_row(heading, text)
+        parts.append(Padding(grid, (0, 0, 0, 2)))
+    return Group(*parts)

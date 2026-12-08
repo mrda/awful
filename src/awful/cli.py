@@ -18,6 +18,7 @@ from typer.core import TyperCommand, TyperGroup
 from awful import __version__, db
 from awful.config import default_db_path
 from awful.engines import (
+    CONSENSUS_EXPLANATION,
     consensus_weights,
     engine_classes,
     find_engine,
@@ -26,7 +27,14 @@ from awful.engines import (
 )
 from awful.evaluation import evaluate
 from awful.ladder import ladder
-from awful.render import consensus_view, engines_view, percent, round_view, table_view
+from awful.render import (
+    consensus_view,
+    engines_view,
+    explain_view,
+    percent,
+    round_view,
+    table_view,
+)
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import Game, SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
@@ -321,11 +329,51 @@ def _show_engines(conn: sqlite3.Connection) -> None:
     console.print(engines_view(result, consensus_weights(conn), console))
 
 
-@app.command(cls=_Command)
+engines_app = typer.Typer(
+    cls=_Group,
+    help="Show how each prediction engine would have tipped past seasons.",
+    rich_markup_mode="rich",
+)
+app.add_typer(engines_app, name="engines")
+
+
+@engines_app.callback(invoke_without_command=True)
 def engines(ctx: typer.Context) -> None:
     """Show how each prediction engine would have tipped past seasons."""
+    if ctx.invoked_subcommand is None:
+        with _open(ctx) as conn:
+            _show_engines(conn)
+
+
+class _ExplainCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["[ENGINE]"]
+
+
+@engines_app.command("explain", cls=_ExplainCommand)
+def engines_explain(
+    ctx: typer.Context,
+    name: Annotated[str | None, typer.Argument(metavar="ENGINE", show_default=False)] = None,
+) -> None:
+    """Explain in detail how each prediction engine works.
+
+    [bold]awful engines explain[/] covers every engine and the consensus;
+    [bold]awful engines explain Elo[/] covers just one (names aren't case-sensitive).
+    """
     with _open(ctx) as conn:
-        _show_engines(conn)
+        weights = consensus_weights(conn)
+    classes = engine_classes()
+    if name is not None:
+        found = find_engine(name)
+        if found is None:
+            err_console.print(f"[bold red]✗[/] No engine called {name!r}.")
+            err_console.print(
+                "[dim]  Run [bold]awful engines explain[/bold] to see them all.[/dim]"
+            )
+            raise typer.Exit(1)
+        classes = [found]
+    explained = [(c.name, c.explanation) for c in classes]
+    console.print(explain_view(explained, weights, CONSENSUS_EXPLANATION if name is None else None))
 
 
 # --- consensus weights (SPEC R20) ---------------------------------------------

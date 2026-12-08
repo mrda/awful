@@ -36,6 +36,30 @@ class MarginRatingEngine(Engine):
         "margins at once, allowing for the ground, so wins over strong teams count for "
         "more. Tips the higher-rated team by the difference."
     )
+    explanation = (
+        ("Idea", "Rate teams by the margins they've produced, allowing for who they played."),
+        (
+            "Ratings",
+            "Gives every team a rating in points so that, across all of this season's "
+            "games so far (finals included), home rating − away rating + ground explains "
+            "each margin as closely as possible. Beating a strong team therefore counts for "
+            "more than beating a weak one.",
+        ),
+        (
+            "Start",
+            f"Each team starts the season at {CARRY_OVER:.0%} of last season's final "
+            f"rating, worth {PRIOR_GAMES:g} games of results, so early ratings don't swing "
+            f"wildly.",
+        ),
+        (
+            "Ground",
+            f"{HOME_GROUND_POINTS:g} points for playing at your home ground against a team "
+            f"that isn't, and {TRAVEL_POINTS:g} for playing in your home region against a "
+            f"team that has travelled.",
+        ),
+        ("Tips", "The higher-rated team once the ground is allowed for, by the difference."),
+        ("Tuned", "Constants chosen by grid search on 2018–2026 results."),
+    )
 
     def __init__(self, conn) -> None:
         super().__init__(conn)
