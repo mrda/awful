@@ -149,3 +149,9 @@ A log of the prompts used to develop this project.
 73. One more prediction engine first! Let's add in the "Percentage" prediction engine as you suggested. I like this one because higher scoring teams have the capacity to win more often.
 
 74. Yes, please retune the weights. But please set the lowest weight to 3%.
+
+75. what else can I do to improve the tipping performance?
+
+76. I like the idea of option 1, but before we can do that we need to improve the margin tipping of streak, break, and ladder. What do you suggest?
+
+77. That sounds really wise, please implement as suggested.

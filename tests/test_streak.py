@@ -6,7 +6,7 @@ from builders import ANTS, BEES, CATS, DOGS, game, store
 
 from awful import db
 from awful.engines import Matchup
-from awful.engines.streak import StreakEngine
+from awful.engines.streak import POINTS_PER_WIN, StreakEngine
 
 
 @pytest.fixture
@@ -36,19 +36,20 @@ def predict(engine, rnd, home, away):
     return p.winner_id, p.margin
 
 
-def test_scores_count_consecutive_wins_before_the_round(engine):
+def test_scores_count_runs_of_wins_and_losses_before_the_round(engine):
     def score(team, rnd):
         return engine.score(team, Matchup(2026, rnd, team, team, "M.C.G.", None))
 
     assert [score(ANTS, r) for r in (1, 2, 3, 4)] == [0, 1, 2, 3]
-    assert score(BEES, 4) == 0  # lost round 3
+    assert score(BEES, 4) == -1  # lost round 3
     assert score(CATS, 2) == 0  # drew round 1
     assert score(CATS, 4) == 1
+    assert [score(DOGS, r) for r in (2, 3, 4)] == [0, -1, -2]  # drew, then lost twice
 
 
-def test_longer_streak_tipped_by_three_points_per_win(engine):
-    assert predict(engine, 4, BEES, ANTS) == (ANTS, 9)
-    assert predict(engine, 4, CATS, DOGS) == (CATS, 3)
+def test_better_run_tipped_by_points_per_streak_point(engine):
+    assert predict(engine, 4, BEES, ANTS) == (ANTS, pytest.approx(4 * POINTS_PER_WIN))
+    assert predict(engine, 4, CATS, DOGS) == (CATS, pytest.approx(3 * POINTS_PER_WIN))
 
 
 def test_level_streaks_go_to_home_team_by_one(engine):

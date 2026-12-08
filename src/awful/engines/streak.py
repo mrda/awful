@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
-"""The "Streak" engine: tip the team on the longer winning streak (SPEC R21)."""
+"""The "Streak" engine: tip the team on the better run of results (SPEC R21)."""
 
 from __future__ import annotations
 
 from awful.engines.base import Engine, Matchup, Prediction, register
 from awful.queries import streak
 
-# Predicted margin per point of streak difference. In 2017-2026 home-and-away games the
-# team on the longer winning streak won by about 3.1 points per extra consecutive win.
-POINTS_PER_WIN = 3
+# Predicted margin per point of streak difference, fitted to 2018-2026 results (2.8).
+# Counting losing runs as well as winning ones made streaks a much better guide to the
+# margin (correlation 0.32, against 0.21 for winning runs alone).
+POINTS_PER_WIN = 2.8
 # Level streaks (often both zero): tip the listed home team by the smallest margin.
 LEVEL_MARGIN = 1.0
 
@@ -20,15 +21,18 @@ class StreakEngine(Engine):
     name = "Streak"
     default_weight = 10
     description = (
-        "Scores each team one point per consecutive win this season going into the round, "
-        "and tips the higher score by 3 points per point of difference. Level scores go "
-        "to the listed home team by 1 point."
+        "Scores each team +1 per consecutive win or -1 per consecutive loss this season "
+        "going into the round, and tips the higher score by 2.8 points per point of "
+        "difference. Level scores go to the listed home team by 1 point."
     )
 
     def score(self, team_id: int, matchup: Matchup) -> int:
-        """Consecutive wins this season before the matchup's round (0 after a loss or draw)."""
+        """The team's current run this season before the matchup's round: +n for n wins in
+        a row, -n for n losses in a row, 0 after a draw or before its first game."""
         run = streak(self.conn, team_id, matchup.year, through_round=matchup.round - 1)
-        return run.length if run is not None and run.result == "W" else 0
+        if run is None:
+            return 0
+        return {"W": run.length, "L": -run.length}.get(run.result, 0)
 
     def predict(self, matchup: Matchup) -> Prediction:
         home = self.score(matchup.home_id, matchup)
@@ -36,4 +40,4 @@ class StreakEngine(Engine):
         if home == away:
             return Prediction(matchup.home_id, margin=LEVEL_MARGIN)
         winner = matchup.home_id if home > away else matchup.away_id
-        return Prediction(winner, margin=POINTS_PER_WIN * abs(home - away))
+        return Prediction(winner, margin=max(LEVEL_MARGIN, POINTS_PER_WIN * abs(home - away)))

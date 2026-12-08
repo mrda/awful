@@ -9,7 +9,7 @@ from builders import ANTS, BEES, CATS, DOGS, game, store
 
 from awful import db
 from awful.engines import Matchup, engine_classes
-from awful.engines.brk import BreakEngine
+from awful.engines.brk import POINTS_PER_DAY, BreakEngine
 
 
 def at(g, days):
@@ -41,16 +41,16 @@ def test_first_game_of_season_counts_as_ten_days(conn):
     assert predict(conn, g) == (BEES, 1.0)  # level: home team by 1
 
 
-def test_more_rest_wins_by_a_point_per_day(conn):
+def test_more_rest_wins_by_a_little_per_day(conn):
     r1 = game(2026, 1, ANTS, BEES, 90, 80)  # Ants and Bees play
     r1b = at(game(2026, 1, CATS, DOGS, 70, 60), 2)  # Cats and Dogs two days later
     store(conn, [r1, r1b])
     # Round 2, a week after round 1: Ants 7 days' rest, Cats 5.
     g = game(2026, 2, CATS, ANTS)
-    assert predict(conn, g) == (ANTS, 2)
+    assert predict(conn, g) == (ANTS, 1)  # 2 days x 0.4, but never less than 1
 
 
-def test_bye_adds_bonus(conn):
+def test_bye_counts_only_as_extra_days(conn):
     store(
         conn,
         [
@@ -60,7 +60,7 @@ def test_bye_adds_bonus(conn):
         ],
     )
     g = game(2026, 3, CATS, ANTS)  # Ants: 14 days, Cats: 7 days
-    assert predict(conn, g) == (ANTS, 7 + 6)
+    assert predict(conn, g) == (ANTS, pytest.approx(7 * POINTS_PER_DAY))
 
 
 def test_both_off_byes_no_bonus(conn):

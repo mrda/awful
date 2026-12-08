@@ -11,11 +11,13 @@ from awful.ladder import ladder
 # Rounds that use the previous season's final ladder: the Opening Round and Round 1.
 FIRST_ROUNDS = (0, 1)
 
-# Predicted margin per ladder position between the teams. Fitted to 2018-2026
-# home-and-away results: about 2.1 points per position going into a round, but only
-# about 1 point when relying on last season's ladder.
-POINTS_PER_POSITION = 2
-FIRST_ROUNDS_POINTS_PER_POSITION = 1
+# Predicted margin per ladder position between the teams, fitted to 2018-2026
+# home-and-away results by stage of the season (correlation with the margin: 0.18 in the
+# first two rounds, 0.25 in Rounds 2-5 and 0.45 from Round 6).
+FIRST_ROUNDS_POINTS_PER_POSITION = 0.9  # last season's ladder: a weak guide
+EARLY_ROUNDS = range(2, 6)
+EARLY_POINTS_PER_POSITION = 1.3  # only a few games in
+POINTS_PER_POSITION = 2.5  # Round 6 onwards
 
 
 @register
@@ -23,8 +25,9 @@ class LadderEngine(Engine):
     name = "Ladder"
     default_weight = 3
     description = (
-        "Tips the team higher on the ladder going into the round, by 2 points per "
-        "ladder position (1 point per position in the first two rounds)."
+        "Tips the team higher on the ladder going into the round, by 2.5 points per "
+        "ladder position from Round 6 (1.3 in Rounds 2-5, and 0.9 in the first two "
+        "rounds, which use last season's ladder)."
     )
 
     def __init__(self, conn) -> None:
@@ -51,9 +54,10 @@ class LadderEngine(Engine):
             return Prediction(matchup.home_id)
         home, away = home or last, away or last
         winner = matchup.away_id if away < home else matchup.home_id
-        rate = (
-            FIRST_ROUNDS_POINTS_PER_POSITION
-            if matchup.round in FIRST_ROUNDS
-            else POINTS_PER_POSITION
-        )
+        if matchup.round in FIRST_ROUNDS:
+            rate = FIRST_ROUNDS_POINTS_PER_POSITION
+        elif matchup.round in EARLY_ROUNDS:
+            rate = EARLY_POINTS_PER_POSITION
+        else:
+            rate = POINTS_PER_POSITION
         return Prediction(winner, margin=max(1, rate * abs(home - away)))
