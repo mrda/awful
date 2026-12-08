@@ -155,3 +155,5 @@ A log of the prompts used to develop this project.
 76. I like the idea of option 1, but before we can do that we need to improve the margin tipping of streak, break, and ladder. What do you suggest?
 
 77. That sounds really wise, please implement as suggested.
+
+78. Let's commit these changes and push to github first.
