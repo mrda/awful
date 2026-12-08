@@ -52,4 +52,124 @@ Sync strategy: on first run, fetch the last 10 completed seasons plus the curren
 7. **Evaluation.** Replay engines over stored seasons; draws count as correct.
 8. **CLI polish.** rich views for all commands, plus empty, loading and error states. Visual check via rich SVG exports at narrow (60 col) and wide (120 col) widths.
 
-The web app is future work (SPEC F1) and not part of this plan.
+All eight milestones are done. The web app is planned below.
+
+
+---
+
+# awful 0.2 — Build Plan (web app)
+
+Implements `SPEC.md` R30–R35: a limited, read-only web front end alongside the CLI. Same rules as before: each milestone ends with passing tests, a visual check and a local commit.
+
+## Stack
+
+| Concern    | Choice | Why |
+|------------|--------|-----|
+| Server     | `starlette` + `uvicorn` | Small, well-tested, async Python; serves the JSON API and static files. Flask or FastAPI would also do; FastAPI adds weight we don't need. |
+| Front end  | Plain HTML, CSS and JavaScript modules | Matches the tech constraints; no build step, no Node toolchain. |
+| Fonts      | One open-licensed display font and one text font, bundled (e.g. "Fredoka" for headings, "Inter" for text) | Fun but readable; bundled so the page makes no outside requests. |
+| Tests      | `pytest` with Starlette's test client (uses our existing `httpx`) | API tests run like the rest of the suite, never touching the network. |
+| Visual QA  | headless Chrome screenshots, extending `scripts/screenshots.py` | Desktop (1280 px) and mobile (390 px), light and dark. |
+
+New runtime dependencies: `starlette`, `uvicorn`. Both go in the venv via `uv add`.
+
+## Layout
+
+```
+src/awful/
+  cli.py            + `awful serve [--host] [--port] [--open]`
+  roundinfo.py      shared round data for the CLI and web: titles, local times,
+                    consensus, engine tips, results, tally (moved out of render.py)
+  teams.py          club colours for badges (primary, secondary, text colour)
+  web/
+    app.py          Starlette app: routes, error handling
+    api.py          JSON for seasons and rounds (built on roundinfo.py)
+    static/
+      index.html    single page
+      app.css       design tokens, layout, animation
+      app.js        fetch, render cards, drop-downs, URL handling
+      fonts/        bundled fonts + their licences
+tests/
+  test_web.py       API and page tests
+```
+
+Splitting `roundinfo.py` out of `render.py` keeps one source of truth: the CLI and the web show identical tips, margins, ticks and tallies.
+
+## API
+
+Read-only JSON, all from the local database:
+
+- `GET /api/seasons` → stored years, each year's rounds (`number`, `name`, `played`/`total` games), and the round to open on (R5).
+- `GET /api/rounds/{year}/{round}` → the round title details; the season tally (R35: consensus correct and tipped in that season's completed home-and-away games up to and including this round); each game (start time and zone label, teams with names and abbreviations, ground, scores, `status`: upcoming / live / played); the consensus (winner, margin, share, correct); each engine's tip (name, weight, winner, margin, correct, or abstained), heaviest first; and the round tally.
+- Unknown year or round → `404` with a friendly message the page can show.
+
+## The page
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  awful  ·  footy tips from ten engines and one hunch         │
+│  [ 2026 ▾ ]  [ Round 6 ▾ ]        ‹ prev   next ›            │
+│  ╭──────────────────────────────────────────────────╮        │
+│  │ Consensus this season  38 of 54 · 70%  ▓▓▓▓▓▓▓░░ │        │
+│  ╰──────────────────────────────────────────────────╯        │
+│  9 games · Fri 17 – Sun 19 Apr · all played                  │
+├──────────────────────────────────────────────────────────────┤
+│  FRI 17 APR                                                  │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │ 7:40pm AEST · M.C.G.                                   │  │
+│  │  (COL) Collingwood   92  –  71   Carlton (CAR)         │  │
+│  │  Consensus  COL by 14 · 72%                   ✓        │  │
+│  │  ▸ What the engines think  (8 of 10 got it right)      │  │
+│  └────────────────────────────────────────────────────────┘  │
+│  ...                                                         │
+│  Tips this round:  Consensus 7/9 · Elo 6/9 · ...             │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- **Season tally (R35):** a scoreboard-style banner under the drop-downs: consensus tips right so far this season, up to and including the selected round, with a percentage and a progress bar. The number rolls up like a scoreboard when it changes. Before a season starts it reads "No games played yet this season".
+- **Choosing a round:** the year and round drop-downs, previous/next buttons and the `←`/`→` keys. The choice lives in the URL (`/2026/6`), so bookmarks, sharing and the back button work. The page opens on the round plain `awful` would show.
+- **Game cards:** grouped by day; start time in the ground's local time; team badges as initials in each club's colours, e.g. black and white for Collingwood, navy and gold for Hawthorn (no club logos, which are trademarks); the consensus tip as a pill with its margin and share of weight.
+- **Upcoming games:** no score, just the tip. A share-of-weight meter shows how split the engines are.
+- **Played games:** the score with the winner emphasised, the result, and a ✓ or ✗ stamp on the consensus. A live game shows its score with a gentle pulse.
+- **"What the engines think":** a native `<details>` section (keyboard and screen-reader friendly), closed by default. Inside, one row per engine, heaviest weight first: name, weight, tip and margin, plus ✓/✗ for played games and "–" when it abstains. The summary line says how many agreed with the consensus, or how many got it right.
+- **Round tally:** a footer strip of correct tips for the consensus and each engine, with the best highlighted, as in the CLI.
+
+## Look and feel: modern, fun, a little whimsical
+
+- **Palette:** warm cream background (deep navy in dark mode), Sherrin red as the accent, grass green for ✓, a soft coral for ✗, ink-dark text. Design tokens as CSS custom properties, so light and dark modes are just two sets of values.
+- **Type:** a rounded, friendly display face for headings and scores; a clean text face for everything else; tabular numbers so scores line up.
+- **Shape:** generous rounded cards with soft shadows and a faint mown-grass stripe at the top of the page.
+- **Whimsy, in small doses:**
+  - ticks and crosses land with a quick rubber-stamp animation;
+  - the loading state is a footy tumbling end over end, with rotating lines like "Consulting the engines…" or "Checking the wind at Kardinia Park…";
+  - a unanimous tip gets a tiny "all ten agree" ribbon; a perfect round for the consensus gets a burst of confetti (once);
+  - empty states with personality, e.g. "No footy this round. Go kick the footy in the park."
+- **Restraint:** animations are short, never block reading, and switch off when the system asks for reduced motion.
+
+## States
+
+- **Loading:** skeleton cards in the shape of the real ones, plus the tumbling footy.
+- **Empty:** a season with no fixture yet, or a round with no games, gets a friendly message and a way back to the current round.
+- **Error:** server unreachable or round not found, with a "try again" button; the drop-downs stay usable.
+- **Stale data:** if the database hasn't been updated recently, a small note suggests running `awful update` (the web app never downloads data itself).
+
+## Milestones
+
+- **W1 — Version and skeleton.** Version 0.2.0 (done). Add `starlette` and `uvicorn`; `awful serve` serves a placeholder page and `/api/health`; it binds to `127.0.0.1:8000` and gives a friendly message if the port is busy.
+- **W2 — Shared round data.** Move round titles, local times, consensus, engine tips, results and tallies into `roundinfo.py`; the CLI renders from it with identical output, which the existing tests check.
+- **W3 — JSON API.** `/api/seasons` and `/api/rounds/{year}/{round}`, including the season tally, with tests for upcoming, played, live and missing rounds and for tallies in past, current and future rounds.
+- **W4 — Round page.** Drop-downs, prev/next, URL routing, the season tally banner, day groups, game cards with team badges and the consensus, upcoming and played states, round tally.
+- **W5 — Engine details.** The expandable "What the engines think" section with ✓/✗ and abstentions; keyboard and screen-reader checks.
+- **W6 — Whimsy and polish.** The palette, type, stamps, tumbling-footy loader, ribbons and confetti; light and dark; reduced motion; loading, empty and error states; screenshots at desktop and mobile sizes.
+- **W7 — Docs.** README section for `awful serve` with screenshots; SPEC and PLAN status updated.
+
+## Decisions
+
+1. **Framework:** Starlette + uvicorn.
+2. **Data:** the web app is strictly offline; it reads the local database and never syncs (run `awful update` for fresh data).
+3. **Team badges:** initials in each club's own colours.
+4. **Scope:** rounds only for 0.2, plus the season tally (R35). The premiership table, engine scores and weights stay in the CLI.
+
+## Notes
+
+- **Season tally cost:** it replays the engines over the season's games up to the round (at most about 200 games, well under a second). The server caches it per season and round.

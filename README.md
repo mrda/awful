@@ -594,7 +594,7 @@ awful identifies itself to Squiggle with the User-Agent `awful/<version>`. Squig
 
 ```sh
 export AWFUL_CONTACT="you@example.com"
-awful update    # sends "awful/0.1.0 (you@example.com)"
+awful update    # sends "awful/0.2.0 (you@example.com)"
 ```
 
 awful never sends contact details unless you set this variable.
