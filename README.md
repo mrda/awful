@@ -96,92 +96,92 @@ $ awful
                                                             Consensus
 Wed 17 Mar
 7:30pm AEDT              Sydney     v     Geelong           SYD by 6      90%  S.C.G.
+  Elo                                                         SYD by 10
   Ladder                                                      SYD by 3
   Home Ground                                                 SYD by 8
   Streak                                                      SYD by 1
   Head to Head                                                GEE by 13
   Break                                                       SYD by 1
   Travel                                                      SYD by 11
-  Elo                                                         SYD by 10
 
 Thu 18 Mar
 5:10pm AWST           Fremantle     v     Western Bulldogs  FRE by 12    100%  Perth Stadium
+  Elo                                                         FRE by 25
   Ladder                                                      FRE by 7
   Home Ground                                                 FRE by 8
   Streak                                                      FRE by 1
   Head to Head                                                FRE by 6
   Break                                                       FRE by 1
   Travel                                                      FRE by 10
-  Elo                                                         FRE by 25
 
 Fri 19 Mar
 7:50pm AEDT            Hawthorn     v     Brisbane Lions    HAW by 6      75%  M.C.G.
+  Elo                                                         HAW by 8
   Ladder                                                      BRI by 1
   Home Ground                                                 HAW by 8
   Streak                                                      HAW by 1
   Head to Head                                                BRI by 13
   Break                                                       HAW by 1
   Travel                                                      HAW by 8
-  Elo                                                         HAW by 8
 
 Sat 20 Mar
 12:35pm AEDT           Richmond     v     Carlton           CAR by 18     63%  M.C.G.
+  Elo                                                         CAR by 27
   Ladder                                                      CAR by 7
   Home Ground                                                 RIC by 8
   Streak                                                      RIC by 1
   Head to Head                                                CAR by 3
   Break                                                       RIC by 1
   Travel                                                      –
-  Elo                                                         CAR by 27
 
 3:45pm ACDT            Adelaide     v     GWS Giants        ADE by 11    100%  Adelaide Oval
+  Elo                                                         ADE by 21
   Ladder                                                      ADE by 6
   Home Ground                                                 ADE by 8
   Streak                                                      ADE by 1
   Head to Head                                                ADE by 15
   Break                                                       ADE by 1
   Travel                                                      ADE by 8
-  Elo                                                         ADE by 21
 
 7:40pm AEDT            St Kilda     v     Collingwood       COL by 9      79%  M.C.G.
+  Elo                                                         COL by 13
   Ladder                                                      COL by 2
   Home Ground                                                 COL by 8
   Streak                                                      STK by 1
   Head to Head                                                COL by 7
   Break                                                       STK by 1
   Travel                                                      –
-  Elo                                                         COL by 13
 
 Sun 21 Mar
 1:10pm AEDT     North Melbourne     v     Port Adelaide     NOR by 9      90%  Docklands
+  Elo                                                         NOR by 17
   Ladder                                                      NOR by 1
   Home Ground                                                 NOR by 8
   Streak                                                      NOR by 1
   Head to Head                                                POR by 3
   Break                                                       NOR by 1
   Travel                                                      NOR by 8
-  Elo                                                         NOR by 17
 
 3:15pm AEDT           Melbourne     v     Essendon          MEL by 19     89%  M.C.G.
+  Elo                                                         MEL by 36
   Ladder                                                      MEL by 11
   Home Ground                                                 MEL by 8
   Streak                                                      MEL by 1
   Head to Head                                                ESS by 1
   Break                                                       MEL by 1
   Travel                                                      –
-  Elo                                                         MEL by 36
 
 3:10pm AWST          West Coast     v     Gold Coast        GCS by 10     60%  Perth Stadium
+  Elo                                                         GCS by 9
   Ladder                                                      GCS by 3
   Home Ground                                                 WCE by 8
   Streak                                                      WCE by 1
   Head to Head                                                GCS by 25
   Break                                                       WCE by 1
   Travel                                                      WCE by 8
-  Elo                                                         GCS by 9
 ```
 
-Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `70%`. Beneath each game, one indented line per engine shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
+Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `70%`. Beneath each game, one indented line per engine, heaviest consensus weight first, shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
@@ -206,89 +206,89 @@ $ awful round 2021 6
                                                                      Consensus
 Fri 23 Apr
 7:50pm AEST        GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 13 ✓     79%  Manuka Oval
+  Elo                                                                  WBD by 14 ✓
   Ladder                                                               WBD by 22 ✓
   Home Ground                                                          GWS by 1 ✗
   Streak                                                               WBD by 9 ✓
   Head to Head                                                         WBD by 1 ✓
   Break                                                                GWS by 1 ✗
   Travel                                                               –
-  Elo                                                                  WBD by 14 ✓
 
 Sat 24 Apr
 1:45pm AEST           Geelong  136–39   West Coast        GEE by 97  GEE by 11 ✓     70%  Kardinia Park
+  Elo                                                                  GEE by 16 ✓
   Ladder                                                               WCE by 4 ✗
   Home Ground                                                          GEE by 8 ✓
   Streak                                                               GEE by 1 ✓
   Head to Head                                                         WCE by 1 ✗
   Break                                                                WCE by 2 ✗
   Travel                                                               GEE by 11 ✓
-  Elo                                                                  GEE by 16 ✓
 
 1:45pm AEST        Gold Coast  100–60   Sydney            GCS by 40  SYD by 11 ✗     50%  Carrara
+  Elo                                                                  SYD by 5 ✗
   Ladder                                                               SYD by 24 ✗
   Home Ground                                                          GCS by 8 ✓
   Streak                                                               GCS by 1 ✓
   Head to Head                                                         GCS by 3 ✓
   Break                                                                GCS by 1 ✓
   Travel                                                               GCS by 8 ✓
-  Elo                                                                  SYD by 5 ✗
 
 4:35pm AEST           Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 7 ✗      60%  Docklands
+  Elo                                                                  CAR by 6 ✗
   Ladder                                                               BRI by 2 ✓
   Home Ground                                                          CAR by 8 ✗
   Streak                                                               BRI by 3 ✓
   Head to Head                                                         BRI by 8 ✓
   Break                                                                CAR by 1 ✗
   Travel                                                               CAR by 15 ✗
-  Elo                                                                  CAR by 6 ✗
 
 7:25pm AEST         Melbourne   82–48   Richmond          MEL by 34  RIC by 10 ✗     53%  M.C.G.
+  Elo                                                                  RIC by 9 ✗
   Ladder                                                               MEL by 6 ✓
   Home Ground                                                          MEL by 4 ✓
   Streak                                                               MEL by 12 ✓
   Head to Head                                                         RIC by 16 ✗
   Break                                                                RIC by 3 ✗
   Travel                                                               –
-  Elo                                                                  RIC by 9 ✗
 
 6:15pm AWST         Fremantle   99–48   North Melbourne   FRE by 51  FRE by 20 ✓    100%  Perth Stadium
+  Elo                                                                  FRE by 35 ✓
   Ladder                                                               FRE by 18 ✓
   Home Ground                                                          FRE by 8 ✓
   Streak                                                               FRE by 6 ✓
   Head to Head                                                         FRE by 25 ✓
   Break                                                                FRE by 1 ✓
   Travel                                                               FRE by 8 ✓
-  Elo                                                                  FRE by 35 ✓
 
 Sun 25 Apr
 12:30pm AEST         Hawthorn  102–99   Adelaide          HAW by 3   HAW by 3 ✓      74%  York Park
+  Elo                                                                  HAW by 5 ✓
   Ladder                                                               ADE by 20 ✗
   Home Ground                                                          HAW by 1 ✓
   Streak                                                               HAW by 1 ✓
   Head to Head                                                         ADE by 3 ✗
   Break                                                                HAW by 1 ✓
   Travel                                                               –
-  Elo                                                                  HAW by 5 ✓
 
 3:20pm AEST       Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      84%  M.C.G.
+  Elo                                                                  COL by 8 ✗
   Ladder                                                               ESS by 4 ✓
   Home Ground                                                          COL by 8 ✗
   Streak                                                               COL by 1 ✗
   Head to Head                                                         COL by 1 ✗
   Break                                                                COL by 1 ✗
   Travel                                                               –
-  Elo                                                                  COL by 8 ✗
 
 6:10pm ACST     Port Adelaide   93–39   St Kilda          POR by 54  POR by 19 ✓     85%  Adelaide Oval
+  Elo                                                                  POR by 30 ✓
   Ladder                                                               POR by 18 ✓
   Home Ground                                                          POR by 8 ✓
   Streak                                                               POR by 6 ✓
   Head to Head                                                         STK by 1 ✗
   Break                                                                STK by 2 ✗
   Travel                                                               POR by 8 ✓
-  Elo                                                                  POR by 30 ✓
 
-Tips this round   Consensus 5/9   Ladder 6/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Break 3/9   Travel 4/5   Elo 5/9
+Tips this round   Consensus 5/9   Elo 5/9   Ladder 6/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Break 3/9   Travel 4/5
 ```
 
 The header sums up the round: how many games, when they're played and how many are done. Once games are played, the last line tallies how many each engine, and the consensus, tipped correctly, with the best highlighted. A game in progress shows its live score and `live` in place of a result.
@@ -304,21 +304,21 @@ $ awful round 2021 6        # in a 60-column terminal
                                    Consensus
 Fri 23 Apr
 7:50pm AEST     GWS  65–104   WBD  WBD by 13 ✓     79%
+  Elo                                WBD by 14 ✓
   Ladder                             WBD by 22 ✓
   Home Ground                        GWS by 1 ✗
   Streak                             WBD by 9 ✓
   Head to Head                       WBD by 1 ✓
   Break                              GWS by 1 ✗
   Travel                             –
-  Elo                                WBD by 14 ✓
 
 Sat 24 Apr
 1:45pm AEST     GEE  136–39   WCE  GEE by 11 ✓     70%
+  Elo                                GEE by 16 ✓
   Ladder                             WCE by 4 ✗
   Home Ground                        GEE by 8 ✓
   Streak                             GEE by 1 ✓
   Head to Head                       WCE by 1 ✗
-  Break                              WCE by 2 ✗
 ...
 ```
 
