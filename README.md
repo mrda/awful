@@ -95,7 +95,7 @@ $ awful
 
                                                              Consensus
 Wed 17 Mar
-7:30pm AEDT               Sydney     v     Geelong           SYD by 7      90%  S.C.G.
+7:30pm AEDT               Sydney     v     Geelong           SYD by 8      90%  S.C.G.
   Elo                                                          SYD by 10
   Home Ground                                                  SYD by 8
   Streak                                                       SYD by 1
@@ -105,9 +105,10 @@ Wed 17 Mar
   Travel                                                       SYD by 11
   Margin Rating                                                SYD by 13
   Form                                                         SYD by 4
+  Percentage                                                   SYD by 10
 
 Thu 18 Mar
-5:10pm AWST            Fremantle     v     Western Bulldogs  FRE by 13     95%  Perth Stadium
+5:10pm AWST            Fremantle     v     Western Bulldogs  FRE by 15     95%  Perth Stadium
   Elo                                                          FRE by 25
   Home Ground                                                  FRE by 8
   Streak                                                       FRE by 1
@@ -117,9 +118,10 @@ Thu 18 Mar
   Travel                                                       FRE by 10
   Margin Rating                                                FRE by 20
   Form                                                         WBD by 1
+  Percentage                                                   FRE by 31
 
 Fri 19 Mar
-7:50pm AEDT             Hawthorn     v     Brisbane Lions    HAW by 6      85%  M.C.G.
+7:50pm AEDT             Hawthorn     v     Brisbane Lions    HAW by 7      80%  M.C.G.
   Elo                                                          HAW by 8
   Home Ground                                                  HAW by 8
   Streak                                                       HAW by 1
@@ -129,9 +131,10 @@ Fri 19 Mar
   Travel                                                       HAW by 8
   Margin Rating                                                HAW by 11
   Form                                                         HAW by 7
+  Percentage                                                   BRI by 1
 
 Sat 20 Mar
-12:35pm AEDT            Richmond     v     Carlton           CAR by 21     63%  M.C.G.
+12:35pm AEDT            Richmond     v     Carlton           CAR by 22     68%  M.C.G.
   Elo                                                          CAR by 27
   Home Ground                                                  RIC by 8
   Streak                                                       RIC by 1
@@ -141,8 +144,9 @@ Sat 20 Mar
   Travel                                                       –
   Margin Rating                                                CAR by 14
   Form                                                         CAR by 34
+  Percentage                                                   CAR by 29
 
-3:45pm ACDT             Adelaide     v     GWS Giants        ADE by 12    100%  Adelaide Oval
+3:45pm ACDT             Adelaide     v     GWS Giants        ADE by 13    100%  Adelaide Oval
   Elo                                                          ADE by 21
   Home Ground                                                  ADE by 8
   Streak                                                       ADE by 1
@@ -152,6 +156,7 @@ Sat 20 Mar
   Travel                                                       ADE by 8
   Margin Rating                                                ADE by 17
   Form                                                         ADE by 6
+  Percentage                                                   ADE by 14
 
 7:40pm AEDT             St Kilda     v     Collingwood       COL by 10     74%  M.C.G.
   Elo                                                          COL by 13
@@ -163,6 +168,7 @@ Sat 20 Mar
   Travel                                                       –
   Margin Rating                                                COL by 8
   Form                                                         STK by 5
+  Percentage                                                   STK by 1
 
 Sun 21 Mar
 1:10pm AEDT      North Melbourne     v     Port Adelaide     NOR by 10     90%  Docklands
@@ -175,8 +181,9 @@ Sun 21 Mar
   Travel                                                       NOR by 8
   Margin Rating                                                NOR by 11
   Form                                                         NOR by 10
+  Percentage                                                   NOR by 1
 
-3:15pm AEDT            Melbourne     v     Essendon          MEL by 21     89%  M.C.G.
+3:15pm AEDT            Melbourne     v     Essendon          MEL by 23     89%  M.C.G.
   Elo                                                          MEL by 36
   Home Ground                                                  MEL by 8
   Streak                                                       MEL by 1
@@ -186,8 +193,9 @@ Sun 21 Mar
   Travel                                                       –
   Margin Rating                                                MEL by 24
   Form                                                         MEL by 43
+  Percentage                                                   MEL by 33
 
-3:10pm AWST           West Coast     v     Gold Coast        GCS by 11     60%  Perth Stadium
+3:10pm AWST           West Coast     v     Gold Coast        GCS by 11     65%  Perth Stadium
   Elo                                                          GCS by 9
   Home Ground                                                  WCE by 8
   Streak                                                       WCE by 1
@@ -197,6 +205,7 @@ Sun 21 Mar
   Travel                                                       WCE by 8
   Margin Rating                                                GCS by 5
   Form                                                         GCS by 12
+  Percentage                                                   GCS by 19
 ```
 
 Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `70%`. Beneath each game, one indented line per engine, heaviest consensus weight first, shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
@@ -223,7 +232,7 @@ $ awful round 2021 6
 
                                                                       Consensus
 Fri 23 Apr
-7:50pm AEST         GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 13 ✓     79%  Manuka Oval
+7:50pm AEST         GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 15 ✓     79%  Manuka Oval
   Elo                                                                   WBD by 14 ✓
   Home Ground                                                           GWS by 1 ✗
   Streak                                                                WBD by 9 ✓
@@ -233,6 +242,7 @@ Fri 23 Apr
   Travel                                                                –
   Margin Rating                                                         WBD by 13 ✓
   Form                                                                  WBD by 33 ✓
+  Percentage                                                            WBD by 30 ✓
 
 Sat 24 Apr
 1:45pm AEST            Geelong  136–39   West Coast        GEE by 97  GEE by 11 ✓     75%  Kardinia Park
@@ -245,8 +255,9 @@ Sat 24 Apr
   Travel                                                                GEE by 11 ✓
   Margin Rating                                                         GEE by 13 ✓
   Form                                                                  WCE by 1 ✗
+  Percentage                                                            GEE by 2 ✓
 
-1:45pm AEST         Gold Coast  100–60   Sydney            GCS by 40  SYD by 8 ✗      50%  Carrara
+1:45pm AEST         Gold Coast  100–60   Sydney            GCS by 40  SYD by 8 ✗      55%  Carrara
   Elo                                                                   SYD by 5 ✗
   Home Ground                                                           GCS by 8 ✓
   Streak                                                                GCS by 1 ✓
@@ -256,6 +267,7 @@ Sat 24 Apr
   Travel                                                                GCS by 8 ✓
   Margin Rating                                                         SYD by 1 ✗
   Form                                                                  SYD by 19 ✗
+  Percentage                                                            SYD by 10 ✗
 
 4:35pm AEST            Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 7 ✗      65%  Docklands
   Elo                                                                   CAR by 6 ✗
@@ -267,8 +279,9 @@ Sat 24 Apr
   Travel                                                                CAR by 15 ✗
   Margin Rating                                                         CAR by 7 ✗
   Form                                                                  BRI by 4 ✓
+  Percentage                                                            BRI by 14 ✓
 
-7:25pm AEST          Melbourne   82–48   Richmond          MEL by 34  RIC by 8 ✗      63%  M.C.G.
+7:25pm AEST          Melbourne   82–48   Richmond          MEL by 34  RIC by 8 ✗      68%  M.C.G.
   Elo                                                                   RIC by 9 ✗
   Home Ground                                                           MEL by 4 ✓
   Streak                                                                MEL by 12 ✓
@@ -278,8 +291,9 @@ Sat 24 Apr
   Travel                                                                –
   Margin Rating                                                         RIC by 3 ✗
   Form                                                                  RIC by 1 ✗
+  Percentage                                                            RIC by 3 ✗
 
-6:15pm AWST          Fremantle   99–48   North Melbourne   FRE by 51  FRE by 22 ✓    100%  Perth Stadium
+6:15pm AWST          Fremantle   99–48   North Melbourne   FRE by 51  FRE by 23 ✓    100%  Perth Stadium
   Elo                                                                   FRE by 35 ✓
   Home Ground                                                           FRE by 8 ✓
   Streak                                                                FRE by 6 ✓
@@ -289,9 +303,10 @@ Sat 24 Apr
   Travel                                                                FRE by 8 ✓
   Margin Rating                                                         FRE by 32 ✓
   Form                                                                  FRE by 38 ✓
+  Percentage                                                            FRE by 28 ✓
 
 Sun 25 Apr
-12:30pm AEST          Hawthorn  102–99   Adelaide          HAW by 3   HAW by 3 ✓      79%  York Park
+12:30pm AEST          Hawthorn  102–99   Adelaide          HAW by 3   HAW by 3 ✓      74%  York Park
   Elo                                                                   HAW by 5 ✓
   Home Ground                                                           HAW by 1 ✓
   Streak                                                                HAW by 1 ✓
@@ -301,8 +316,9 @@ Sun 25 Apr
   Travel                                                                –
   Margin Rating                                                         HAW by 4 ✓
   Form                                                                  ADE by 8 ✗
+  Percentage                                                            ADE by 1 ✗
 
-3:20pm AEST        Collingwood  85–109   Essendon          ESS by 24  COL by 5 ✗      95%  M.C.G.
+3:20pm AEST        Collingwood  85–109   Essendon          ESS by 24  COL by 6 ✗      95%  M.C.G.
   Elo                                                                   COL by 8 ✗
   Home Ground                                                           COL by 8 ✗
   Streak                                                                COL by 1 ✗
@@ -312,8 +328,9 @@ Sun 25 Apr
   Travel                                                                –
   Margin Rating                                                         COL by 8 ✗
   Form                                                                  COL by 3 ✗
+  Percentage                                                            COL by 10 ✗
 
-6:10pm ACST      Port Adelaide   93–39   St Kilda          POR by 54  POR by 19 ✓     85%  Adelaide Oval
+6:10pm ACST      Port Adelaide   93–39   St Kilda          POR by 54  POR by 21 ✓     85%  Adelaide Oval
   Elo                                                                   POR by 30 ✓
   Home Ground                                                           POR by 8 ✓
   Streak                                                                POR by 6 ✓
@@ -323,9 +340,10 @@ Sun 25 Apr
   Travel                                                                POR by 8 ✓
   Margin Rating                                                         POR by 29 ✓
   Form                                                                  POR by 21 ✓
+  Percentage                                                            POR by 29 ✓
 
 Tips this round   Consensus 5/9   Elo 5/9   Home Ground 6/9   Streak 8/9   Head to Head 4/9   Ladder 6/9   Break 3/9   Travel 4/5
-Margin Rating 5/9   Form 4/9
+Margin Rating 5/9   Form 4/9   Percentage 5/9
 ```
 
 The header sums up the round: how many games, when they're played and how many are done. Once games are played, the last line tallies how many each engine, and the consensus, tipped correctly, with the best highlighted. A game in progress shows its live score and `live` in place of a result.
@@ -340,7 +358,7 @@ $ awful round 2021 6        # in a 60-column terminal
 
                                     Consensus
 Fri 23 Apr
-7:50pm AEST      GWS  65–104   WBD  WBD by 13 ✓     79%
+7:50pm AEST      GWS  65–104   WBD  WBD by 15 ✓     79%
   Elo                                 WBD by 14 ✓
   Home Ground                         GWS by 1 ✗
   Streak                              WBD by 9 ✓
@@ -350,6 +368,7 @@ Fri 23 Apr
   Travel                              –
   Margin Rating                       WBD by 13 ✓
   Form                                WBD by 33 ✓
+  Percentage                          WBD by 30 ✓
 
 Sat 24 Apr
 1:45pm AEST      GEE  136–39   WCE  GEE by 11 ✓     75%
@@ -416,30 +435,31 @@ $ awful engines
 Engine results  ·  1,971 home-and-away games, 2017–2026
 
 Engine         Weight   Tips  Correct  Accuracy  Margin error
-Consensus           –  1,971    1,365     69.3%      27.1 pts
+Consensus           –  1,971    1,364     69.2%      26.9 pts
 Ladder             5%  1,971    1,252     63.5%      28.7 pts
 Home Ground       15%  1,971    1,146     58.1%      30.6 pts
-Streak            15%  1,971    1,162     59.0%      30.5 pts
+Streak            10%  1,971    1,162     59.0%      30.5 pts
 Head to Head      10%  1,971    1,175     59.6%      29.7 pts
 Break              5%  1,971    1,063     53.9%      31.1 pts
 Travel             5%  1,142      675     59.1%      30.8 pts
 Elo               35%  1,971    1,366     69.3%      26.6 pts
 Margin Rating      5%  1,971    1,376     69.8%      26.6 pts
 Form               5%  1,971    1,291     65.5%      27.8 pts
+Percentage         5%  1,971    1,302     66.1%      27.5 pts
 
 Accuracy by season
 
-Season  Consensus  Ladder  Home Ground  Streak  Head to Head  Break  Travel    Elo  Margin Rating   Form
-2026        72.0%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%  71.5%          72.5%  68.1%
-2025        74.4%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%  74.9%          74.4%  68.1%
-2024        65.7%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%  64.7%          66.2%  61.8%
-2023        68.6%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%  69.6%          69.1%  64.7%
-2022        74.2%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%  74.7%          75.3%  67.2%
-2021        66.2%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%  66.2%          67.7%  66.7%
-2020        69.3%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%  71.2%          71.9%  66.0%
-2019        69.7%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%  68.7%          68.2%  61.1%
-2018        67.7%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%  67.7%          69.2%  67.7%
-2017        64.6%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%  64.1%          64.1%  63.6%
+Season  Consensus  Ladder  Home Ground  Streak  Head to Head  Break  Travel    Elo  Margin Rating   Form  Percentage
+2026        71.5%   67.6%        60.9%   59.4%         65.7%  56.5%   62.1%  71.5%          72.5%  68.1%       72.5%
+2025        74.9%   66.7%        57.0%   65.7%         65.2%  50.7%   55.4%  74.9%          74.4%  68.1%       69.1%
+2024        65.2%   59.4%        58.9%   62.3%         60.9%  56.0%   59.8%  64.7%          66.2%  61.8%       64.7%
+2023        69.6%   60.9%        58.0%   61.4%         58.9%  50.7%   60.3%  69.6%          69.1%  64.7%       65.2%
+2022        74.2%   68.7%        60.1%   58.1%         60.6%  57.6%   60.5%  74.7%          75.3%  67.2%       67.2%
+2021        66.2%   64.6%        52.0%   53.0%         54.5%  52.5%   56.2%  66.2%          67.7%  66.7%       62.6%
+2020        70.6%   61.4%        56.9%   54.9%         54.9%  58.8%   63.1%  71.2%          71.9%  66.0%       66.0%
+2019        68.2%   57.6%        60.1%   55.6%         52.5%  56.1%   62.2%  68.7%          68.2%  61.1%       62.1%
+2018        67.7%   66.2%        58.1%   61.6%         62.6%  50.0%   52.5%  67.7%          69.2%  67.7%       68.2%
+2017        64.1%   61.6%        59.1%   56.1%         58.6%  51.5%   60.3%  64.1%          64.1%  63.6%       62.6%
 
 Accuracy is the share of tips that were right; draws count as correct. Margin error is the average gap between the
 predicted and actual margin.
@@ -453,7 +473,7 @@ Outside the season, once next season's first round isn't yet fixtured, plain `aw
 
 ### Weight the consensus
 
-Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Elo 35%, Home Ground 15%, Streak 15%, Head to Head 10%, and 5% each for Ladder, Travel, Break, Margin Rating and Form. Most were chosen by replaying the engines over 2017–2026, keeping every engine at 5% or more: they tipped 69.5% of games correctly, against 66.1% for the previous defaults. Elo carries just over a third of the decision, so it needs some support from the others to carry a game. Margin Rating and Form, the newest engines, start at 5%. `awful consensus` shows the current weights:
+Each engine has a **consensus weight**: the percentage of the decision it accounts for. The defaults are Elo 35%, Home Ground 15%, Streak 10%, Head to Head 10%, and 5% each for Ladder, Travel, Break, Margin Rating, Form and Percentage. Most were chosen by replaying the engines over 2017–2026, keeping every engine at 5% or more. Elo carries just over a third of the decision, so it needs some support from the others to carry a game. Margin Rating, Form and Percentage, the newest engines, start at 5%. `awful consensus` shows the current weights:
 
 ```
 $ awful consensus
@@ -462,13 +482,14 @@ Consensus weights
 Engine         Weight
 Ladder             5%  ━───────────────────  default
 Home Ground       15%  ━━━─────────────────  default
-Streak            15%  ━━━─────────────────  default
+Streak            10%  ━━──────────────────  default
 Head to Head      10%  ━━──────────────────  default
 Break              5%  ━───────────────────  default
 Travel             5%  ━───────────────────  default
 Elo               35%  ━━━━━━━─────────────  default
 Margin Rating      5%  ━───────────────────  default
 Form               5%  ━───────────────────  default
+Percentage         5%  ━───────────────────  default
 
 Change with  awful consensus set "Ladder=60"
              The other engines rebalance to total 100%.
@@ -486,8 +507,8 @@ Engines you leave out are scaled so the total stays 100%, keeping their proporti
 ```
 $ awful consensus set Ladder=24
 ✓ Consensus weights saved
-  Adjusted Home Ground to 12%, Streak to 12%, Head to Head to 8%, Break to 4%, Travel to 4%, Elo to
-28%, Margin Rating to 4%, Form to 4% so the total is 100%.
+  Adjusted Home Ground to 12%, Streak to 8%, Head to Head to 8%, Break to 4%, Travel to 4%, Elo to
+28%, Margin Rating to 4%, Form to 4%, Percentage to 4% so the total is 100%.
 ```
 
 Setting every engine explicitly to something other than 100% in total is rejected. `awful consensus reset` restores the defaults.
@@ -565,6 +586,7 @@ awful never sends contact details unless you set this variable.
 - **Elo engine:** gives every team a rating that starts at 1500 and moves after each result, finals included: up for a win, down for a loss, by more for a big margin or an upset. Playing at your home ground against a team that isn't is worth 40 rating points, and playing in your home region against a team that has travelled another 40. Between seasons each rating moves a fifth of the way back to 1500. It tips the higher-rated team once the ground is allowed for, by 0.17 points per rating point of difference, and tipped 69.3% of games correctly in 2017–2026.
 - **Margin Rating engine:** gives every team a rating in points that best explains all of this season's margins so far at once, so beating a strong team counts for more than beating a weak one. Playing at your home ground against a team that isn't is worth 6 points, and playing in your home region against a team that has travelled another 6. Each team starts the season at 60% of last season's final rating, and that starting point counts for 12 games' worth of results, so early-season ratings don't swing wildly. It tips the higher-rated team once the ground is allowed for, by the difference, and is the most accurate single engine (69.8% in 2017–2026).
 - **Form engine:** averages each team's margin over its last 8 games, across seasons and finals included, and tips the team in better form by two-thirds of the difference. With nothing to go on, or level form, it tips the listed home team by 1 point. Longer windows tip slightly better, but then it becomes a season-long rating like Elo; 8 games keeps it about current form (65.5% in 2017–2026).
+- **Percentage engine:** tips the team with the better percentage (points for as a percentage of points against) in this season's home-and-away games, on the idea that higher-scoring teams have the capacity to win more often. Each team's scoring from last season counts as 8 games' worth at the start of the season, so one blowout doesn't decide it. The margin is 0.74 points per percentage point of difference (66.1% in 2017–2026).
 
 ## What's coming
 
@@ -617,7 +639,7 @@ src/awful/
   ladder.py     ladder at any round
   queries.py    head-to-head, ground records, streaks, ladder positions
   rounds.py     which round to show
-  engines/      prediction framework (base.py) and engines (ladder.py, home_ground.py, streak.py, head_to_head.py, brk.py, travel.py, elo.py, margin_rating.py, form.py)
+  engines/      prediction framework (base.py) and engines (ladder.py, home_ground.py, streak.py, head_to_head.py, brk.py, travel.py, elo.py, margin_rating.py, form.py, percentage.py)
   venues.py     canonical ground names, time zones, home grounds and travel regions
   evaluation.py replays engines over past games to score them
   render.py     terminal views

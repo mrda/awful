@@ -203,7 +203,7 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
     path = str(tmp_path / "c.db")
     result = runner.invoke(app, ["--db", path, "consensus", "set", "Ladder=24"])
     assert result.exit_code == 0, result.output
-    # The others keep their 15:15:10:5:5:35:5:5 proportions within the remaining 76%.
+    # The others keep their 15:10:10:5:5:35:5:5:5 proportions within the remaining 76%.
     assert "Adjusted Home Ground to 12%" in result.output
     conn = db.connect(tmp_path / "c.db")
     weights = db.engine_weights(conn)
@@ -211,13 +211,14 @@ def test_consensus_set_rebalances_unmentioned(tmp_path):
     expected = {
         "Ladder": 24,
         "Home Ground": 12,
-        "Streak": 12,
+        "Streak": 8,
         "Head to Head": 8,
         "Break": 4,
         "Travel": 4,
         "Elo": 28,
         "Margin Rating": 4,
         "Form": 4,
+        "Percentage": 4,
     }
     assert weights == pytest.approx(expected)
 

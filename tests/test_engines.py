@@ -236,13 +236,14 @@ def test_default_weights(conn):
     defaults = {
         "Ladder": 5,
         "Home Ground": 15,
-        "Streak": 15,
+        "Streak": 10,
         "Head to Head": 10,
         "Break": 5,
         "Travel": 5,
         "Elo": 35,
         "Margin Rating": 5,
         "Form": 5,
+        "Percentage": 5,
     }
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
