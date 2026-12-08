@@ -53,6 +53,7 @@ def test_engine_order():
         "Travel",
         "Elo",
         "Margin Rating",
+        "Form",
     ]
 
 

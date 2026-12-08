@@ -143,3 +143,5 @@ A log of the prompts used to develop this project.
 70. What other prediction engine ideas did you previously recommend?
 
 71. Ok, let's lean into these. Please implement a "Margin Rating" prediction engine. Just give it a 5% consensus default for now.
+
+72. Let's add in the "Form" prediction engine as you suggested.
