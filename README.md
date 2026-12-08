@@ -95,7 +95,7 @@ $ awful
 
                                                              Consensus
 Wed 17 Mar
-7:30pm AEDT               Sydney     v     Geelong           SYD by 8      90%  S.C.G.
+7:30pm AEDT               Sydney     v     Geelong           SYD by 10     90%  S.C.G.
   Margin Rating                                                SYD by 13
   Elo                                                          SYD by 10
   Home Ground                                                  SYD by 8
@@ -108,7 +108,7 @@ Wed 17 Mar
   Ladder                                                       SYD by 3
 
 Thu 18 Mar
-5:10pm AWST            Fremantle     v     Western Bulldogs  FRE by 14     94%  Perth Stadium
+5:10pm AWST            Fremantle     v     Western Bulldogs  FRE by 23     94%  Perth Stadium
   Margin Rating                                                FRE by 20
   Elo                                                          FRE by 25
   Home Ground                                                  FRE by 8
@@ -134,7 +134,7 @@ Fri 19 Mar
   Ladder                                                       BRI by 1
 
 Sat 20 Mar
-12:35pm AEDT            Richmond     v     Carlton           CAR by 18     69%  M.C.G.
+12:35pm AEDT            Richmond     v     Carlton           CAR by 21     69%  M.C.G.
   Margin Rating                                                CAR by 14
   Elo                                                          CAR by 27
   Home Ground                                                  RIC by 8
@@ -146,7 +146,7 @@ Sat 20 Mar
   Form                                                         CAR by 34
   Ladder                                                       CAR by 6
 
-3:45pm ACDT             Adelaide     v     GWS Giants        ADE by 12    100%  Adelaide Oval
+3:45pm ACDT             Adelaide     v     GWS Giants        ADE by 20    100%  Adelaide Oval
   Margin Rating                                                ADE by 17
   Elo                                                          ADE by 21
   Home Ground                                                  ADE by 8
@@ -158,7 +158,7 @@ Sat 20 Mar
   Form                                                         ADE by 6
   Ladder                                                       ADE by 5
 
-7:40pm AEDT             St Kilda     v     Collingwood       COL by 9      66%  M.C.G.
+7:40pm AEDT             St Kilda     v     Collingwood       COL by 10     66%  M.C.G.
   Margin Rating                                                COL by 8
   Elo                                                          COL by 13
   Home Ground                                                  COL by 8
@@ -171,7 +171,7 @@ Sat 20 Mar
   Ladder                                                       COL by 2
 
 Sun 21 Mar
-1:10pm AEDT      North Melbourne     v     Port Adelaide     NOR by 8      90%  Docklands
+1:10pm AEDT      North Melbourne     v     Port Adelaide     NOR by 12     90%  Docklands
   Margin Rating                                                NOR by 11
   Elo                                                          NOR by 17
   Home Ground                                                  NOR by 8
@@ -183,7 +183,7 @@ Sun 21 Mar
   Form                                                         NOR by 10
   Ladder                                                       NOR by 1
 
-3:15pm AEDT            Melbourne     v     Essendon          MEL by 20     89%  M.C.G.
+3:15pm AEDT            Melbourne     v     Essendon          MEL by 29     89%  M.C.G.
   Margin Rating                                                MEL by 24
   Elo                                                          MEL by 36
   Home Ground                                                  MEL by 8
@@ -208,7 +208,7 @@ Sun 21 Mar
   Ladder                                                       GCS by 3
 ```
 
-Each game's line shows the **consensus**: the team backed by the greater share of engine weight, with the weighted average margin of the engines backing it, and (when there's more than one engine) the share of weight behind it, such as `70%`. Beneath each game, one indented line per engine, heaviest consensus weight first, shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
+Each game's line shows the **consensus**: the team backed by the greater share of engine weight, its predicted margin, and (when there's more than one engine) the share of weight behind it, such as `70%`. The margin blends every engine's margin by weight, scaled to match past results; it never changes who is tipped, and if the engines' margins lean the other way it shows the tip by 1 point. Beneath each game, one indented line per engine, heaviest consensus weight first, shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
@@ -232,7 +232,7 @@ $ awful round 2021 6
 
                                                                       Consensus
 Fri 23 Apr
-7:50pm AEST         GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 15 ✓     80%  Manuka Oval
+7:50pm AEST         GWS Giants  65–104   Western Bulldogs  WBD by 39  WBD by 21 ✓     80%  Manuka Oval
   Margin Rating                                                         WBD by 13 ✓
   Elo                                                                   WBD by 14 ✓
   Home Ground                                                           GWS by 1 ✗
@@ -245,7 +245,7 @@ Fri 23 Apr
   Ladder                                                                WBD by 28 ✓
 
 Sat 24 Apr
-1:45pm AEST            Geelong  136–39   West Coast        GEE by 97  GEE by 10 ✓     73%  Kardinia Park
+1:45pm AEST            Geelong  136–39   West Coast        GEE by 97  GEE by 11 ✓     73%  Kardinia Park
   Margin Rating                                                         GEE by 13 ✓
   Elo                                                                   GEE by 16 ✓
   Home Ground                                                           GEE by 8 ✓
@@ -257,7 +257,7 @@ Sat 24 Apr
   Form                                                                  WCE by 1 ✗
   Ladder                                                                WCE by 5 ✗
 
-1:45pm AEST         Gold Coast  100–60   Sydney            GCS by 40  SYD by 7 ✗      63%  Carrara
+1:45pm AEST         Gold Coast  100–60   Sydney            GCS by 40  SYD by 6 ✗      63%  Carrara
   Margin Rating                                                         SYD by 1 ✗
   Elo                                                                   SYD by 5 ✗
   Home Ground                                                           GCS by 8 ✓
@@ -269,7 +269,7 @@ Sat 24 Apr
   Form                                                                  SYD by 19 ✗
   Ladder                                                                SYD by 30 ✗
 
-4:35pm AEST            Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 7 ✗      64%  Docklands
+4:35pm AEST            Carlton  85–103   Brisbane Lions    BRI by 18  CAR by 2 ✗      64%  Docklands
   Margin Rating                                                         CAR by 7 ✗
   Elo                                                                   CAR by 6 ✗
   Home Ground                                                           CAR by 8 ✗
@@ -281,7 +281,7 @@ Sat 24 Apr
   Form                                                                  BRI by 4 ✓
   Ladder                                                                BRI by 2 ✓
 
-7:25pm AEST          Melbourne   82–48   Richmond          MEL by 34  RIC by 6 ✗      75%  M.C.G.
+7:25pm AEST          Melbourne   82–48   Richmond          MEL by 34  RIC by 5 ✗      75%  M.C.G.
   Margin Rating                                                         RIC by 3 ✗
   Elo                                                                   RIC by 9 ✗
   Home Ground                                                           MEL by 4 ✓
@@ -293,7 +293,7 @@ Sat 24 Apr
   Form                                                                  RIC by 1 ✗
   Ladder                                                                MEL by 8 ✓
 
-6:15pm AWST          Fremantle   99–48   North Melbourne   FRE by 51  FRE by 23 ✓    100%  Perth Stadium
+6:15pm AWST          Fremantle   99–48   North Melbourne   FRE by 51  FRE by 42 ✓    100%  Perth Stadium
   Margin Rating                                                         FRE by 32 ✓
   Elo                                                                   FRE by 35 ✓
   Home Ground                                                           FRE by 8 ✓
@@ -306,7 +306,7 @@ Sat 24 Apr
   Ladder                                                                FRE by 22 ✓
 
 Sun 25 Apr
-12:30pm AEST          Hawthorn  102–99   Adelaide          HAW by 3   HAW by 3 ✓      60%  York Park
+12:30pm AEST          Hawthorn  102–99   Adelaide          HAW by 3   HAW by 1 ✓      60%  York Park
   Margin Rating                                                         HAW by 4 ✓
   Elo                                                                   HAW by 5 ✓
   Home Ground                                                           HAW by 1 ✓
@@ -318,7 +318,7 @@ Sun 25 Apr
   Form                                                                  ADE by 8 ✗
   Ladder                                                                ADE by 25 ✗
 
-3:20pm AEST        Collingwood  85–109   Essendon          ESS by 24  COL by 6 ✗      86%  M.C.G.
+3:20pm AEST        Collingwood  85–109   Essendon          ESS by 24  COL by 7 ✗      86%  M.C.G.
   Margin Rating                                                         COL by 8 ✗
   Elo                                                                   COL by 8 ✗
   Home Ground                                                           COL by 8 ✗
@@ -330,7 +330,7 @@ Sun 25 Apr
   Form                                                                  COL by 3 ✗
   Ladder                                                                ESS by 5 ✓
 
-6:10pm ACST      Port Adelaide   93–39   St Kilda          POR by 54  POR by 21 ✓     82%  Adelaide Oval
+6:10pm ACST      Port Adelaide   93–39   St Kilda          POR by 54  POR by 30 ✓     82%  Adelaide Oval
   Margin Rating                                                         POR by 29 ✓
   Elo                                                                   POR by 30 ✓
   Home Ground                                                           POR by 8 ✓
@@ -358,7 +358,7 @@ $ awful round 2021 6        # in a 60-column terminal
 
                                     Consensus
 Fri 23 Apr
-7:50pm AEST      GWS  65–104   WBD  WBD by 15 ✓     80%
+7:50pm AEST      GWS  65–104   WBD  WBD by 21 ✓     80%
   Margin Rating                       WBD by 13 ✓
   Elo                                 WBD by 14 ✓
   Home Ground                         GWS by 1 ✗
@@ -371,7 +371,7 @@ Fri 23 Apr
   Ladder                              WBD by 28 ✓
 
 Sat 24 Apr
-1:45pm AEST      GEE  136–39   WCE  GEE by 10 ✓     73%
+1:45pm AEST      GEE  136–39   WCE  GEE by 11 ✓     73%
   Margin Rating                       GEE by 13 ✓
   Elo                                 GEE by 16 ✓
   Home Ground                         GEE by 8 ✓
@@ -435,7 +435,7 @@ $ awful engines
 Engine results  ·  1,971 home-and-away games, 2017–2026
 
 Engine         Weight   Tips  Correct  Accuracy  Margin error
-Consensus           –  1,971    1,384     70.2%      26.8 pts
+Consensus           –  1,971    1,384     70.2%      26.4 pts
 Ladder             3%  1,971    1,252     63.5%      28.7 pts
 Home Ground       10%  1,971    1,146     58.1%      30.6 pts
 Streak            10%  1,971    1,163     59.0%      29.9 pts
