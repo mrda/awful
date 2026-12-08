@@ -102,18 +102,10 @@ def test_round_tally_counts_played_games_only(client):
     assert consensus["tipped"] == 2 and consensus["correct"] == 2
 
 
-def test_season_tally_is_up_to_and_including_the_round(client):
-    past = client.get("/api/rounds/2026/2").json()["season_tally"]
-    assert past["tipped"] == 4  # rounds 1 and 2, all played; finals excluded
-    current = client.get("/api/rounds/2026/3").json()["season_tally"]
-    assert current == past  # round 3 is live, so nothing from it counts yet
-    future = client.get("/api/rounds/2026/4").json()["season_tally"]
-    assert future == past  # an upcoming round counts the games before it
-
-
-def test_season_tally_counts_draws_as_correct(client):
+def test_round_tally_counts_draws_as_correct(client):
     body = client.get("/api/rounds/2026/1").json()
-    assert body["season_tally"] == {"correct": 2, "tipped": 2}  # the draw counts as right
+    consensus = next(t for t in body["tally"] if t["name"] == "Consensus")
+    assert consensus["correct"] == 2 and consensus["tipped"] == 2  # the draw counts as right
 
 
 def test_unknown_season_and_round_are_friendly_404s(client):

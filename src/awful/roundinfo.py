@@ -8,7 +8,7 @@ render.py turns these records into terminal output; other front ends can use the
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from awful.engines import Prediction, consensus
@@ -122,6 +122,7 @@ class RoundInfo:
     played: int
     total: int
     off_season: bool
+    resting: list[TeamInfo] = field(default_factory=list)  # in the season, not in this round
 
 
 def round_info(
@@ -130,8 +131,12 @@ def round_info(
     predictions: dict[int, dict[str, Prediction]] | None,
     engine_names: list[str] | None,
     weights: dict[str, float] | None,
+    season_games: list[Game] | None = None,
 ) -> RoundInfo:
-    """Everything a round's view needs: game results, consensus, engine tips and tallies."""
+    """Everything a round's view needs: game results, consensus, engine tips and tallies.
+
+    `season_games` (the whole season's games) lets the view name the teams that have no
+    game this round; without it `resting` is empty."""
     predictions = predictions or {}
     names = list(engine_names or [])
     if weights is not None and names:
@@ -151,7 +156,29 @@ def round_info(
         played=sum(g.is_complete for g in rnd.games),
         total=len(rnd.games),
         off_season=rnd.off_season,
+        resting=_resting(rnd, season_games, teams),
     )
+
+
+def _resting(rnd: Round, season_games: list[Game] | None, teams: dict[int, Team]) -> list[TeamInfo]:
+    """Teams with a home-and-away game in the season but none in this round, by name.
+
+    Only teams that have fixtures this season count, so a club joining later (Tasmania)
+    appears once it has games. Finals rounds have no resting teams."""
+    if not season_games or any(g.is_final for g in rnd.games):
+        return []
+    season = {
+        team_id
+        for g in season_games
+        if not g.is_final
+        for team_id in (g.hteam_id, g.ateam_id)
+        if team_id is not None
+    }
+    in_round = {
+        team_id for g in rnd.games for team_id in (g.hteam_id, g.ateam_id) if team_id is not None
+    }
+    resting = [_team_info(teams, team_id) for team_id in season - in_round if team_id in teams]
+    return sorted((t for t in resting if t is not None), key=lambda t: t.name)
 
 
 def _team_info(teams: dict[int, Team], team_id: int | None) -> TeamInfo | None:

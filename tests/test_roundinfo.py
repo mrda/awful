@@ -31,6 +31,38 @@ def tally_by_name(round_info_value):
     return {entry.name: entry for entry in round_info_value.tally}
 
 
+# Teams without a game in the round
+
+
+def test_resting_teams_are_those_with_a_season_game_but_none_this_round():
+    season = [
+        game(2026, 1, ANTS, BEES),
+        game(2026, 1, CATS, DOGS),
+        game(2026, 2, ANTS, CATS),
+    ]
+    rnd = Round(2026, 2, "Round 2", [season[2]], False)
+    result = round_info(rnd, {t.id: t for t in TEAMS}, None, None, None, season_games=season)
+    names = {t.id: t.name for t in TEAMS}
+    assert [t.name for t in result.resting] == [names[BEES], names[DOGS]]
+
+
+def test_resting_is_empty_without_season_games_or_in_finals():
+    assert info([game(2026, 2, ANTS, CATS)]).resting == []
+    final = replace(game(2026, 2, ANTS, CATS), is_final=1)
+    season = [game(2026, 1, BEES, DOGS), final]
+    assert (
+        round_info(
+            Round(2026, 2, "Finals", [final], False),
+            {t.id: t for t in TEAMS},
+            None,
+            None,
+            None,
+            season_games=season,
+        ).resting
+        == []
+    )
+
+
 # Display names and labels
 
 

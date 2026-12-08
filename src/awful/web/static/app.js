@@ -101,7 +101,8 @@ function showAlert(message, retry) {
   $("games").replaceChildren();
   $("games").setAttribute("aria-busy", "false");
   $("round-head").hidden = true;
-  $("season-tally").hidden = true;
+  $("round-score").hidden = true;
+  $("resting").hidden = true;
   $("round-tally").hidden = true;
   $("retry").onclick = retry;
   $("retry").hidden = !retry;
@@ -116,24 +117,33 @@ function showLoading() {
   $("round-tally").hidden = true;
 }
 
-function renderSeasonTally(tally) {
-  const box = $("season-tally");
+function renderResting(teams) {
+  const line = $("resting");
+  line.hidden = !teams || teams.length === 0;
+  line.textContent = line.hidden
+    ? ""
+    : `Teams that didn't play this round: ${teams.map((team) => team.display).join(", ")}`;
+}
+
+function renderRoundScore(detail) {
+  const box = $("round-score");
   box.hidden = false;
-  if (!tally || tally.tipped === 0) {
+  const consensus = detail.tally?.find((entry) => entry.name === "Consensus");
+  if (!consensus || consensus.tipped === 0) {
     box.replaceChildren(
-      h("p", { class: "season-empty" }, "No games played yet this season. The tally starts with the first result."),
+      h("p", { class: "score-empty" }, "No results yet. The round score appears after the first game."),
     );
     return;
   }
-  const share = tally.correct / tally.tipped;
+  const share = consensus.correct / consensus.tipped;
+  const partial = detail.played < detail.total;
   box.replaceChildren(
-    h("div", { class: "season-label" }, "Consensus this season"),
+    h("div", { class: "score-label" }, partial ? "Round so far" : "Round score"),
     h(
       "div",
-      { class: "season-score" },
-      h("strong", {}, tally.correct),
-      ` of ${tally.tipped} right `,
-      h("span", { class: "season-pct" }, pct(share)),
+      { class: "score-line" },
+      h("strong", {}, `awful got ${consensus.correct} of ${consensus.tipped} right!`),
+      h("span", { class: "score-pct" }, pct(share)),
     ),
     h(
       "div",
@@ -158,16 +168,13 @@ function renderRoundHead(detail) {
 }
 
 function badge(team) {
-  const c = team.colours;
-  return h(
-    "span",
-    {
-      class: "badge",
-      style: { "--badge-bg": c.background, "--badge-fg": c.text, "--badge-ring": c.accent },
-      "aria-hidden": "true",
-    },
-    team.abbrev,
-  );
+  // Vertical stripes, left to right, with hard edges between them.
+  const stripes = team.colours;
+  const step = 100 / stripes.length;
+  const gradient = `linear-gradient(90deg, ${stripes
+    .map((colour, i) => `${colour} ${i * step}% ${(i + 1) * step}%`)
+    .join(", ")})`;
+  return h("span", { class: "badge", style: { "--badge-bg": gradient }, "aria-hidden": "true" });
 }
 
 function teamSide(team, { winner, loser }) {
@@ -281,9 +288,10 @@ function renderTally(tally) {
 
 function render(detail) {
   $("alert").hidden = true;
-  renderSeasonTally(detail.season_tally);
+  renderRoundScore(detail);
   renderRoundHead(detail);
   renderGames(detail.games);
+  renderResting(detail.resting);
   renderTally(detail.tally);
 }
 

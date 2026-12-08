@@ -119,9 +119,9 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   outline-offset: 2px;
 }
 
-/* --- season tally -------------------------------------------------------- */
+/* --- round score --------------------------------------------------------- */
 
-.season-tally {
+.round-score {
   display: grid;
   gap: 0.45rem;
   padding: 1rem 1.2rem;
@@ -131,11 +131,11 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   box-shadow: var(--shadow);
 }
 
-.season-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
-.season-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem; font-size: 1.05rem; }
-.season-score strong { font-family: var(--sans); font-size: 2rem; line-height: 1; }
-.season-pct { font-family: var(--sans); font-weight: 700; margin-left: auto; }
-.season-empty { font-size: 0.95rem; opacity: 0.85; }
+.score-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+.score-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+.score-line strong { font-size: 1.5rem; line-height: 1.15; font-weight: 700; }
+.score-pct { font-weight: 700; font-size: 1.5rem; margin-left: auto; }
+.score-empty { font-size: 0.95rem; opacity: 0.85; }
 
 .bar {
   height: 0.5rem;
@@ -152,6 +152,8 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 }
 
 /* --- round heading and alerts ------------------------------------------- */
+
+.resting { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.95rem; text-align: center; }
 
 .round-head { display: grid; gap: 0.2rem; }
 .round-head h2 { font-size: 1.5rem; }
@@ -244,10 +246,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   height: 2.5rem;
   border-radius: 50%;
   background: var(--badge-bg);
-  color: var(--badge-fg);
-  box-shadow: inset 0 0 0 3px var(--badge-ring), 0 2px 6px rgb(0 0 0 / 0.15);
-  font: 800 0.72rem/1 var(--sans);
-  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55), 0 2px 6px rgb(0 0 0 / 0.15);
 }
 
 .vs, .score {
