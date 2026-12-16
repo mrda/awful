@@ -263,13 +263,31 @@ function renderResting(teams) {
     : `Teams that didn't play this round: ${teams.map((team) => team.display).join(", ")}`;
 }
 
+// The consensus's running tally for the season, through this round (R35).
+function seasonLine(season) {
+  if (!season || season.tipped === 0) return null;
+  return h(
+    "p",
+    { class: "score-season" },
+    h(
+      "span",
+      {},
+      h("strong", {}, `${season.correct} of ${season.tipped}`),
+      ` tips right this season${season.so_far ? " so far" : ""}`,
+    ),
+    h("span", { class: "score-season-pct" }, pct(season.correct / season.tipped)),
+  );
+}
+
 function renderRoundScore(detail) {
   const box = $("round-score");
   box.hidden = false;
   const consensus = detail.tally?.find((entry) => entry.name === "Consensus");
   if (!consensus || consensus.tipped === 0) {
+    const season = seasonLine(detail.season);
     box.replaceChildren(
       h("p", { class: "score-empty" }, "No results yet. The round score appears after the first game."),
+      ...(season ? [season] : []),
     );
     return;
   }
@@ -288,6 +306,7 @@ function renderRoundScore(detail) {
       { class: "bar", role: "img", "aria-label": `${pct(share)} of tips right` },
       h("span", { style: { width: pct(share) } }),
     ),
+    ...[seasonLine(detail.season)].filter(Boolean),
   );
 }
 

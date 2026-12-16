@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from awful import db, teams
-from awful.engines import Engine, consensus_weights, load_engines, predict_games
+from awful.engines import Engine, Prediction, consensus_weights, load_engines, predict_games
 from awful.ladder import ladder
 from awful.roundinfo import (
     GameInfo,
@@ -25,6 +25,8 @@ from awful.roundinfo import (
     display_name,
     games_still_to_play,
     round_info,
+    season_games_to,
+    season_score,
 )
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game
@@ -177,12 +179,24 @@ def explanations(engines: list[Engine]) -> dict:
     return {e.name: [list(row) for row in e.explanation] for e in engines}
 
 
-def round_detail(
-    conn: sqlite3.Connection, year: int, number: int, engines: list[Engine] | None = None
-) -> dict:
-    """One round: its games, the engines' tips and the round tally.
+def season_predictions(
+    conn: sqlite3.Connection, year: int, engines: list[Engine]
+) -> dict[int, dict[str, Prediction]]:
+    """Every engine's tip for every home-and-away game of `year`, for round_detail."""
+    return predict_games(engines, [g for g in db.season_games(conn, year) if not g.is_final])
 
-    `engines` lets a caller that shows many rounds (awful static) load them once.
+
+def round_detail(
+    conn: sqlite3.Connection,
+    year: int,
+    number: int,
+    engines: list[Engine] | None = None,
+    predictions: dict[int, dict[str, Prediction]] | None = None,
+) -> dict:
+    """One round: its games, the engines' tips, the round tally and the season's tally.
+
+    A caller that shows many rounds (awful static) can load `engines` once and pass the
+    season's `predictions` (from season_predictions) rather than have them worked out again.
     """
     if year not in db.stored_years(conn):
         raise ApiError(404, f"No {year} season in the local data.")
@@ -193,15 +207,13 @@ def round_detail(
         engines = load_engines(conn)
     names = [e.name for e in engines]
     weights = consensus_weights(conn)
-    predictions = predict_games(engines, rnd.games)
-    info: RoundInfo = round_info(
-        rnd,
-        {t.id: t for t in db.teams(conn)},
-        predictions,
-        names,
-        weights,
-        season_games=db.season_games(conn, year),
-    )
+    teams = {t.id: t for t in db.teams(conn)}
+    season = db.season_games(conn, year)
+    known = predictions or {}
+    needed = [g for g in rnd.games + season_games_to(season, number) if g.id not in known]
+    predictions = {**known, **predict_games(engines, needed)}
+    info: RoundInfo = round_info(rnd, teams, predictions, names, weights, season_games=season)
+    score = season_score(season, number, teams, predictions, names, weights)
     return {
         "year": info.year,
         "number": info.number,
@@ -213,5 +225,6 @@ def round_detail(
         "games": [_game(g) for g in info.games],
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
+        "season": asdict(score) if score else None,
         "explanations": explanations(engines),
     }

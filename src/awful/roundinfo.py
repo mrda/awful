@@ -120,6 +120,15 @@ class TallyEntry:
 
 
 @dataclass(frozen=True)
+class SeasonScore:
+    """How often the consensus was right in a season's home-and-away games so far (R35)."""
+
+    correct: int
+    tipped: int
+    so_far: bool  # the season has home-and-away games after this round, or still to play
+
+
+@dataclass(frozen=True)
 class RoundInfo:
     year: int
     number: int
@@ -235,6 +244,37 @@ def _game_info(
         consensus_support=support,
         engines=engines,
     )
+
+
+def season_games_to(season_games: list[Game], number: int) -> list[Game]:
+    """The season's played home-and-away games up to and including round `number`."""
+    return [g for g in season_games if not g.is_final and g.round <= number and g.is_complete]
+
+
+def season_score(
+    season_games: list[Game],
+    number: int,
+    teams: dict[int, Team],
+    predictions: dict[int, dict[str, Prediction]],
+    engine_names: list[str],
+    weights: dict[str, float] | None,
+) -> SeasonScore | None:
+    """The consensus's running tally for the season, through round `number` (R35).
+
+    Counts played home-and-away games only, as the round tally does (draws count as
+    right); None until the consensus has tipped a played game this season.
+    """
+    names = sorted(engine_names, key=lambda name: -(weights or {}).get(name, 0.0))
+    correct = tipped = 0
+    for game in season_games_to(season_games, number):
+        tip = _game_info(game, predictions.get(game.id, {}), names, weights, teams).consensus
+        if tip is not None:
+            correct += bool(tip.correct)
+            tipped += 1
+    if not tipped:
+        return None
+    so_far = any(not g.is_final and (g.round > number or not g.is_complete) for g in season_games)
+    return SeasonScore(correct, tipped, so_far)
 
 
 def _weight(name: str, weights: dict[str, float] | None) -> float:

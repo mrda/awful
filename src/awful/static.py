@@ -143,11 +143,12 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
     rounds = 0
     for season in seasons["seasons"]:
         year = season["year"]
+        predictions = api.season_predictions(conn, year, engines)  # once, for every round
         for rnd in season["rounds"]:
             number = rnd["number"]
             if on_round:
                 on_round(year, number)
-            detail = api.round_detail(conn, year, number, engines)
+            detail = api.round_detail(conn, year, number, engines, predictions)
             del detail["explanations"]  # saved once, in data/engines.json
             write(f"data/rounds/{year}/{number}.json", _json(detail))
             write(f"data/ladder/{year}/{number}.json", _json(api.ladder_detail(conn, year, number)))

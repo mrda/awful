@@ -241,6 +241,18 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 .score-line strong { font-size: 1.5rem; line-height: 1.15; font-weight: 700; }
 .score-pct { font-weight: 700; font-size: 1.5rem; margin-left: auto; }
 .score-empty { font-size: 0.95rem; opacity: 0.85; }
+/* The season's running tally, under the bar: quieter than the round's own score. */
+.score-season {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+.score-season strong { font-weight: 700; }
+.score-season-pct { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .bar {
   height: 0.5rem;

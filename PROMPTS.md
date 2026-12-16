@@ -269,3 +269,7 @@ Don't we need to commit this directory, with a CNAME file in it, so that github 
 132. I'm getting this on the workflow run: Unable to resolve action `astral-sh/setup-uv@v10`, unable to find version `v10`
 
 133. Let's adda favicon to the statically generated site
+
+134. Let's add a new thing. I'd like to keep track of a per season score that the awful consensus footy tipper has got right. So in addition to "awful got 5 of 9 right!" I'd like a running tally, i.e. (40 or 45 tips correct this season). This should go under the bar graph and percentage.
+
+135. This should work for historical seasons and for the current season

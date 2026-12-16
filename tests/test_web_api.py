@@ -137,6 +137,47 @@ def test_api_never_writes_to_the_database(db_path, client):
     assert db_path.read_bytes() == before
 
 
+def test_season_tally_runs_through_the_round(client):
+    # Rounds 1 and 2 are played (2 of 2 right each, the draw counting as right); round 3's
+    # live game and round 4's games aren't played, and the final never counts (R35).
+    seasons = {n: client.get(f"/api/rounds/2026/{n}").json()["season"] for n in (1, 2, 3, 4)}
+    assert seasons[1] == {"correct": 2, "tipped": 2, "so_far": True}
+    assert seasons[2] == seasons[3] == seasons[4] == {"correct": 4, "tipped": 4, "so_far": True}
+
+
+def test_season_tally_for_a_finished_season_adds_up_its_rounds(tmp_path):
+    path = tmp_path / "awful.db"
+    conn = db.connect(path)
+    with conn:
+        store(
+            conn,
+            [
+                game(2025, 1, ANTS, BEES, 100, 60),
+                game(2025, 1, CATS, DOGS, 50, 90),
+                game(2025, 2, ANTS, DOGS, 60, 95),  # an upset or two along the way
+                game(2025, 2, BEES, CATS, 80, 40),
+                game(2025, 3, ANTS, CATS, 70, 75),
+                game(2025, 27, DOGS, ANTS, 80, 60, is_final=1),
+            ],
+        )
+    conn.close()
+    client = TestClient(create_app(path))
+    rounds = [client.get(f"/api/rounds/2025/{n}").json() for n in (1, 2, 3)]
+    tallies = [next(t for t in r["tally"] if t["name"] == "Consensus") for r in rounds]
+    season = rounds[-1]["season"]
+    assert season["tipped"] == 5 and not season["so_far"]
+    assert season["correct"] == sum(t["correct"] for t in tallies)
+
+
+def test_season_tally_waits_for_the_first_result(tmp_path):
+    path = tmp_path / "awful.db"
+    conn = db.connect(path)
+    with conn:
+        store(conn, [game(2025, 1, ANTS, BEES, 100, 60), game(2026, 1, BEES, CATS)])
+    conn.close()
+    assert TestClient(create_app(path)).get("/api/rounds/2026/1").json()["season"] is None
+
+
 def test_ladder_matches_the_round_it_is_shown_for(client):
     body = client.get("/api/ladder/2026/2").json()
     assert body["label"].startswith("after Round 2")
