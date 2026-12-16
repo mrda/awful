@@ -231,3 +231,13 @@ A log of the prompts used to develop this project.
 114. That sounds great! Please go ahead and implement.
 
 115. When executing a retune (awful retune) please print out the seed used, so the user knows what one was used.
+
+116. Let's add a new subcommand to "awful". I'd like to create a "static" option that builds a pure html, css, and javascript version of the application which could then be hosted on the public internet (we'll talk about setting that up later). What I mean for a static version is that each round of each year shall be visible from the website, along with the scoring consensus that the app gives for that round. To start with, let's plan this out into milestones, and an approach that I can approve.
+
+117. Why did you suggest "site" instead of "public_html" ?
+
+118. I'd like to use Github pages for hosting (and then I'll also use "awful update && awful serve" automated weekly during the season. Is public_html easier?
+
+119. For now, add the github action as a seperate milestone at the end of what we've planned. Let's progress with S1. No commits, I'll review the outputs.
+
+120. Ok, let's commit these changes.

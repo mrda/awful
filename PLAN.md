@@ -174,3 +174,82 @@ Read-only JSON, all from the local database:
 ## Notes
 
 - **Round score cost:** none beyond the round's own tally, which is already computed for the round.
+
+
+---
+
+# awful — Build Plan (static site)
+
+Implements `SPEC.md` R38: `awful static` builds a copy of the web app that any static host (GitHub Pages first) can serve, with every round of every stored season and the consensus for each. Same rules as before: each milestone ends with passing tests and a visual check. Nothing is committed until reviewed.
+
+## Approach
+
+The web page already gets everything from three read-only JSON endpoints (`/api/seasons`, `/api/rounds/{year}/{round}`, `/api/ladder/{year}/{round}`). `awful static` calls the same `web/api.py` functions ahead of time, saves each answer as a `.json` file, and copies the page (HTML, CSS, JS) alongside. The page gets one switch, "read from the server" or "read the saved files"; everything else is shared. So the CLI, `awful serve` and the static site all show identical tips, margins, ticks and tallies, and there is no second renderer to keep in step.
+
+No new dependencies.
+
+## Output
+
+```
+site/
+  .awful-static            marker: this folder was built by awful static (safe to replace)
+  index.html               opens on the round plain `awful` would show at build time
+  2026/6/index.html        one page per round, so /2026/6/ links and bookmarks work
+  404.html                 friendly "not found", linking back to the current round
+  static/app.css, app.js
+  data/build.json          build time and awful version
+  data/seasons.json        = /api/seasons
+  data/rounds/2026/6.json  = /api/rounds/2026/6, minus the engine explanations
+  data/ladder/2026/6.json  = /api/ladder/2026/6
+  data/engines.json        engine explanations, stored once instead of in every round
+```
+
+Every round page is the same small HTML shell, so the per-round pages cost almost nothing. JSON is written with sorted keys and fixed formatting, so an unchanged database gives unchanged files (only `build.json` changes).
+
+## Layout
+
+```
+src/awful/
+  cli.py            + `awful static [DIR] [--base-url PATH]`
+  static.py         the exporter: walk seasons and rounds, write JSON and pages,
+                    build in a temp folder and swap it in
+  web/
+    api.py          round explanations split out so they can be stored once
+    static/
+      index.html    asset links relative to a <base href>, filled in by serve and static
+      app.js        data source switch; routes relative to the base path;
+                    build-time note; static-only wording
+tests/
+  test_static.py    layout, JSON equal to the live API, base URL, marker/safety, errors
+```
+
+## The page, in static mode
+
+- **Data source:** `index.html` carries `<meta name="awful-data" content="static">` (or `"api"` from `awful serve`). In static mode `api()` maps `/api/rounds/2026/6` to `data/rounds/2026/6.json`, and so on. Explanations come from `data/engines.json`.
+- **Base path:** each page gets `<base href="/awful/">` (or `/`). Assets and data load relative to it, and URL routing (`/2026/6`) strips it first. `awful serve` uses `/`, so it behaves exactly as now.
+- **Opening round:** the site opens on the round from `seasons.json`'s `default`, i.e. the current round at build time.
+- **Build note:** a small, quiet line ("Tips as of Wed 16 Dec, 1:54pm") so visitors know it's a snapshot.
+- **Wording:** messages that tell the reader to run `awful update` are replaced by ones that make sense to a visitor ("This round isn't in the site yet").
+
+## Milestones
+
+- **S1 — Spec and plan.** R38 in SPEC.md (and `awful static` in R14), F8 updated, this plan.
+- **S2 — Page data source and base path.** The `awful-data` switch and `<base href>` in `index.html` and `app.js`; relative asset links; routes relative to the base. `awful serve` unchanged, which the existing web tests check.
+- **S3 — Exporter and command.** `static.py` and `awful static`: every stored season's rounds and ladders, `engines.json`, `build.json`, the page shells, `404.html`. Engines load once for the whole build. Temp-folder build and swap; replaces only an empty folder or a previous build (marker file). Friendly errors for a missing or old database or an unsafe target folder. Tests: file layout, each JSON equal to the live API's answer, base URL in pages, repeatable output, safety refusals.
+- **S4 — Static-only polish.** The build note; visitor-friendly wording; the styled 404 page; games in progress at build time shown with their score at that moment.
+- **S5 — Visual and link check.** Serve `site/` locally under a sub-path (as GitHub Pages would) with Python's `http.server`; follow every round link; screenshots at desktop (1280 px) and mobile (390 px), light and dark, extending `scripts/screenshots.py`.
+- **S6 — Docs.** README section for `awful static`; SPEC and PLAN status updated; `site/` added to `.gitignore`.
+- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful update` and `awful static site --base-url /awful/`, then deploys `site/` to GitHub Pages. To settle then: which database it uses (the committed `data/awful.db`, to keep the tuned consensus weights) and whether it commits the updated database back. Nothing is pushed or enabled on GitHub without your approval.
+
+## Decisions (proposed, for review)
+
+1. **Reuse the web page with saved JSON**, rather than generating plain HTML per round. One renderer, identical output to `awful serve`; the cost is that the site needs JavaScript (as `awful serve` already does).
+2. **Consensus weights:** every round uses the weights in the database at build time, as `awful round 2021 6` does. Engines only use games before each match, but weights tuned by `awful retune` have seen every stored season, so past rounds' consensus is slightly flattered. Recording the weights in force each week would fix this from now on, but there's no history to recover; left as future work.
+3. **Ladder included:** the ladder pop-up (R36) comes along, so the site matches the app.
+4. **Seasons:** every stored season, plus the current season's upcoming rounds.
+5. **Output folder:** `site/` by default (any folder can be given). With the GitHub Action (S7) the folder name doesn't matter to Pages.
+
+## Notes
+
+- **Size:** roughly 11 seasons × ~25 rounds, so ~275 round files and ~275 ladder files, a few MB in all; small for GitHub Pages.
+- **Build time:** one pass of the engines over the stored seasons, similar to `awful engines`; to be measured in S3.
