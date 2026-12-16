@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from awful import db
 from awful.engines.base import Engine, Matchup, Prediction, register
+from awful.grounds import Fit, GroundModel
 from awful.squiggle import Game
 from awful.venues import is_home_ground, travels
 
@@ -14,6 +15,10 @@ from awful.venues import is_home_ground, travels
 # playing in your home region against a team that has travelled.
 HOME_GROUND_POINTS = 6.0
 TRAVEL_POINTS = 6.0
+# Use the ground advantage learned from the data (SPEC R41) instead of the two above.
+# Off: walk-forward over 2019-2026 it tipped 17 fewer games right than the fixed points
+# (1,095 v 1,112 of 1,575; not significant). Switch on to check again as seasons are added.
+LEARNED_GROUND = False
 # How strongly ratings are pulled towards their starting point (last season's rating,
 # shrunk towards zero), in games' worth of evidence. Early in a season this keeps the
 # ratings sensible; by mid-season this season's results dominate.
@@ -64,11 +69,16 @@ class MarginRatingEngine(Engine):
         super().__init__(conn)
         self._names = {t.id: t.name for t in db.teams(conn)}
         self._games: dict[int, list[Game]] | None = None  # completed games by year
-        self._finals: dict[int, dict[int, float]] = {}  # year -> end-of-season ratings
-        self._solved: dict[tuple[int, int], dict[int, float]] = {}  # (year, games) -> ratings
+        # Ratings by (year, games counted, ground fit): the fit is the one for the game
+        # being tipped, so past games are judged with what was known then.
+        self._solved: dict[tuple[int, int, tuple[int, int] | None], dict[int, float]] = {}
+        self._grounds = GroundModel(conn) if LEARNED_GROUND else None
 
-    def advantage(self, home_id: int, away_id: int, venue: str) -> float:
-        """Points the ground is worth to the listed home team (may be negative)."""
+    def advantage(self, home_id: int, away_id: int, venue: str, fit: Fit | None = None) -> float:
+        """Points the ground is worth to the listed home team (may be negative): the learned
+        advantage from `fit` if given, else the fixed bonuses."""
+        if fit is not None:
+            return fit.advantage(home_id, away_id, venue)
         home, away = self._names.get(home_id, ""), self._names.get(away_id, "")
         ground = is_home_ground(home, venue) - is_home_ground(away, venue)
         region = travels(away, venue) - travels(home, venue)
@@ -88,17 +98,19 @@ class MarginRatingEngine(Engine):
         return self._games.get(year, [])
 
     def _prior(self, year: int) -> dict[int, float]:
-        """Starting ratings for `year`: last season's final ratings, shrunk towards 0."""
+        """Starting ratings for `year`: last season's final ratings, shrunk towards 0.
+
+        Last season's games are judged with the ground advantage known as `year` starts."""
         last = self._season(year - 1)
         if not last:
             return {}
-        if year - 1 not in self._finals:
-            self._finals[year - 1] = self._solve(year - 1, len(last))
-        return {team: CARRY_OVER * r for team, r in self._finals[year - 1].items()}
+        fit = self._grounds.season_start(year) if self._grounds is not None else None
+        final = self._solve(year - 1, len(last), fit)
+        return {team: CARRY_OVER * r for team, r in final.items()}
 
-    def _solve(self, year: int, count: int) -> dict[int, float]:
+    def _solve(self, year: int, count: int, fit: Fit | None) -> dict[int, float]:
         """Ratings from the first `count` completed games of `year`, and the prior."""
-        key = (year, count)
+        key = (year, count, fit.key if fit is not None else None)
         if key in self._solved:
             return self._solved[key]
         prior = self._prior(year)
@@ -117,7 +129,7 @@ class MarginRatingEngine(Engine):
             rhs[i] = PRIOR_GAMES * prior.get(team, 0.0)
         for g in games:
             h, a = index[g.hteam_id], index[g.ateam_id]
-            residual = g.hscore - g.ascore - self.advantage(g.hteam_id, g.ateam_id, g.venue)
+            residual = g.hscore - g.ascore - self.advantage(g.hteam_id, g.ateam_id, g.venue, fit)
             matrix[h][h] += 1
             matrix[a][a] += 1
             matrix[h][a] -= 1
@@ -128,13 +140,19 @@ class MarginRatingEngine(Engine):
         self._solved[key] = ratings
         return ratings
 
+    def _fit(self, matchup: Matchup) -> Fit | None:
+        if self._grounds is None:
+            return None
+        return self._grounds.at(matchup.year, matchup.round, matchup.start)
+
     def ratings(self, matchup: Matchup) -> dict[int, float]:
         """Every team's rating going into `matchup`, from results before its kickoff."""
         games = self._season(matchup.year)
         count = sum(g.start < matchup.start for g in games)
+        fit = self._fit(matchup)
         if count == 0:
             return self._prior(matchup.year)
-        return self._solve(matchup.year, count)
+        return self._solve(matchup.year, count, fit)
 
     # --- tipping ---------------------------------------------------------------
 
@@ -143,7 +161,7 @@ class MarginRatingEngine(Engine):
         margin = (
             ratings.get(matchup.home_id, 0.0)
             - ratings.get(matchup.away_id, 0.0)
-            + self.advantage(matchup.home_id, matchup.away_id, matchup.venue)
+            + self.advantage(matchup.home_id, matchup.away_id, matchup.venue, self._fit(matchup))
         )
         winner = matchup.home_id if margin >= 0 else matchup.away_id
         return Prediction(winner, margin=max(LEVEL_MARGIN, abs(margin)))

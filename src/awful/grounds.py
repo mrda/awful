@@ -144,6 +144,17 @@ class GroundModel:
             self._fits[key] = self._fit(year, cutoff, count)
         return self._fits[key]
 
+    def season_start(self, year: int) -> Fit:
+        """The fit from every result before `year`'s first round (or every stored result,
+        if `year` has no fixture yet)."""
+        starts = [start for (y, _), start in self._round_starts.items() if y == year]
+        cutoff = min(starts) if starts else (self._starts[-1] + 1 if self._starts else 0)
+        count = bisect_left(self._starts, cutoff)
+        key = (year, count)
+        if key not in self._fits:
+            self._fits[key] = self._fit(year, cutoff, count)
+        return self._fits[key]
+
     def latest(self, when: datetime) -> Fit:
         """The fit using every stored result before `when` (for `awful grounds`)."""
         moment = int(when.timestamp())

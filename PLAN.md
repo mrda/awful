@@ -339,12 +339,12 @@ tests/
 
 ## Milestones
 
-- **H1 — Spec.** R39 (walk-forward evaluation), R40 (weight history), R41 (learned ground advantage), R42 (`awful grounds`) in `SPEC.md`; F4 and F7 marked as specified.
-- **H2 — Walk-forward module.** `walkforward.py` on top of `retune.Cache`; tests.
-- **H3 — Walk-forward in the CLI.** `awful engines` and `awful retune` show it; screenshots at 60 and 120 columns. Record today's walk-forward score as the baseline for H6.
-- **H4 — Weight history.** Table, migration, writes from `consensus set` and `retune --apply`; round views, the web app and the static site use the weights in force at each round.
-- **H5 — Ground model.** `grounds.py` and `awful grounds`; tests with synthetic data, including a planted edge that changes between seasons and is followed.
-- **H6 — Engines use it.** Margin Rating, Elo, Home Ground; tune K, N, W, H and the abstain threshold walk-forward; compare with the H3 baseline; keep only what helps. Update explanations, README and screenshots.
+- **H1 — Spec (done).** R39 (walk-forward evaluation), R40 (weight history), R41 (learned ground advantage), R42 (`awful grounds`) in `SPEC.md`; F4 and F7 marked as specified.
+- **H2 — Walk-forward module (done).** `walkforward.py` on top of `retune.Cache`; tests.
+- **H3 — Walk-forward in the CLI (done).** `awful engines` and `awful retune` show it; checked at 60, 80 and 120 columns. Baseline: 1,102 of 1,575 (70.0%), margin error 26.0 points, 2019–2026.
+- **H4 — Weight history (done).** Table, migration, writes from `consensus set` and `retune --apply`; round views, the web app and the static site use the weights in force at each round.
+- **H5 — Ground model (done).** `grounds.py` and `awful grounds`; tests with synthetic data, including a planted edge that changes between seasons and is followed.
+- **H6 — Engines use it (done: kept off).** Margin Rating, Elo, Home Ground; tune K, N, W, H and the abstain threshold walk-forward; compare with the H3 baseline; keep only what helps. Update explanations, README and screenshots.
 
 ## Decisions (proposed, for review)
 
@@ -354,3 +354,19 @@ tests/
 4. **Home grounds are discovered from the fixture** (N ≥ 5 home games in the window), not listed by hand; secondary grounds get their own measured edge.
 5. **Home Ground abstains** below a 2-point edge, rather than always tipping someone.
 6. **Recency:** decaying weights over a 6-season window rather than all of history equally.
+
+## Results (H6)
+
+Walk-forward, 2019–2026, 1,575 games. Correct tips:
+
+| | Fixed bonuses | Learned (6 seasons, half-life 3, K = 30, N = 5) |
+|---|---|---|
+| Walk-forward consensus | **1,102** | 1,081 (all three engines learned) |
+| Margin Rating | **1,112** | 1,095 |
+| Elo | **1,105** | 1,096 |
+| Consensus, learned Home Ground only | **1,102** | 1,096 (abstains below 2 points) |
+
+- **Variants tried:** a league-only edge (no per-club edges), listed home grounds instead of discovered ones, a 3- or 10-season window with no decay, K from 10 to 100, N = 15, scaling the edges up, the fixed 6-point travel bonus with learned ground edges, and Home Ground abstaining below 0, 2 or 4 points. The closest was Margin Rating with a 10-season window (1,107). None beat the fixed bonuses.
+- **Significance:** on games where the two versions tipped differently, the fixed bonuses were right 64 to 47 times for Margin Rating (p = 0.13) and 70 to 61 for Elo (p = 0.49). Consistent, but not conclusive.
+- **Caveat:** the fixed bonuses were chosen by grid search over the same seasons, so this comparison slightly favours them.
+- **Outcome:** each engine has a `LEARNED_GROUND` switch, off. `awful grounds` reports the learned edges, which follow the data. Re-run the comparison as seasons are added (switch an engine on, then compare the Walk-forward line in `awful engines`).

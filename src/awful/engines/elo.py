@@ -8,9 +8,11 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 from dataclasses import dataclass
+from datetime import datetime
 
 from awful import db
 from awful.engines.base import Engine, Matchup, Prediction, register
+from awful.grounds import GroundModel
 from awful.venues import is_home_ground, travels
 
 # Every team starts at the average rating; ratings only move relative to each other.
@@ -24,6 +26,10 @@ MARGIN_SCALE = 60.0
 # for playing in your home region against a team that has travelled.
 HOME_GROUND_BONUS = 40.0
 TRAVEL_BONUS = 40.0
+# Use the ground advantage learned from the data (SPEC R41) instead of the two bonuses.
+# Off: walk-forward over 2019-2026 it tipped 9 fewer games right than the fixed bonuses
+# (1,096 v 1,105 of 1,575; not significant). Switch on to check again as seasons are added.
+LEARNED_GROUND = False
 # Between seasons each rating moves this share of the way back to average.
 SEASON_REGRESSION = 0.2
 # Predicted margin per rating point of advantage, fitted to 2018-2026 results (0.166).
@@ -77,11 +83,19 @@ class EloEngine(Engine):
         super().__init__(conn)
         self._names = {t.id: t.name for t in db.teams(conn)}
         self._history: dict[int, list[_Rating]] | None = None
+        self._grounds = GroundModel(conn) if LEARNED_GROUND else None
 
     # --- ratings ---------------------------------------------------------------
 
-    def _advantage(self, home_id: int, away_id: int, venue: str) -> float:
-        """Rating points the ground is worth to the listed home team (may be negative)."""
+    def _advantage(
+        self, home_id: int, away_id: int, venue: str, when: tuple[int, int, datetime] | None = None
+    ) -> float:
+        """Rating points the ground is worth to the listed home team (may be negative).
+
+        `when` is the game's (year, round, kickoff), for the learned advantage."""
+        if self._grounds is not None and when is not None:
+            fit = self._grounds.at(*when)
+            return fit.advantage(home_id, away_id, venue) / POINTS_PER_RATING
         home, away = self._names.get(home_id, ""), self._names.get(away_id, "")
         ground = is_home_ground(home, venue) - is_home_ground(away, venue)
         region = travels(away, venue) - travels(home, venue)
@@ -98,7 +112,8 @@ class EloEngine(Engine):
         for game in games:
             home = _carried(history.get(game.hteam_id), game.year)
             away = _carried(history.get(game.ateam_id), game.year)
-            gap = home - away + self._advantage(game.hteam_id, game.ateam_id, game.venue)
+            when = (game.year, game.round, game.start)
+            gap = home - away + self._advantage(game.hteam_id, game.ateam_id, game.venue, when)
             change = K * (_score(game.hscore - game.ascore) - _expected(gap))
             start = int(game.start.timestamp())
             history.setdefault(game.hteam_id, []).append(_Rating(start, game.year, home + change))
@@ -119,7 +134,12 @@ class EloEngine(Engine):
         gap = (
             self.rating(matchup.home_id, matchup)
             - self.rating(matchup.away_id, matchup)
-            + self._advantage(matchup.home_id, matchup.away_id, matchup.venue)
+            + self._advantage(
+                matchup.home_id,
+                matchup.away_id,
+                matchup.venue,
+                (matchup.year, matchup.round, matchup.start),
+            )
         )
         winner = matchup.home_id if gap >= 0 else matchup.away_id
         margin = max(LEVEL_MARGIN, abs(gap) * POINTS_PER_RATING)

@@ -20,6 +20,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Find out how an engine works](#find-out-how-an-engine-works)
   - [Weight the consensus](#weight-the-consensus)
   - [Retune the consensus](#retune-the-consensus)
+  - [See what home grounds are worth](#see-what-home-grounds-are-worth)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
   - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
@@ -89,6 +90,8 @@ $ awful --help
 │ round      Show a round and its predictions.                                 │
 │ ladder     Show the premiership ladder for a season.                         │
 │ retune     Search for the consensus weights that tip the most games right.   │
+│ grounds    Show what each club's home grounds are worth, as awful measures   │
+│            them now.                                                         │
 │ serve      Serve the web front end on this machine (read-only; never         │
 │            downloads data).                                                  │
 │ static     Build a static copy of the web app for hosting (read-only; never  │
@@ -600,6 +603,7 @@ Engine results  ·  1,971 home-and-away games, 2017–2026
 
 Engine         Weight   Tips  Correct  Accuracy  Margin error
 Consensus           –  1,971    1,381     70.1%      26.4 pts
+Walk-forward        –  1,575    1,102     70.0%      26.0 pts
 Ladder             3%  1,971    1,252     63.5%      28.7 pts
 Home Ground       10%  1,971    1,146     58.1%      30.6 pts
 Streak            10%  1,971    1,163     59.0%      29.9 pts
@@ -615,6 +619,7 @@ Accuracy by season (%)
 
                2026  2025  2024  2023  2022  2021  2020  2019  2018  2017
 Consensus      72.9  73.9  66.2  69.6  74.7  68.2  71.9  69.2  69.2  65.2
+Walk-forward   72.0  73.9  65.7  68.6  74.2  68.2  70.6  66.7     –     –
 Ladder         67.6  66.7  59.4  60.9  68.7  64.6  61.4  57.6  66.2  61.6
 Home Ground    60.9  57.0  58.9  58.0  60.1  52.0  56.9  60.1  58.1  59.1
 Streak         62.3  64.3  63.3  62.3  59.6  51.5  52.9  55.1  61.6  55.1
@@ -626,13 +631,18 @@ Margin Rating  72.5  74.4  66.2  69.1  75.3  67.7  71.9  68.2  69.2  64.1
 Form           68.1  68.1  61.8  64.7  67.2  66.7  66.0  61.1  67.7  63.6
 Percentage     72.5  69.1  64.7  65.2  67.2  62.6  66.0  62.1  68.2  62.6
 
-Accuracy is the share of tips that were right; draws count as correct. Margin error is the average 
+Accuracy is the share of tips that were right; draws count as correct. Margin error is the average
 gap between the predicted and actual margin.
-Engines only see results from before each game. Engines that abstain (Travel, when both teams are 
+Engines only see results from before each game. Engines that abstain (Travel, when both teams are
 local or both travel) are scored on the games they tipped. The consensus uses the current weights.
+Walk-forward is the consensus with each season's weights tuned only on the seasons before it
+(2019–2026), so it never learns from the games it scores. Engine constants were chosen using every
+stored season.
 ```
 
-Accuracy is the share of tips that were right; draws count as correct, as in standard tipping competitions. Margin error is the average gap between predicted and actual margin. The best figure in each season is highlighted. On narrower terminals the per-season table turns on its side, with engines as rows, and the oldest seasons are dropped if it still doesn't fit. Travel shows fewer tips because it abstains when both teams are local or both travel. Scoring takes about a second.
+Accuracy is the share of tips that were right; draws count as correct, as in standard tipping competitions. Margin error is the average gap between predicted and actual margin. The best figure in each season is highlighted. On narrower terminals the per-season table turns on its side, with engines as rows, and the oldest seasons are dropped if it still doesn't fit. Travel shows fewer tips because it abstains when both teams are local or both travel.
+
+**Walk-forward** is the honest line. The current consensus weights were tuned on these same games, so the Consensus row flatters itself a little. Walk-forward instead tips each season from the third stored one (2019 now) with weights tuned only on the seasons before it, so it never learns from the games it scores. Its seasons before then show `–`. The engines' own constants were still chosen using every stored season, and the note under the table says so. Scoring and tuning take about five seconds.
 
 Outside the season, once next season's first round isn't yet fixtured, plain `awful` shows this view instead of a round.
 
@@ -715,11 +725,49 @@ Held-out seasons    Correct    Accuracy    Margin error
 Retuned               1,370       69.5%        26.4 pts
 Current weights       1,381       70.1%        26.4 pts
 Equal weights         1,353       68.6%        26.6 pts
+...
+Walk-forward       Correct    Accuracy    Margin error
+Retuned              1,102       70.0%        26.0 pts
+Current weights      1,115       70.8%        25.9 pts
+Equal weights        1,092       69.3%        26.1 pts
 ```
 
-The first comparison is flattering by design: weights tuned on every game will always do at least as well on those games. The held-out table is the honest one. For each season it tunes on the other seasons and scores the season the weights never saw. If retuned weights don't beat your current ones there, the gain is probably chance.
+The first comparison is flattering by design: weights tuned on every game will always do at least as well on those games. The held-out tables are the honest ones. **Held-out seasons** tunes on every other season and scores the season the weights never saw. **Walk-forward** is stricter: it tunes only on earlier seasons, as you would have had to at the time, and scores 2019 onwards. If retuned weights don't beat your current ones there, the gain is probably chance.
 
 Nothing is saved unless you add `--apply`, which stores the best weights like `awful consensus set` does (undo with `awful consensus reset`). `--min` sets the smallest share any engine may have (default 3%), `--restarts` the number of random starting points (default 20), and `--seed` makes a run repeatable (the seed used is printed at the end, 0 unless you say otherwise). It takes about 15 seconds.
+
+Every change to the weights, whether from `awful consensus set`, `awful consensus reset` or `awful retune --apply`, is recorded with the time it was made. Rounds that started before a change keep the weights they were shown with, in the terminal, on the web page and on the static site. So a past round's consensus is the one awful actually gave at the time.
+
+### See what home grounds are worth
+
+`awful grounds` shows how many points each club gains at each of its home grounds. awful measures this from the stored results every time you ask, so the figures follow the data as new seasons are added:
+
+```
+$ awful grounds
+Ground advantage  ·  seasons 2021–2026
+
+League edge  +6.6 pts  at one of your home grounds
+Travel edge  +1.7 pts  at home in your region against a team that has travelled
+
+Club              Ground              Edge                Games
+Adelaide          Adelaide Oval       +5.6  ━━━━━━──────     69
+Brisbane Lions    Gabba               +6.1  ━━━━━━━─────     65
+Carlton           Docklands           +9.4  ━━━━━━━━━━──     35
+                  M.C.G.              +2.8  ━━━─────────     30
+Collingwood       M.C.G.              +4.6  ━━━━━───────     54
+                  Docklands           +4.5  ━━━━━───────     12
+Essendon          Docklands           +6.0  ━━━━━━━─────     39
+                  M.C.G.              +4.4  ━━━━━───────     25
+Fremantle         Perth Stadium       +4.9  ━━━━━───────     65
+Geelong           Kardinia Park      +10.4  ━━━━━━━━━━━─     56
+...
+```
+
+Name a club to see just that one: `awful grounds geelong`, `awful grounds GEE` or the start of a name all work.
+
+**How it's measured:** the last six seasons of home-and-away results, with each season counting half as much as one three seasons more recent. Each margin is explained by both teams' strength that season, a league-wide edge for playing at one of your home grounds, an extra edge for each club at each ground, and a travel edge. Separating out strength stops a good club from looking like it has a big home advantage when it's simply good. A ground counts as one of a club's home grounds once the club has hosted at least five games there in the window, so secondary grounds such as York Park or Manuka get their own figure. Each club's extra edge is pulled towards zero with the weight of 30 games, so a club with only a few games at a ground stays close to the league average.
+
+**Why the engines don't use it (yet):** Home Ground, Elo and Margin Rating can each switch to these measured edges in place of their fixed bonuses. Tested walk-forward over 2019–2026, none of them tipped better than with the fixed bonuses: Margin Rating got 1,095 of 1,575 games right against 1,112, and Elo 1,096 against 1,105. None of the differences is statistically significant, but none favours the measured edges either, so the fixed bonuses stay for now. The switches (`LEARNED_GROUND` in each engine) make it easy to check again as more seasons are added.
 
 ### Update the data
 
@@ -781,11 +829,12 @@ awful never sends contact details unless you set this variable.
 ## How it works
 
 - **Data:** fixtures and results for the last 10 completed seasons, plus the current season and next season's fixture, are stored in SQLite. Each season is saved as soon as it downloads, so an interrupted first run resumes where it stopped.
-- **Grounds:** Squiggle has used several names for some grounds over the years (Marvel Stadium and Docklands, for example). awful merges them so records at a ground aren't split.
+- **Grounds:** Squiggle has used several names for some grounds over the years (Marvel Stadium and Docklands, for example). awful merges them so records at a ground aren't split. What each club's home grounds are worth is measured from the results whenever it's needed (`awful grounds`).
 - **Ladder:** computed from stored results for any season and round (4 points for a win, 2 for a draw, ties broken by percentage). It is tested against Squiggle's official standings.
 - **Queries:** ladder positions, head-to-head records, records at a ground and current streaks are available to the prediction engines.
 - **Prediction engines:** each engine is a named plugin that answers one question: for these two teams at this ground, who wins? Engines only see results from before the game they're tipping, so past rounds show honest tips. `awful engines explain` describes each one in detail.
-- **Consensus:** a weighted vote of the engines picks the winner; the margin blends every engine's margin by weight, scaled to match past results.
+- **Consensus:** a weighted vote of the engines picks the winner; the margin blends every engine's margin by weight, scaled to match past results. Each round uses the weights in force when it started.
+- **Honest scoring:** `awful engines` and `awful retune` also score the consensus walk-forward, with each season's weights tuned only on the seasons before it.
 - **Ladder engine:** tips the team higher on the ladder going into the round. For the Opening Round and Round 1 it uses last season's final ladder; a team with no previous ladder position (such as a new club) ranks last, and ties go to the home team. Its predicted margin per ladder position between the teams grows as the season firms up: 0.9 points in the first two rounds (last season's ladder is a weak guide), 1.3 in Rounds 2–5 and 2.5 from Round 6, fitted to 2018–2026 results.
 - **Home Ground engine:** tips the team playing at its home ground, by 8 points, which is the average home-ground advantage in 2017–2026. The MCG is home to Collingwood, Richmond, Melbourne and Hawthorn; Docklands to St Kilda, the Western Bulldogs, North Melbourne, Essendon and Carlton; other clubs have their own grounds (the SCG for Sydney, for example). Secondary grounds such as Marrara, Manuka, Traeger Park, Bellerive, Eureka and York Park don't count. If the ground is home to both teams (Collingwood v Richmond at the MCG), it tips the listed home team by half that. If it's home to neither (Adelaide v Melbourne in Darwin), it tips the listed home team by 1 point.
 - **Streak engine:** scores each team by its current run this season going into the round: +1 per consecutive win, −1 per consecutive loss, and 0 after a draw. It tips the higher score by 2.8 points per point of difference. Counting losing runs makes streaks a much better guide to the margin than winning runs alone. Level scores, including the start of the season, go to the listed home team by 1 point.
@@ -812,13 +861,13 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`) and the static site (`awful static`).
+All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`), the static site (`awful static`), walk-forward scoring, a history of consensus weights and measured ground advantage (`awful grounds`).
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
 - **F1:** the web page's remaining features: engine scores and changing weights.
 - **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt weekly during the season by a GitHub Action. The Action is written (`.github/workflows/pages.yml`) and is waiting for Pages to be switched on.
-- **F2–F7:** ways to tip better, such as consensus weights that change through the season, a Scoring Shots engine and ground-specific home advantage.
+- **F2, F3, F5, F6:** ways to tip better, such as consensus weights that change through the season and a Scoring Shots engine.
 
 ## Development
 

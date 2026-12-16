@@ -186,3 +186,52 @@ def test_grounds_command_unknown_club(stored):
     result = runner.invoke(app, ["--db", str(stored), "grounds", "Wombats"])
     assert result.exit_code == 1
     assert "No club called 'Wombats'" in result.output
+
+
+# --- engines with the learned advantage switched on --------------------------------
+
+
+@pytest.fixture
+def learned(conn, monkeypatch):
+    from awful.engines import elo, home_ground, margin_rating
+
+    for module in (elo, home_ground, margin_rating):
+        monkeypatch.setattr(module, "LEARNED_GROUND", True)
+    planted = {ANTS: 20.0, BEES: 0.0, CATS: 0.0, DOGS: 0.0}
+    store(conn, fixture_games(range(2023, 2025), lambda _y, t: planted[t]))
+    return conn
+
+
+def matchup(home, away, venue):
+    from awful.engines import Matchup
+
+    return Matchup(2025, 1, home, away, venue, datetime(2025, 3, 20, tzinfo=UTC))
+
+
+def test_home_ground_tips_the_bigger_learned_edge(learned):
+    from awful.engines.home_ground import HomeGroundEngine
+
+    engine = HomeGroundEngine(learned)
+    fit = GroundModel(learned).at(2025, 1, datetime(2025, 3, 20, tzinfo=UTC))
+    tip = engine.predict(matchup(BEES, ANTS, OVAL[ANTS]))  # Ants away, but at their oval
+    assert tip.winner_id == ANTS
+    assert tip.margin == pytest.approx(fit.edge(ANTS, OVAL[ANTS]))
+    assert engine.predict(matchup(BEES, CATS, "Neutral Oval")) is None  # no edge: abstains
+
+
+def test_elo_and_margin_rating_use_the_learned_advantage(learned):
+    from awful.engines.elo import POINTS_PER_RATING, EloEngine
+    from awful.engines.margin_rating import MarginRatingEngine
+
+    fit = GroundModel(learned).at(2025, 1, datetime(2025, 3, 20, tzinfo=UTC))
+    at_ants = matchup(ANTS, BEES, OVAL[ANTS])
+    when = (2025, 1, at_ants.start)
+    elo_engine = EloEngine(learned)
+    assert elo_engine._advantage(ANTS, BEES, OVAL[ANTS], when) == pytest.approx(
+        fit.advantage(ANTS, BEES, OVAL[ANTS]) / POINTS_PER_RATING
+    )
+    assert elo_engine.predict(at_ants).winner_id == ANTS
+    mr_engine = MarginRatingEngine(learned)
+    assert mr_engine.predict(at_ants).winner_id == ANTS
+    neutral = mr_engine.predict(matchup(ANTS, BEES, "Neutral Oval"))
+    assert neutral.margin < mr_engine.predict(at_ants).margin
