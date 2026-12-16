@@ -127,3 +127,69 @@ def test_consensus_set_records_history(season):
     assert result.exit_code == 0, result.output
     assert len(db.weight_snapshots(conn)) >= 2
     conn.close()
+
+
+def test_after_the_latest_change_rounds_follow_the_live_weights(conn, monkeypatch):
+    change_weights(conn, None, now=at(2026, 3, 1))  # reset: records today's defaults
+    first = engine_classes()[0]
+    monkeypatch.setattr(first, "default_weight", first.default_weight + 5)  # a new release
+    assert consensus_weights(conn, at=at(2026, 6, 1)) == consensus_weights(conn)
+    assert consensus_weights(conn, at=at(2026, 6, 1))[first.name] == first.default_weight
+    # Before the reset, the defaults of the time still hold.
+    assert consensus_weights(conn, at=at(2026, 2, 1))[first.name] == first.default_weight - 5
+
+
+def test_engines_added_later_count_for_nothing_in_past_rounds(conn):
+    names = list(defaults())
+    db.save_weight_change(
+        conn,
+        None,
+        [(at(2025, 1, 1), {n: 100.0 / (len(names) - 1) for n in names[:-1]}),
+         (at(2026, 1, 1), defaults())],
+    )  # fmt: skip
+    past = consensus_weights(conn, at=at(2025, 6, 1))
+    assert past[names[-1]] == 0.0
+    assert sum(past.values()) == pytest.approx(100)
+
+
+def test_a_failed_change_saves_nothing(conn, monkeypatch):
+    names = list(defaults())
+
+    def broken(*_args):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(db, "_record_weights", broken)
+    with pytest.raises(RuntimeError):
+        change_weights(conn, dict.fromkeys(names, 10.0), now=at(2026, 3, 1))
+    assert db.engine_weights(conn) == {}
+    assert db.weight_snapshots(conn) == []
+
+
+def test_predicted_ladder_tips_each_game_with_its_own_rounds_weights(tmp_path, monkeypatch):
+    conn = db.connect(tmp_path / "awful.db")
+    # Round 1 has a postponed game; round 2 is unplayed.
+    store(
+        conn,
+        [
+            game(2026, 1, ANTS, BEES, 90, 60),
+            game(2026, 1, CATS, DOGS),
+            game(2026, 2, BEES, CATS),
+            game(2026, 2, DOGS, ANTS, day=1),
+        ],
+    )
+    games = db.season_games(conn, 2026)
+    between = games[0].start.replace(hour=23)
+    seen = []
+    real = api.consensus
+
+    def spy(home_id, predictions, weights=None):
+        seen.append((home_id, weights["Ladder"]))
+        return real(home_id, predictions, weights)
+
+    monkeypatch.setattr(api, "consensus", spy)
+    change_weights(conn, dict.fromkeys(defaults(), 0.0) | {"Ladder": 100.0}, now=between)
+    api.ladder_detail(conn, 2026, 2)
+    by_home = dict(seen)
+    assert by_home[CATS] == defaults()["Ladder"]  # round 1's game: round 1's weights
+    assert by_home[BEES] == 100  # round 2's game: round 2's weights
+    conn.close()

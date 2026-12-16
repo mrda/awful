@@ -636,13 +636,14 @@ gap between the predicted and actual margin.
 Engines only see results from before each game. Engines that abstain (Travel, when both teams are
 local or both travel) are scored on the games they tipped. The consensus uses the current weights.
 Walk-forward is the consensus with each season's weights tuned only on the seasons before it
-(2019–2026), so it never learns from the games it scores. Engine constants were chosen using every
+(2019–2026), so it never learns from the games it scores. The tuning uses awful retune's defaults
+(every engine at least 3%, 20 random starts, seed 0). Engine constants were chosen using every
 stored season.
 ```
 
 Accuracy is the share of tips that were right; draws count as correct, as in standard tipping competitions. Margin error is the average gap between predicted and actual margin. The best figure in each season is highlighted. On narrower terminals the per-season table turns on its side, with engines as rows, and the oldest seasons are dropped if it still doesn't fit. Travel shows fewer tips because it abstains when both teams are local or both travel.
 
-**Walk-forward** is the honest line. The current consensus weights were tuned on these same games, so the Consensus row flatters itself a little. Walk-forward instead tips each season from the third stored one (2019 now) with weights tuned only on the seasons before it, so it never learns from the games it scores. Its seasons before then show `–`. The engines' own constants were still chosen using every stored season, and the note under the table says so. Scoring and tuning take about five seconds.
+**Walk-forward** is the honest line. The current consensus weights were tuned on these same games, so the Consensus row flatters itself a little. Walk-forward instead tips each season from the third stored one (2019 now) with weights tuned only on the seasons before it, so it never learns from the games it scores. Its seasons before then show `–`. The tuning uses `awful retune`'s default settings (every engine at least 3%, 20 random starts, seed 0), so it can differ from a retune run with other options. The engines' own constants were still chosen using every stored season, and the note under the table says so. Scoring and tuning take about five seconds.
 
 Outside the season, once next season's first round isn't yet fixtured, plain `awful` shows this view instead of a round.
 

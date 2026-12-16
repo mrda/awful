@@ -465,7 +465,8 @@ def engines_view(
         notes.append(
             f"Walk-forward is the consensus with each season's weights tuned only on the "
             f"seasons before it ({since}), so it never learns from the games it scores. "
-            f"Engine constants were chosen using every stored season."
+            f"The tuning uses awful retune's defaults (every engine at least 3%, 20 random "
+            f"starts, seed 0). Engine constants were chosen using every stored season."
         )
     return Group(
         title,

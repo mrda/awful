@@ -310,3 +310,7 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 153. yes, write the plan for F7 and F4. But I'd like the calculation for home-and-away lift to be generated dynamically, not a once-off static representation. That way in future seasons should the impact change awful will respond accordingly.
 
 154. Let's leave learned advantage off for now, but please include a note in the README indicating the capability has been built but is currently turned off since it doesn't improve the consensus accuracy.
+
+155. While that's going, is there anything else to consider for our investigations today? We've looked at consensus accuracy, but is there any improvement that can be made in margin?
+
+156. yes, fix 1-4 and add the wording for 5. Thanks for finding (and fixing) these issues.

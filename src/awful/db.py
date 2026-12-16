@@ -160,15 +160,32 @@ def weight_snapshots(conn: sqlite3.Connection) -> list[tuple[int, dict[str, floa
     return list(snapshots.items())
 
 
-def record_weights(conn: sqlite3.Connection, weights: dict[str, float], when: datetime) -> None:
-    """Record `weights` as in force from `when` (replacing a snapshot at the same second)."""
+def _record_weights(conn: sqlite3.Connection, weights: dict[str, float], when: datetime) -> None:
+    """Record `weights` as in force from `when` (replacing a snapshot at the same second).
+    The caller commits."""
     unix = int(when.timestamp())
+    conn.execute("DELETE FROM weight_history WHERE effective_unix = ?", (unix,))
+    conn.executemany(
+        "INSERT INTO weight_history (effective_unix, engine, weight) VALUES (?, ?, ?)",
+        [(unix, name, weight) for name, weight in weights.items()],
+    )
+
+
+def save_weight_change(
+    conn: sqlite3.Connection,
+    stored: dict[str, float] | None,
+    snapshots: list[tuple[datetime, dict[str, float]]],
+) -> None:
+    """In one transaction: make the user's stored weights `stored` (None clears them,
+    restoring the defaults) and record each (in force from, weights) snapshot."""
     with conn:
-        conn.execute("DELETE FROM weight_history WHERE effective_unix = ?", (unix,))
-        conn.executemany(
-            "INSERT INTO weight_history (effective_unix, engine, weight) VALUES (?, ?, ?)",
-            [(unix, name, weight) for name, weight in weights.items()],
-        )
+        conn.execute("DELETE FROM engine_weights")
+        if stored is not None:
+            conn.executemany(
+                "INSERT INTO engine_weights (engine, weight) VALUES (?, ?)", stored.items()
+            )
+        for when, weights in snapshots:
+            _record_weights(conn, weights, when)
 
 
 # --- writes -----------------------------------------------------------------

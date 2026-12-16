@@ -209,16 +209,19 @@ def consensus_weights(conn: sqlite3.Connection, at: datetime | None = None) -> d
 
     With `at`, the weights that were in force then (SPEC R40): the last recorded change
     at or before `at`, or the oldest recorded weights if `at` is earlier than every
-    change. With no recorded changes, or no `at`, the current weights.
+    change. An engine missing from that record (added since) counts for nothing, so a
+    past round keeps the weights it was shown with. A moment after the latest change,
+    no recorded changes, or no `at`: the current weights (the user's, else the defaults).
     """
-    stored = db.engine_weights(conn)
+    current = db.engine_weights(conn)
     if at is not None:
         snapshots = db.weight_snapshots(conn)
-        if snapshots:
-            moment = at.timestamp()
+        moment = at.timestamp()
+        if snapshots and moment < snapshots[-1][0]:
             earlier = [weights for unix, weights in snapshots if unix <= moment]
-            stored = earlier[-1] if earlier else snapshots[0][1]
-    return {cls.name: stored.get(cls.name, cls.default_weight) for cls in engine_classes()}
+            recorded = earlier[-1] if earlier else snapshots[0][1]
+            return {cls.name: recorded.get(cls.name, 0.0) for cls in engine_classes()}
+    return {cls.name: current.get(cls.name, cls.default_weight) for cls in engine_classes()}
 
 
 def change_weights(
@@ -230,13 +233,12 @@ def change_weights(
     the beginning, so rounds before it keep the weights they were shown with.
     """
     now = now or datetime.now(UTC)
+    snapshots = []
     if not db.weight_snapshots(conn):
-        db.record_weights(conn, consensus_weights(conn), datetime.fromtimestamp(0, UTC))
-    if weights is None:
-        db.clear_engine_weights(conn)
-    else:
-        db.set_engine_weights(conn, dict(weights))
-    db.record_weights(conn, consensus_weights(conn), now)
+        snapshots.append((datetime.fromtimestamp(0, UTC), consensus_weights(conn)))
+    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    snapshots.append((now, defaults if weights is None else defaults | dict(weights)))
+    db.save_weight_change(conn, None if weights is None else dict(weights), snapshots)
 
 
 def round_start(games: list[Game]) -> datetime | None:
