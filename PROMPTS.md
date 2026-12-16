@@ -300,3 +300,11 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 147. What's the current version number?
 
 148. Let's bump that to 0.3.0 and commit that
+
+150. What's left to do?
+
+151. Let's consider home ground advantage. Look at the downloaded data and work out the win/loss ration for home teams when playing at their home ground. Report that back to me in a table, and also save that aside so we can use that to potentially tune the home advantage engine later.
+
+152. How do you see us best using this data? Is this a matter of margin only, or should it influence our prediction of win/loss?
+
+153. yes, write the plan for F7 and F4. But I'd like the calculation for home-and-away lift to be generated dynamically, not a once-off static representation. That way in future seasons should the impact change awful will respond accordingly.

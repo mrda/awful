@@ -258,3 +258,99 @@ tests/
 
 - **Size:** 11 seasons, 256 rounds: 256 round files and 256 ladder files, 8.8 MB in all; small for GitHub Pages.
 - **Build time:** about 3 seconds for 256 rounds, loading the engines once.
+
+
+---
+
+# awful — Build Plan (honest evaluation and ground advantage)
+
+Implements `SPEC.md` F7 (held-out evaluation) and F4 (ground-specific home advantage), in that order: F7 first, so F4 can be judged on games it was never tuned on. Same rules as before: each milestone ends with passing tests and a local commit; nothing is pushed without approval.
+
+## Why
+
+- **Accuracy is flattered today.** `awful engines` (R9) scores the consensus with today's weights, which `awful retune` fitted to every stored game, including the ones being scored. The engines' own constants (Elo's K and home bonus, Margin Rating's 6 points, the consensus margin's scale) were also fitted to 2017–2026. `awful retune` already has a held-out check, but it's leave-one-season-out: to score 2019 it trains on 2020–2026 as well, which a tipster in 2019 could never have done.
+- **Home advantage is one number for everyone.** Home Ground, Elo and Margin Rating each give a flat bonus for playing at your home ground. In 2017–2026 the measured lift ranged from about +22 percentage points (Geelong, GWS, Essendon) to −7 (Collingwood); see `data/home_advantage.csv`. In an even matchup the bonus decides the tip, so a better bonus changes tips, not just margins.
+
+## F7 — Walk-forward evaluation
+
+**Idea:** score each season only with what was known before it started. For season Y, the consensus weights are tuned (the same search as `awful retune`) on seasons before Y only, then used to tip every game in Y. Engines already see only games before each kickoff, so the whole tip is then something awful could really have made at the time.
+
+- **First season scored:** the third stored season (2019 now): two seasons to tune on, and Elo and Margin Rating need a season to warm up. Earlier seasons are training data only.
+- **Engine constants:** fixed constants stay fixed for now (re-fitting every engine every season is a much bigger job), but the report says so. Constants that F4 adds are learned walk-forward from the start, so they need no such caveat.
+- **Where it shows:**
+  - `awful engines` gains a "walk-forward" line for the consensus next to the current one, overall and per season, with a one-line note on what it means ("weights tuned only on earlier seasons").
+  - `awful retune` gains the walk-forward check alongside its leave-one-season-out one, and says plainly whether retuning beat the current weights on seasons that came after its training data.
+  - A shared `awful.walkforward` module does the work, so F4 and later engines (F3, F5, F6) are judged the same way.
+- **Cost:** reuses `retune.Cache` (every engine's tip on every game, computed once); one weight search per scored season, about 8 searches. Shown with the usual spinner; a few seconds.
+- **Record the weights in force (proposed):** a `weight_history(effective_unix, engine, weight)` table, written whenever `awful consensus set` or `awful retune --apply` changes the weights. From then on, past rounds in `awful round`, the web app and the static site use the weights in force at each round's kickoff, not today's. Rounds before the first record keep using the oldest weights, with nothing to recover.
+
+## F4 — Ground advantage, learned from the data
+
+**Idea:** replace the flat home bonus with an advantage for each club at each ground, **re-estimated from the stored results every time it's needed**, never a fixed table. As new seasons are downloaded the estimates move with them. If Collingwood's MCG edge comes back, or a club moves grounds, awful follows automatically. `data/home_advantage.csv` and `scripts/home_advantage.py` stay as a one-off check and are never read by awful.
+
+### The model (`awful.grounds`)
+
+For a game at time T, fit a ridge regression to completed games (finals included) in the seasons before T's season, plus T's season up to T:
+
+```
+margin = strength(home, season) − strength(away, season)
+       + league home edge                    (one number: average home-ground advantage)
+       + club–ground edge(home, venue)       (pulled towards 0, i.e. the league average)
+       − club–ground edge(away, venue)       (if the away team is also at home there)
+       + travel edge × (who travelled)       (kept separate, so it isn't counted twice)
+```
+
+- **Team strength per season** soaks up how good each club was, so a strong club isn't credited with a "home advantage" that's really just being strong. This is what the raw lift in the CSV can't separate.
+- **Shrinkage:** each club–ground edge is penalised towards 0 by the equivalent of K games (to be tuned walk-forward; around 20 to 40). With few games, a club's edge stays near the league average; with many, its own record dominates. Hawthorn at York Park (38 games) earns its own figure; a one-off game in Darwin doesn't move anything.
+- **Which grounds count:** any ground where a club has been the listed home team in at least N games in the window (proposed N = 5), measured, not listed by hand. Secondary grounds (York Park, Marrara, Manuka, Bellerive) get their own measured edge instead of being ignored. `HOME_GROUNDS` in `venues.py` stays for the Travel engine and as the fallback before there's enough data.
+- **Window:** the last W seasons with older seasons counting less (weight halves every H seasons); W and H tuned walk-forward, starting from W = 6, H = 3. Recent seasons matter most, but one odd season can't swing it.
+- **Only the past:** like every engine, it uses only games before the kickoff it's asked about, so replaying 2019 never sees 2020.
+- **Cost:** about 1,300 games and roughly 150 unknowns per fit. Fitted once per round (the answer can't change until a game is played) and cached, so a full replay is ~250 fits; well under a second each with numpy, which is already a dependency.
+
+### Using it
+
+- **Margin Rating:** `HOME_GROUND_POINTS × ground` becomes the learned edge in points. It's the natural home: same units, same regression shape.
+- **Elo:** `HOME_GROUND_BONUS` becomes the learned edge converted to rating points (÷ `POINTS_PER_RATING`, 0.17).
+- **Home Ground engine:** tips the side with the larger learned edge, by the difference. It **abstains when the edge is under a threshold** (proposed 2 points), so a ground with no real advantage casts no vote in the consensus. Shared and neutral grounds fall out of the same rule: equal edges mean abstain, not "tip the listed home team".
+- **Explanations:** `awful engines explain` and the web popovers show the current edges, e.g. "Geelong at Kardinia Park: +19 points; Collingwood at the MCG: +1".
+- **New command `awful grounds [<team>]`:** each club's current edge at each of its grounds, the games behind it and the league average. That's the dynamic version of the table from `scripts/home_advantage.py`.
+
+### Judged by F7
+
+The change is kept only if the walk-forward consensus tips at least as well as before and the margin error doesn't get worse, on 2019 onwards. The engine-level walk-forward scores of Home Ground, Elo and Margin Rating are reported before and after. If an engine gets worse, it keeps the flat bonus.
+
+## Layout
+
+```
+src/awful/
+  walkforward.py    per-season weight tuning on earlier seasons only; scoring (F7)
+  grounds.py        ground-edge model: fit, cache per round, edge(team, venue, when) (F4)
+  db.py             + weight_history table (migration)
+  engines/
+    home_ground.py  learned edges, abstain threshold
+    elo.py          learned edge -> rating points
+    margin_rating.py learned edge in points
+  cli.py            walk-forward in `engines` and `retune`; new `grounds` command
+tests/
+  test_walkforward.py   never trains on the season it scores; matches retune on a toy set
+  test_grounds.py       recovers a planted edge from synthetic games; shrinks small samples;
+                        uses only earlier games; responds when later seasons change
+```
+
+## Milestones
+
+- **H1 — Spec.** R39 (walk-forward evaluation), R40 (weight history), R41 (learned ground advantage), R42 (`awful grounds`) in `SPEC.md`; F4 and F7 marked as specified.
+- **H2 — Walk-forward module.** `walkforward.py` on top of `retune.Cache`; tests.
+- **H3 — Walk-forward in the CLI.** `awful engines` and `awful retune` show it; screenshots at 60 and 120 columns. Record today's walk-forward score as the baseline for H6.
+- **H4 — Weight history.** Table, migration, writes from `consensus set` and `retune --apply`; round views, the web app and the static site use the weights in force at each round.
+- **H5 — Ground model.** `grounds.py` and `awful grounds`; tests with synthetic data, including a planted edge that changes between seasons and is followed.
+- **H6 — Engines use it.** Margin Rating, Elo, Home Ground; tune K, N, W, H and the abstain threshold walk-forward; compare with the H3 baseline; keep only what helps. Update explanations, README and screenshots.
+
+## Decisions (proposed, for review)
+
+1. **Walk-forward, not leave-one-season-out**, as the headline "honest" score; keep the existing leave-one-season-out check in `retune` too.
+2. **Engine constants stay fixed** in F7; only consensus weights and F4's new constants are learned walk-forward.
+3. **Weight history (H4) is in scope.** It's the same honesty problem, seen on the site: past rounds currently show today's weights. Could be split out if you'd rather.
+4. **Home grounds are discovered from the fixture** (N ≥ 5 home games in the window), not listed by hand; secondary grounds get their own measured edge.
+5. **Home Ground abstains** below a 2-point edge, rather than always tipping someone.
+6. **Recency:** decaying weights over a 6-season window rather than all of history equally.
