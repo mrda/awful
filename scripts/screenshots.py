@@ -1,18 +1,31 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
-"""Render awful's terminal views to PNG for visual checks (CLAUDE.md guideline 1).
+"""Render awful's terminal views, or its static site, to PNG for visual checks
+(CLAUDE.md guideline 1).
 
 Uses a copy of the local database with default consensus weights, never touches the
 network, and writes PNGs (via headless Chrome) to the given directory:
 
     uv run python scripts/screenshots.py /tmp/awful-shots
+    uv run python scripts/screenshots.py site /tmp/awful-site-shots
+
+`site` builds the static site (SPEC R38) under /awful/, serves it locally the way GitHub
+Pages does (404.html for unknown addresses), checks that every round's page and data
+load, then screenshots it at desktop and phone widths, in light and dark.
 """
 
+import functools
+import http.server
+import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from rich.console import Console
@@ -34,7 +47,27 @@ VIEWS = {
     "missing-round": ["round", "1990", "1"],
 }
 WIDTHS = {"narrow": 60, "wide": 120}
-CHROME = shutil.which("google-chrome") or shutil.which("chromium")
+CHROME = (
+    shutil.which("google-chrome")
+    or shutil.which("chromium")
+    or next(
+        (
+            str(p)
+            for p in [Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
+            if p.exists()
+        ),
+        None,
+    )
+)
+
+# Static site views: name -> address under the base URL.
+SITE_BASE = "/awful/"
+SITE_VIEWS = {
+    "played": "2021/6/",
+    "upcoming": "2027/1/",
+    "not-found": "2031/9/",
+}
+SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 
 
 def capture(args: list[str], width: int, db: Path) -> Console:
@@ -84,5 +117,149 @@ def main(out: Path) -> None:
                 print(png)
 
 
+class _PagesHandler(http.server.SimpleHTTPRequestHandler):
+    """Like GitHub Pages: folders serve their index.html; anything else gets 404.html."""
+
+    not_found: Path
+
+    def send_error(self, code, message=None, explain=None):
+        if code != 404:
+            return super().send_error(code, message, explain)
+        body = self.not_found.read_bytes()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def _serve(root: Path, site: Path) -> tuple[http.server.ThreadingHTTPServer, str]:
+    handler = type("Handler", (_PagesHandler,), {"not_found": site / "404.html"})
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(handler, directory=str(root))
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}{SITE_BASE}"
+
+
+def _get(url: str) -> tuple[int, bytes]:
+    try:
+        with urllib.request.urlopen(url) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def check_links(base: str) -> int:
+    """Every round's page, data and ladder, plus the shared files; returns what was checked."""
+    status, body = _get(base + "data/seasons.json")
+    assert status == 200, "data/seasons.json didn't load"
+    seasons = json.loads(body)
+    paths = ["", "static/app.css", "static/app.js", "data/build.json", "data/engines.json"]
+    for season in seasons["seasons"]:
+        for rnd in season["rounds"]:
+            year, number = season["year"], rnd["number"]
+            paths += [f"{year}/{number}/", f"data/rounds/{year}/{number}.json"]
+            paths += [f"data/ladder/{year}/{number}.json"]
+    bad = []
+    for path in paths:
+        status, body = _get(base + path)
+        if status != 200:
+            bad.append(f"{status} {path}")
+        elif path.endswith(".json"):
+            json.loads(body)  # each file must parse
+        elif path.endswith("/") or path == "":
+            if f'<base href="{SITE_BASE}" />' not in body.decode():
+                bad.append(f"no base href: {path}")
+    status, body = _get(base + "no/such/page")
+    if status != 404 or b'id="not-found"' not in body:
+        bad.append(f"{status} for an unknown address, expected the 404 page")
+    if bad:
+        raise SystemExit("Broken links:\n  " + "\n  ".join(bad))
+    return len(paths) + 1
+
+
+HEADLESS_MIN_WIDTH = 500  # headless Chrome won't lay out a window narrower than this
+# Shows ?src= in an iframe ?w= by ?h= CSS pixels, centred, for narrow screenshots
+# (sips crops from the centre).
+FRAME = """<!doctype html><body style="margin:0"><script>
+const q = new URLSearchParams(location.search), f = document.createElement("iframe");
+f.src = q.get("src");
+f.style.cssText = "border:0;display:block;margin:0 auto";
+f.style.width = `${q.get("w")}px`;
+f.style.height = `${q.get("h")}px`;
+document.body.append(f);
+</script>"""
+
+
+def _chrome_shot(url: str, png: Path, width: int, height: int, dark: bool) -> None:
+    """Screenshot `url` at `width` CSS pixels, with animations at rest.
+
+    Below headless Chrome's minimum width the page goes in an iframe of the right width,
+    and the shot is cropped to it (with macOS's sips, which crops from the centre).
+    """
+    narrow = width < HEADLESS_MIN_WIDTH
+    if narrow:  # frame.html is served beside the site (see site_main)
+        origin = url.split(SITE_BASE, 1)[0]
+        query = urllib.parse.urlencode({"src": url, "w": width, "h": height})
+        url = f"{origin}/frame.html?{query}"
+    subprocess.run(
+        [
+            CHROME,
+            "--headless",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            "--virtual-time-budget=8000",  # let the page fetch and render its round
+            "--force-prefers-reduced-motion",  # stamps and cards shown as they settle
+            *(["--force-dark-mode"] if dark else []),
+            f"--screenshot={png}",
+            f"--window-size={max(width, HEADLESS_MIN_WIDTH)},{height}",
+            url,
+        ],
+        check=True,
+        capture_output=True,
+    )
+    if narrow:
+        subprocess.run(
+            ["sips", "-c", str(height), str(width), str(png)],
+            check=True,
+            capture_output=True,
+        )
+
+
+def site_main(out: Path) -> None:
+    import awful.static
+
+    if CHROME is None:
+        raise SystemExit("Needs Google Chrome or Chromium for the screenshots.")
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        db = Path(tmp) / "awful.db"
+        shutil.copy(default_db_path(), db)
+        capture(["consensus", "reset"], 80, db)
+        root = Path(tmp) / "pages"
+        site = root / SITE_BASE.strip("/")
+        result = awful.static.build(db, site, SITE_BASE)
+        print(f"built {result.rounds} rounds, {result.bytes / 1_000_000:.1f} MB")
+        (root / "frame.html").write_text(FRAME)
+        server, base = _serve(root, site)
+        try:
+            print(f"checked {check_links(base)} addresses: all load")
+            for name, path in SITE_VIEWS.items():
+                for size, (width, height) in SITE_SIZES.items():
+                    for scheme in ("light", "dark"):
+                        png = out / f"site-{name}-{size}-{scheme}.png"
+                        _chrome_shot(base + path, png, width, height, scheme == "dark")
+                        print(png)
+        finally:
+            server.shutdown()
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/awful-shots"))
+    if sys.argv[1:2] == ["site"]:
+        site_main(Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/awful-site-shots"))
+    else:
+        main(Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/awful-shots"))
