@@ -314,3 +314,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 155. While that's going, is there anything else to consider for our investigations today? We've looked at consensus accuracy, but is there any improvement that can be made in margin?
 
 156. yes, fix 1-4 and add the wording for 5. Thanks for finding (and fixing) these issues.
+
+157. Let's bump the version number, commit, and push
