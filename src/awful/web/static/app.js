@@ -3,9 +3,15 @@
 
 // The round page (SPEC R31–R33, R35). Reads the JSON API and renders it. Text from the
 // API is always set with textContent, never parsed as HTML.
+//
+// The same page serves `awful serve` and the static site (R38). <meta name="awful-data">
+// says where the data comes from: "api" (the server) or "static" (saved JSON files), and
+// <base href> gives the path the site lives under, e.g. "/" or "/awful/".
 
 const $ = (id) => document.getElementById(id);
-const ROUTE = /^\/(\d{4})\/(\d+)\/?$/;
+const STATIC = document.querySelector('meta[name="awful-data"]')?.content === "static";
+const BASE = new URL(document.baseURI).pathname.replace(/\/?$/, "/");
+const ROUTE = /^(\d{4})\/(\d+)\/?$/;
 
 const state = { seasons: [], year: null, number: null, detail: null };
 
@@ -33,22 +39,50 @@ function h(tag, props = {}, ...children) {
 const pct = (share) => `${Math.round(share * 100)}%`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-async function api(path) {
-  const response = await fetch(path, { headers: { Accept: "application/json" } });
+// Where an API path's answer lives, relative to the base: the server's endpoint, or the
+// file `awful static` saved it to (api/rounds/2026/6 -> data/rounds/2026/6.json).
+function dataUrl(path) {
+  return STATIC ? `data/${path.replace(/^api\//, "")}.json` : path;
+}
+
+async function fetchJson(path) {
+  const response = await fetch(dataUrl(path), { headers: { Accept: "application/json" } });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `The server answered ${response.status}.`);
+  if (!response.ok) {
+    if (STATIC && response.status === 404) throw new Error("That isn't in this copy of awful.");
+    throw new Error(body.error || `The server answered ${response.status}.`);
+  }
+  return body;
+}
+
+// The static site stores the engines' explanations once (data/engines.json) rather than
+// in every round, so fetch them once and attach them as the server would.
+let explanations = null;
+
+async function api(path) {
+  const body = await fetchJson(path);
+  if (STATIC && path.startsWith("api/rounds/") && !body.explanations) {
+    explanations ??= fetchJson("api/engines").catch((error) => {
+      explanations = null;
+      throw error;
+    });
+    body.explanations = await explanations;
+  }
   return body;
 }
 
 // --- routing: the year and round live in the URL (R31) ------------------------
 
 function routeFromPath() {
-  const match = ROUTE.exec(location.pathname);
+  const path = location.pathname;
+  if (!path.startsWith(BASE)) return null;
+  const match = ROUTE.exec(path.slice(BASE.length));
   return match ? { year: Number(match[1]), number: Number(match[2]) } : null;
 }
 
+// Static hosts serve each round as a folder (2026/6/index.html), so keep the slash there.
 function setUrl(year, number, { replace = false } = {}) {
-  const path = `/${year}/${number}`;
+  const path = `${BASE}${year}/${number}${STATIC ? "/" : ""}`;
   if (location.pathname === path) return;
   history[replace ? "replaceState" : "pushState"]({ year, number }, "", path);
 }
@@ -480,7 +514,7 @@ async function openLadder() {
   $("ladder-body").replaceChildren(h("p", { class: "ladder-loading" }, "Tallying the premiership…"));
   ladderDialog.showModal();
   try {
-    const data = await api(`/api/ladder/${year}/${number}`);
+    const data = await api(`api/ladder/${year}/${number}`);
     $("ladder-title").textContent = `${data.year} · Premiership table`;
     $("ladder-label").textContent = data.label;
     $("ladder-body").replaceChildren(ladderTable(data.rows));
@@ -516,7 +550,7 @@ async function go(year, number, { replace = false } = {}) {
   setUrl(year, number, { replace });
   showLoading();
   try {
-    state.detail = await api(`/api/rounds/${year}/${number}`);
+    state.detail = await api(`api/rounds/${year}/${number}`);
     render(state.detail);
   } catch (error) {
     showAlert(error.message, () => go(year, number, { replace: true }));
@@ -535,7 +569,7 @@ function defaultRoute() {
 async function start() {
   showLoading();
   try {
-    const body = await api("/api/seasons");
+    const body = await api("api/seasons");
     state.seasons = body.seasons;
     state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
   } catch (error) {

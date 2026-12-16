@@ -67,3 +67,29 @@ def test_serve_opens_the_page_only_with_open(tmp_path, monkeypatch):
     result = runner.invoke(app, ["--db", str(db_path), "serve", "--port", "8123", "--open"])
     assert result.exit_code == 0
     assert opened == ["http://127.0.0.1:8123"]
+
+
+def test_page_defaults_to_the_server_at_the_root(tmp_path):
+    # awful serve sends the page as is: data from the API, site at "/" (R30, R38).
+    page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
+    assert '<base href="/" />' in page
+    assert '<meta name="awful-data" content="api" />' in page
+
+
+def test_page_links_its_assets_relative_to_the_base(tmp_path):
+    # Relative links let the static site live under a sub-path such as /awful/ (R38).
+    page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
+    assert 'href="static/app.css"' in page
+    assert 'src="static/app.js"' in page
+    assert '"/static/' not in page
+
+
+def test_round_addresses_serve_the_page_and_its_assets(tmp_path):
+    client = TestClient(create_app(tmp_path / "awful.db"))
+    for path in ("/2026/6", "/2026/6/"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "<h1>awful</h1>" in response.text
+    # From /2026/6 the base href resolves static/app.js to /static/app.js.
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/app.css").status_code == 200
