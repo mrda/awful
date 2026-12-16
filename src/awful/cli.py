@@ -321,7 +321,12 @@ def _report_missing_season(conn: sqlite3.Connection, year: int) -> None:
 
 def _show_engines(conn: sqlite3.Connection) -> None:
     with console.status("Scoring engines…") as status:
-        result = evaluate(conn, on_season=lambda y: status.update(f"Scoring engines · {y}"))
+        result = evaluate(
+            conn,
+            on_season=lambda y: status.update(f"Scoring engines · {y}"),
+            walk_forward=True,
+            on_step=lambda text: status.update(f"{text}…"),
+        )
     console.print(engines_view(result, consensus_weights(conn), console))
 
 

@@ -61,7 +61,7 @@ def check(
     names = cache.names
     equal = dict(zip(names, map(float, to_percentages([1.0] * len(names), floor)), strict=True))
     trials: dict[str, Callable[[int], Mapping[str, float]]] = {
-        "Walk-forward": lambda year: tuned[year],
+        "Retuned": lambda year: tuned[year],
         "Current weights": lambda _year: current,
         "Equal weights": lambda _year: equal,
     }

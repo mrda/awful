@@ -100,7 +100,7 @@ class Outcome:
     best: Result
     checks: list[Check]  # held-out: retuned, current, equal; empty if there is one season
     seed: int  # seeds the random starting points
-    # Walk-forward (SPEC R39): walk-forward, current and equal weights, each scoring
+    # Walk-forward (SPEC R39): retuned, current and equal weights, each scoring
     # seasons after the first two; empty with fewer than three seasons.
     walk_forward: list[Check] = field(default_factory=list)
     walk_forward_years: list[int] = field(default_factory=list)

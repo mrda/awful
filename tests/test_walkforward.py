@@ -70,8 +70,8 @@ def test_check_scores_each_season_with_its_own_weights():
     for g, row in zip(games, tips, strict=True):
         if g.year in tuned:
             expected.add(g, consensus(g.hteam_id, row, tuned[g.year]))
-    assert rows["Walk-forward"].tipped == expected.tips
-    assert rows["Walk-forward"].correct == expected.correct
+    assert rows["Retuned"].tipped == expected.tips
+    assert rows["Retuned"].correct == expected.correct
 
     later = cache.subset(cache.years >= 2023)
     assert rows["Current weights"].correct == score(later, current).correct
@@ -83,7 +83,7 @@ def test_retune_reports_walk_forward():
     outcome = retune(build_cache(NAMES, games, tips), dict.fromkeys(NAMES, 1.0), restarts=2)
     assert outcome.walk_forward_years == [2023, 2024, 2025]
     assert [row.label for row in outcome.walk_forward] == [
-        "Walk-forward",
+        "Retuned",
         "Current weights",
         "Equal weights",
     ]
@@ -148,3 +148,32 @@ def test_evaluate_leaves_walk_forward_out_unless_asked(conn):
     result = evaluate(conn, [Home(conn)], {"Home": 100})
     assert WALK_FORWARD not in result.names
     assert result.walk_forward_seasons == []
+
+
+@pytest.mark.parametrize("width", [60, 80, 120])
+def test_engines_view_shows_walk_forward(conn, width):
+    from rich.console import Console
+
+    from awful.render import engines_view
+
+    result = evaluate(conn, [Home(conn), Away(conn)], {"Home": 50, "Away": 50}, walk_forward=True)
+    console = Console(width=width, record=True, color_system=None)
+    console.print(engines_view(result, {"Home": 50, "Away": 50}, console))
+    out = console.export_text()
+    assert "Walk-forward" in out
+    assert "tuned only on the seasons before it (2025–2026)" in " ".join(out.split())
+    assert max(len(line.rstrip()) for line in out.splitlines()) <= width
+
+
+def test_retune_view_shows_walk_forward():
+    from rich.console import Console
+
+    from awful.render import retune_view
+
+    games, tips = random_world(6)
+    outcome = retune(build_cache(NAMES, games, tips), dict.fromkeys(NAMES, 1.0), restarts=2)
+    console = Console(width=80, record=True, color_system=None)
+    console.print(retune_view(outcome))
+    out = " ".join(console.export_text().split())
+    assert "Walk-forward Correct Accuracy Margin error" in out
+    assert "Seasons 2023–2025, each scored with weights tuned on the seasons before it." in out

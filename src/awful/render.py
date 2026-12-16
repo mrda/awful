@@ -15,7 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from awful.engines import Prediction
-from awful.evaluation import CONSENSUS, Evaluation, Score
+from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
 from awful.ladder import LadderEntry
 from awful.roundinfo import (
     GameInfo,
@@ -351,7 +351,8 @@ def _summary_table(
     table.add_column(headers[0], no_wrap=True)
     for header in headers[1:]:
         table.add_column(header, justify="right", no_wrap=True)
-    best = best_of(evaluation.overall)
+    # Walk-forward covers fewer seasons, so its overall figure isn't ranked with the rest.
+    best = best_of({n: s for n, s in evaluation.overall.items() if n != WALK_FORWARD})
     for name in evaluation.names:
         score = evaluation.overall[name]
         error = score.mean_margin_error
@@ -361,7 +362,10 @@ def _summary_table(
             error_cell = Text(f"{error:.1f}" if compact else f"{error:.1f} pts")
         table.add_row(
             Text(name, style="bold"),
-            Text("–" if name == CONSENSUS else percent(weights.get(name, 0)), style="dim"),
+            Text(
+                "–" if name in (CONSENSUS, WALK_FORWARD) else percent(weights.get(name, 0)),
+                style="dim",
+            ),
             f"{score.tips:,}",
             f"{score.correct:,}",
             _accuracy_cell(score, best),
@@ -454,6 +458,14 @@ def engines_view(
         "when both teams are local or both travel) are scored on the games they tipped. "
         "The consensus uses the current weights.",
     ]
+    if evaluation.walk_forward_seasons:
+        scored = evaluation.walk_forward_seasons
+        since = f"{scored[-1]}" if len(scored) == 1 else f"{scored[-1]}–{scored[0]}"
+        notes.append(
+            f"Walk-forward is the consensus with each season's weights tuned only on the "
+            f"seasons before it ({since}), so it never learns from the games it scores. "
+            f"Engine constants were chosen using every stored season."
+        )
     return Group(
         title,
         Text(),
@@ -593,7 +605,7 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
         table.add_row(
             label,
             f"{correct:,}",
-            percent(100 * correct / tipped) if tipped else "–",
+            f"{100 * correct / tipped:.1f}%" if tipped else "–",
             f"{error:.1f} pts" if error is not None else "–",
         )
 
@@ -641,6 +653,35 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
         parts += [
             Text(),
             Text("Only one season is stored, so there is no held-out check.", style="dim"),
+        ]
+    if outcome.walk_forward:
+        forward = results("Walk-forward")
+        for check in outcome.walk_forward:
+            row(forward, check.label, check.tipped, check.correct, check.margin_error)
+        by_label = {check.label: check for check in outcome.walk_forward}
+        gain = by_label["Retuned"].correct - by_label["Current weights"].correct
+        years = outcome.walk_forward_years
+        span = f"{years[0]}" if len(years) == 1 else f"{years[0]}–{years[-1]}"
+        if gain > 0:
+            verdict = Text(
+                f"Tuned only on earlier seasons, retuning tipped {gain} more "
+                f"game{'s' if gain != 1 else ''} right than your current weights.",
+                style=GOOD,
+            )
+        else:
+            verdict = Text(
+                "Tuned only on earlier seasons, retuning did no better than your current weights.",
+                style=WARN,
+            )
+        parts += [
+            Text(),
+            forward,
+            Text(),
+            verdict,
+            Text(
+                f"Seasons {span}, each scored with weights tuned on the seasons before it.",
+                style="dim",
+            ),
         ]
     parts.append(
         Text(
