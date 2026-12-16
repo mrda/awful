@@ -9,7 +9,7 @@ import sqlite3
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import ClassVar
 
 from awful import db
@@ -204,10 +204,44 @@ def load_engines(conn: sqlite3.Connection) -> list[Engine]:
     return [cls(conn) for cls in engine_classes()]
 
 
-def consensus_weights(conn: sqlite3.Connection) -> dict[str, float]:
-    """Each registered engine's consensus weight (percent): the user's, else the default."""
+def consensus_weights(conn: sqlite3.Connection, at: datetime | None = None) -> dict[str, float]:
+    """Each registered engine's consensus weight (percent): the user's, else the default.
+
+    With `at`, the weights that were in force then (SPEC R40): the last recorded change
+    at or before `at`, or the oldest recorded weights if `at` is earlier than every
+    change. With no recorded changes, or no `at`, the current weights.
+    """
     stored = db.engine_weights(conn)
+    if at is not None:
+        snapshots = db.weight_snapshots(conn)
+        if snapshots:
+            moment = at.timestamp()
+            earlier = [weights for unix, weights in snapshots if unix <= moment]
+            stored = earlier[-1] if earlier else snapshots[0][1]
     return {cls.name: stored.get(cls.name, cls.default_weight) for cls in engine_classes()}
+
+
+def change_weights(
+    conn: sqlite3.Connection, weights: Mapping[str, float] | None, now: datetime | None = None
+) -> None:
+    """Save new consensus weights (None restores the defaults) and record the change.
+
+    The first recorded change also records the weights it replaces, as in force since
+    the beginning, so rounds before it keep the weights they were shown with.
+    """
+    now = now or datetime.now(UTC)
+    if not db.weight_snapshots(conn):
+        db.record_weights(conn, consensus_weights(conn), datetime.fromtimestamp(0, UTC))
+    if weights is None:
+        db.clear_engine_weights(conn)
+    else:
+        db.set_engine_weights(conn, dict(weights))
+    db.record_weights(conn, consensus_weights(conn), now)
+
+
+def round_start(games: list[Game]) -> datetime | None:
+    """When a round's first game starts: the moment its weights are taken from (R40)."""
+    return min((g.start for g in games), default=None)
 
 
 def find_engine(name: str) -> type[Engine] | None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 
 from awful import db, teams
@@ -21,6 +22,7 @@ from awful.engines import (
     consensus_weights,
     load_engines,
     predict_games,
+    round_start,
 )
 from awful.ladder import ladder
 from awful.roundinfo import (
@@ -148,6 +150,7 @@ def _consensus_tips(
     games: list[Game],
     engines: list[Engine] | None,
     predictions: dict[int, dict[str, Prediction]] | None,
+    weights: dict[str, float],
 ) -> dict[int, tuple[int, float | None]]:
     """The consensus's tip for each of `games`: game id -> (winning team id, margin)."""
     games = [g for g in games if g.hteam_id is not None and g.ateam_id is not None]
@@ -155,7 +158,6 @@ def _consensus_tips(
     needed = [g for g in games if g.id not in known]
     if needed:
         known = {**known, **predict_games(engines or load_engines(conn), needed)}
-    weights = consensus_weights(conn)
     winners = {}
     for game in games:
         tip = consensus(game.hteam_id, known.get(game.id, {}), weights)
@@ -191,7 +193,8 @@ def ladder_detail(
             for g in db.season_games(conn, year)
             if not g.is_final and g.round <= number and not g.is_complete
         ]
-        tips = _consensus_tips(conn, to_play, engines, predictions)
+        weights = consensus_weights(conn, at=round_start(rnd.games))
+        tips = _consensus_tips(conn, to_play, engines, predictions, weights)
         entries = ladder(conn, year, number, predicted=tips)
         tipped = len(tips)
         label = (
@@ -253,14 +256,22 @@ def round_detail(
     if engines is None:
         engines = load_engines(conn)
     names = [e.name for e in engines]
-    weights = consensus_weights(conn)
+    weights = consensus_weights(conn, at=round_start(rnd.games))
     teams = {t.id: t for t in db.teams(conn)}
     season = db.season_games(conn, year)
     known = predictions or {}
     needed = [g for g in rnd.games + season_games_to(season, number) if g.id not in known]
     predictions = {**known, **predict_games(engines, needed)}
     info: RoundInfo = round_info(rnd, teams, predictions, names, weights, season_games=season)
-    score = season_score(season, number, teams, predictions, names, weights)
+    # Each round of the running tally uses the weights in force when it started (R40).
+    starts: dict[int, datetime] = {}
+    for game in season:
+        if not game.is_final:
+            starts[game.round] = min(starts.get(game.round, game.start), game.start)
+    by_round = {r: consensus_weights(conn, at=start) for r, start in starts.items()}
+    score = season_score(
+        season, number, teams, predictions, names, weights, round_weights=by_round.get
+    )
     return {
         "year": info.year,
         "number": info.number,

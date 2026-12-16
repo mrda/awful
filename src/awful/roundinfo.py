@@ -8,6 +8,7 @@ render.py turns these records into terminal output; other front ends can use the
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -258,16 +259,21 @@ def season_score(
     predictions: dict[int, dict[str, Prediction]],
     engine_names: list[str],
     weights: dict[str, float] | None,
+    round_weights: Callable[[int], dict[str, float] | None] | None = None,
 ) -> SeasonScore | None:
     """The consensus's running tally for the season, through round `number` (R35).
 
     Counts played home-and-away games only, as the round tally does (draws count as
-    right); None until the consensus has tipped a played game this season.
+    right); None until the consensus has tipped a played game this season. Each game
+    uses `round_weights(its round)` when given (and not None), else `weights`.
     """
     names = sorted(engine_names, key=lambda name: -(weights or {}).get(name, 0.0))
     correct = tipped = 0
     for game in season_games_to(season_games, number):
-        tip = _game_info(game, predictions.get(game.id, {}), names, weights, teams).consensus
+        own = round_weights(game.round) if round_weights else None
+        tip = _game_info(
+            game, predictions.get(game.id, {}), names, weights if own is None else own, teams
+        ).consensus
         if tip is not None:
             correct += bool(tip.correct)
             tipped += 1

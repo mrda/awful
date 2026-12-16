@@ -13,7 +13,7 @@ from pathlib import Path
 from awful.squiggle import Game, Team
 from awful.venues import ALIASES, canonical
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 _SCHEMA_V1 = """
 CREATE TABLE teams (
@@ -69,10 +69,22 @@ CREATE TABLE engine_weights (
 );
 """
 
+# Every consensus weight change, so a past round can use the weights in force then
+# (SPEC R40). A snapshot is every engine's weight at one moment.
+_SCHEMA_V4 = """
+CREATE TABLE weight_history (
+    effective_unix  INTEGER NOT NULL,
+    engine          TEXT NOT NULL,
+    weight          REAL NOT NULL CHECK (weight >= 0),
+    PRIMARY KEY (effective_unix, engine)
+);
+"""
+
 _MIGRATIONS = {
     1: lambda conn: conn.executescript(_SCHEMA_V1),
     2: _canonicalise_venues,
     3: lambda conn: conn.execute(_SCHEMA_V3),
+    4: lambda conn: conn.executescript(_SCHEMA_V4),
 }
 
 
@@ -138,6 +150,25 @@ def set_engine_weights(conn: sqlite3.Connection, weights: dict[str, float]) -> N
 def clear_engine_weights(conn: sqlite3.Connection) -> None:
     with conn:
         conn.execute("DELETE FROM engine_weights")
+
+
+def weight_snapshots(conn: sqlite3.Connection) -> list[tuple[int, dict[str, float]]]:
+    """Recorded consensus weights, oldest first: (in force from, unix time; weights)."""
+    snapshots: dict[int, dict[str, float]] = {}
+    for row in conn.execute("SELECT * FROM weight_history ORDER BY effective_unix, engine"):
+        snapshots.setdefault(row["effective_unix"], {})[row["engine"]] = row["weight"]
+    return list(snapshots.items())
+
+
+def record_weights(conn: sqlite3.Connection, weights: dict[str, float], when: datetime) -> None:
+    """Record `weights` as in force from `when` (replacing a snapshot at the same second)."""
+    unix = int(when.timestamp())
+    with conn:
+        conn.execute("DELETE FROM weight_history WHERE effective_unix = ?", (unix,))
+        conn.executemany(
+            "INSERT INTO weight_history (effective_unix, engine, weight) VALUES (?, ?, ?)",
+            [(unix, name, weight) for name, weight in weights.items()],
+        )
 
 
 # --- writes -----------------------------------------------------------------

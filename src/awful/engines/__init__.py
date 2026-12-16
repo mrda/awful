@@ -20,6 +20,7 @@ from awful.engines.base import (
     Engine,
     Matchup,
     Prediction,
+    change_weights,
     consensus,
     consensus_weights,
     engine_classes,
@@ -27,6 +28,7 @@ from awful.engines.base import (
     load_engines,
     predict_games,
     register,
+    round_start,
 )
 
 __all__ = [
@@ -35,6 +37,7 @@ __all__ = [
     "Engine",
     "Matchup",
     "Prediction",
+    "change_weights",
     "consensus",
     "consensus_weights",
     "engine_classes",
@@ -42,4 +45,5 @@ __all__ = [
     "load_engines",
     "predict_games",
     "register",
+    "round_start",
 ]

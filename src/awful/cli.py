@@ -19,11 +19,13 @@ from awful import __version__, db
 from awful.config import default_db_path
 from awful.engines import (
     CONSENSUS_EXPLANATION,
+    change_weights,
     consensus_weights,
     engine_classes,
     find_engine,
     load_engines,
     predict_games,
+    round_start,
 )
 from awful.evaluation import evaluate
 from awful.ladder import ladder
@@ -149,7 +151,7 @@ def _show_round(conn: sqlite3.Connection, rnd: Round) -> None:
     engines = load_engines(conn)
     predictions = predict_games(engines, rnd.games)
     names = [e.name for e in engines]
-    weights = consensus_weights(conn)
+    weights = consensus_weights(conn, at=round_start(rnd.games))
     console.print(round_view(rnd, _teams(conn), console, predictions, names, weights))
 
 
@@ -465,7 +467,7 @@ def consensus_set(
                 f"[bold red]✗[/] Weights must total 100%, but these come to {total:g}%."
             )
             raise typer.Exit(1)
-        db.set_engine_weights(conn, weights)
+        change_weights(conn, weights)
         console.print("[green]✓[/] Consensus weights saved")
         adjusted = [n for n in weights if n not in updates and weights[n] != current[n]]
         if adjusted:
@@ -479,7 +481,7 @@ def consensus_set(
 def consensus_reset(ctx: typer.Context) -> None:
     """Restore every engine's default share of the consensus."""
     with _open(ctx) as conn:
-        db.clear_engine_weights(conn)
+        change_weights(conn, None)
         console.print("[green]✓[/] Consensus weights reset to defaults")
         console.print()
         _show_consensus(conn)
@@ -533,7 +535,7 @@ def retune(
                 on_step=lambda text: status.update(f"{text}…"),
             )
         if apply:
-            db.set_engine_weights(conn, {n: float(w) for n, w in outcome.best.weights.items()})
+            change_weights(conn, {n: float(w) for n, w in outcome.best.weights.items()})
         console.print(retune_view(outcome, saved=apply))
         if apply:
             console.print()
