@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <!-- awful's favicon: a footy, drawn rather than an emoji so it looks the same everywhere. -->
+  <g transform="translate(32 32) scale(1.2) translate(-32 -32) rotate(-35 32 32)">
+    <ellipse cx="32" cy="32" rx="29.5" ry="18" fill="#8e3b17"/>
+    <ellipse cx="32" cy="30.5" rx="27.5" ry="15.5" fill="#b8572a"/>
+    <ellipse cx="27" cy="24.5" rx="15" ry="5" fill="#d9844f" opacity="0.6"/>
+    <path d="M4 32h56" stroke="#8e3b17" stroke-width="1.5" opacity="0.5"/>
+    <g stroke="#fff8ee" stroke-linecap="round">
+      <path d="M19 32h26" stroke-width="3.2"/>
+      <path d="M22 27v10M27.5 26v12M32 25.5v13M36.5 26v12M42 27v10" stroke-width="2.6"/>
+    </g>
+  </g>
+</svg>

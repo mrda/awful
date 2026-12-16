@@ -80,6 +80,8 @@ def test_page_links_its_assets_relative_to_the_base(tmp_path):
     # Relative links let the static site live under a sub-path such as /awful/ (R38).
     page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
     assert 'href="static/app.css"' in page
+    assert 'href="static/favicon.svg"' in page
+    assert 'href="static/apple-touch-icon.png"' in page
     assert 'src="static/app.js"' in page
     assert '"/static/' not in page
 
@@ -93,3 +95,5 @@ def test_round_addresses_serve_the_page_and_its_assets(tmp_path):
     # From /2026/6 the base href resolves static/app.js to /static/app.js.
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/app.css").status_code == 200
+    assert client.get("/static/favicon.svg").headers["content-type"].startswith("image/svg+xml")
+    assert client.get("/static/apple-touch-icon.png").headers["content-type"] == "image/png"

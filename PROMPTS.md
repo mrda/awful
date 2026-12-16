@@ -267,3 +267,5 @@ Don't we need to commit this directory, with a CNAME file in it, so that github 
 131. Commit the working tree changes with a sensible message.
 
 132. I'm getting this on the workflow run: Unable to resolve action `astral-sh/setup-uv@v10`, unable to find version `v10`
+
+133. Let's adda favicon to the statically generated site

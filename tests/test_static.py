@@ -61,7 +61,13 @@ def test_builds_every_round_with_its_page_and_data(db_path, tmp_path):
         assert (site / f"data/rounds/{year}/{number}.json").is_file()
         assert (site / f"data/ladder/{year}/{number}.json").is_file()
     assert not (site / "2026/30").exists()
-    for name in ("index.html", "404.html", "static/app.css", "static/app.js", MARKER):
+    assets = (
+        "static/app.css",
+        "static/app.js",
+        "static/favicon.svg",
+        "static/apple-touch-icon.png",
+    )
+    for name in ("index.html", "404.html", *assets, MARKER):
         assert (site / name).is_file()
     assert read(site / "data/build.json") == {
         "built": "2026-12-16T03:54:00+00:00",
