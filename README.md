@@ -516,6 +516,7 @@ For each round you'll see:
 - **Game cards:** the teams in their club colours (as stripes, with no logos), the result, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right. Hover over an engine's name to read how it works.
 - **Round tally:** how many tips each engine got right in the round.
+- **Ladder:** the button in the top corner shows the premiership ladder after the round. For a round still to be played, it predicts the ladder instead: every game up to that round that hasn't been played counts as a win for the team awful tips. A "Predicted" banner marks it, and it has no points for, against or percentage, since awful doesn't predict scores.
 
 ![A played round on the web page](docs/screenshots/desktop-played.png)
 

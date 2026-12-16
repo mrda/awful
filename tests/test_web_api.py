@@ -199,7 +199,55 @@ def test_ladder_unknown_round_is_a_friendly_404(client):
     assert response.status_code == 404 and "error" in response.json()
 
 
-def test_ladder_before_the_season_starts_is_last_seasons_final_table(tmp_path):
+def test_ladder_for_a_played_round_is_the_real_table(client):
+    body = client.get("/api/ladder/2026/2").json()
+    assert body["predicted"] is False
+    assert all(row["points_for"] is not None for row in body["rows"])
+
+
+def test_ladder_for_a_round_still_to_play_is_predicted(client):
+    # Round 3 is live and round 4 upcoming: their games count as the consensus tips them,
+    # on top of rounds 1-2's results, with no scores and so no percentage (R36).
+    played = {r["team"]["name"]: r for r in client.get("/api/ladder/2026/2").json()["rows"]}
+    body = client.get("/api/ladder/2026/4").json()
+    assert body["predicted"] is True
+    assert body["label"] == "after Round 4 · 2 games tipped by awful"
+    rows = {r["team"]["name"]: r for r in body["rows"]}
+    assert sum(r["played"] for r in rows.values()) == sum(r["played"] for r in played.values()) + 4
+    assert sum(r["wins"] for r in rows.values()) == sum(r["wins"] for r in played.values()) + 2
+    assert all(
+        r["points_for"] is None and r["points_against"] is None and r["percentage"] is None
+        for r in rows.values()
+    )
+
+
+def test_predicted_ladder_uses_every_result_it_has(tmp_path):
+    # Round 2 is half done: Bees' upset win over Ants is in the local data, so it counts as
+    # it happened; Cats v Dogs has no result yet (unplayed, or not downloaded), so it counts
+    # as the consensus tips it.
+    path = tmp_path / "awful.db"
+    conn = db.connect(path)
+    with conn:
+        store(
+            conn,
+            [
+                game(2026, 1, ANTS, BEES, 120, 40),
+                game(2026, 1, CATS, DOGS, 80, 70),
+                game(2026, 2, BEES, ANTS, 90, 50),  # the real result, against the run of play
+                game(2026, 2, CATS, DOGS),  # no result in the local data
+            ],
+        )
+    conn.close()
+    body = TestClient(create_app(path)).get("/api/ladder/2026/2").json()
+    rows = {r["team"]["name"]: r for r in body["rows"]}
+    assert body["predicted"] is True
+    assert body["label"] == "after Round 2 · 1 game tipped by awful"
+    assert (rows["Bees"]["wins"], rows["Ants"]["losses"]) == (1, 1)  # from the result
+    assert rows["Cats"]["wins"] + rows["Dogs"]["wins"] == 2  # round 1's win plus the tip
+    assert all(r["played"] == 2 for r in rows.values())
+
+
+def test_ladder_before_the_season_starts_is_predicted(tmp_path):
     path = tmp_path / "awful.db"
     conn = db.connect(path)
     with conn:
@@ -213,7 +261,7 @@ def test_ladder_before_the_season_starts_is_last_seasons_final_table(tmp_path):
         )
     conn.close()
     body = TestClient(create_app(path)).get("/api/ladder/2026/1").json()
-    assert body["year"] == 2025
-    assert body["label"] == "final · 2026 season yet to start"
-    assert body["rows"][0]["team"]["name"] == "Ants"  # undefeated in 2025
-    assert body["rows"][0]["played"] == 2
+    assert body["year"] == 2026 and body["predicted"] is True
+    assert body["label"] == "after Round 1 · 1 game tipped by awful"
+    assert [r["played"] for r in body["rows"]] == [1, 1]
+    assert body["rows"][0]["points"] == 4

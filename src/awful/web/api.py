@@ -14,7 +14,14 @@ from dataclasses import asdict
 from pathlib import Path
 
 from awful import db, teams
-from awful.engines import Engine, Prediction, consensus_weights, load_engines, predict_games
+from awful.engines import (
+    Engine,
+    Prediction,
+    consensus,
+    consensus_weights,
+    load_engines,
+    predict_games,
+)
 from awful.ladder import ladder
 from awful.roundinfo import (
     GameInfo,
@@ -23,7 +30,6 @@ from awful.roundinfo import (
     Tip,
     after_label,
     display_name,
-    games_still_to_play,
     round_info,
     season_games_to,
     season_score,
@@ -137,24 +143,63 @@ def seasons(conn: sqlite3.Connection) -> dict:
     }
 
 
-def ladder_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
-    """The premiership table after round `number` (SPEC R25, R36): the same as `awful ladder`."""
+def _consensus_tips(
+    conn: sqlite3.Connection,
+    games: list[Game],
+    engines: list[Engine] | None,
+    predictions: dict[int, dict[str, Prediction]] | None,
+) -> dict[int, tuple[int, float | None]]:
+    """The consensus's tip for each of `games`: game id -> (winning team id, margin)."""
+    games = [g for g in games if g.hteam_id is not None and g.ateam_id is not None]
+    known = predictions or {}
+    needed = [g for g in games if g.id not in known]
+    if needed:
+        known = {**known, **predict_games(engines or load_engines(conn), needed)}
+    weights = consensus_weights(conn)
+    winners = {}
+    for game in games:
+        tip = consensus(game.hteam_id, known.get(game.id, {}), weights)
+        if tip is not None:
+            winners[game.id] = (tip.winner_id, tip.margin)
+    return winners
+
+
+def ladder_detail(
+    conn: sqlite3.Connection,
+    year: int,
+    number: int,
+    engines: list[Engine] | None = None,
+    predictions: dict[int, dict[str, Prediction]] | None = None,
+) -> dict:
+    """The premiership table after round `number` (SPEC R25, R36).
+
+    Once every game of the round is played it is the table as it stood then, the same as
+    `awful ladder`. Before that it is predicted: games still to play up to and including
+    this round count as the consensus tips them, and there are no scores, so no points
+    for, against or percentage. `engines` and `predictions` work as for round_detail.
+    """
     if year not in db.stored_years(conn):
         raise ApiError(404, f"No {year} season in the local data.")
     rnd = get_round(conn, year, number)
     if rnd is None:
         raise ApiError(404, f"No {year} round {number} in the local data.")
     abbrevs = {t.id: t.abbrev for t in db.teams(conn)}
-    # Before any game this season is played, show last season's final table (as `awful ladder`).
-    played_so_far = any(
-        g.is_complete for g in db.season_games(conn, year) if not g.is_final and g.round <= number
-    )
-    if not played_so_far and db.season_games(conn, year - 1):
-        shown, entries = year - 1, ladder(conn, year - 1)
-        label = f"final · {year} season yet to start"
+    predicted = any(not g.is_complete for g in rnd.games)
+    if predicted:
+        to_play = [
+            g
+            for g in db.season_games(conn, year)
+            if not g.is_final and g.round <= number and not g.is_complete
+        ]
+        tips = _consensus_tips(conn, to_play, engines, predictions)
+        entries = ladder(conn, year, number, predicted=tips)
+        tipped = len(tips)
+        label = (
+            f"{after_label(rnd.name)} · {tipped} game{'s' if tipped != 1 else ''} tipped by awful"
+        )
     else:
-        shown, entries = year, ladder(conn, year, number)
-        label = after_label(rnd.name) + games_still_to_play(rnd.games)
+        entries = ladder(conn, year, number)
+        label = after_label(rnd.name)
     rows = []
     for e in entries:
         rows.append(
@@ -165,13 +210,15 @@ def ladder_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
                 "wins": e.wins,
                 "losses": e.losses,
                 "draws": e.draws,
-                "points_for": e.points_for,
-                "points_against": e.points_against,
-                "percentage": round(e.percentage, 1) if e.played and e.points_against else None,
+                "points_for": None if predicted else e.points_for,
+                "points_against": None if predicted else e.points_against,
+                "percentage": round(e.percentage, 1)
+                if not predicted and e.played and e.points_against
+                else None,
                 "points": e.points,
             }
         )
-    return {"year": shown, "number": number, "label": label, "rows": rows}
+    return {"year": year, "number": number, "label": label, "predicted": predicted, "rows": rows}
 
 
 def explanations(engines: list[Engine]) -> dict:

@@ -151,7 +151,8 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
             detail = api.round_detail(conn, year, number, engines, predictions)
             del detail["explanations"]  # saved once, in data/engines.json
             write(f"data/rounds/{year}/{number}.json", _json(detail))
-            write(f"data/ladder/{year}/{number}.json", _json(api.ladder_detail(conn, year, number)))
+            ladder = api.ladder_detail(conn, year, number, engines, predictions)
+            write(f"data/ladder/{year}/{number}.json", _json(ladder))
             write(f"{year}/{number}/index.html", html)
             rounds += 1
     write("index.html", html)

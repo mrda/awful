@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from awful import db
@@ -26,6 +27,7 @@ class LadderEntry:
     draws: int
     points_for: int
     points_against: int
+    predicted_margin: float = 0.0  # net margin of games counted as tipped; breaks ties
 
     @property
     def points(self) -> int:
@@ -40,15 +42,24 @@ class LadderEntry:
 
 
 def ladder(
-    conn: sqlite3.Connection, year: int, through_round: int | None = None
+    conn: sqlite3.Connection,
+    year: int,
+    through_round: int | None = None,
+    predicted: Mapping[int, tuple[int, float | None]] | None = None,
 ) -> list[LadderEntry]:
     """The home-and-away ladder for `year` after `through_round` (default: latest results).
 
     Every team with a home-and-away fixture that season appears, even before playing.
     Order: premiership points, then percentage, then team name.
+
+    `predicted` (game id -> (winning team id, margin)) counts games not yet played as the
+    consensus tips them (R36). They carry no scores, so percentage comes from played games
+    only; between teams still level, the larger net predicted margin goes first.
     """
+    predicted = predicted or {}
     names = {t.id: t.name for t in db.teams(conn)}
     tally: dict[int, dict[str, int]] = {}
+    margins: dict[int, float] = {}  # net predicted margin, for teams level on points
 
     def row(team_id: int) -> dict[str, int]:
         return tally.setdefault(
@@ -59,7 +70,16 @@ def ladder(
         if game.is_final or game.hteam_id is None or game.ateam_id is None:
             continue
         home, away = row(game.hteam_id), row(game.ateam_id)
-        if not game.is_complete or (through_round is not None and game.round > through_round):
+        if through_round is not None and game.round > through_round:
+            continue
+        if not game.is_complete:
+            if game.id in predicted:
+                winner, margin = predicted[game.id]
+                loser = game.ateam_id if winner == game.hteam_id else game.hteam_id
+                row(winner)["wins"] += 1
+                row(loser)["losses"] += 1
+                margins[winner] = margins.get(winner, 0.0) + (margin or 0.0)
+                margins[loser] = margins.get(loser, 0.0) - (margin or 0.0)
             continue
         for side, scored, conceded in (
             (home, game.hscore, game.ascore),
@@ -76,9 +96,10 @@ def ladder(
             team_id=team_id,
             team=names.get(team_id, f"Team {team_id}"),
             played=t["wins"] + t["losses"] + t["draws"],
+            predicted_margin=margins.get(team_id, 0.0),
             **t,
         )
         for team_id, t in tally.items()
     ]
-    entries.sort(key=lambda e: (-e.points, -e.percentage, e.team))
+    entries.sort(key=lambda e: (-e.points, -e.percentage, -e.predicted_margin, e.team))
     return [replace(e, position=i) for i, e in enumerate(entries, start=1)]

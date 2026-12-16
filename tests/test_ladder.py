@@ -54,6 +54,27 @@ def test_name_breaks_exact_ties(conn):
     assert [e.team for e in ladder(conn, 2026)] == ["Ants", "Bees", "Cats", "Dogs"]
 
 
+def test_predicted_games_count_as_tipped_without_scores(conn):
+    played = game(2026, 1, ANTS, BEES, 90, 60)
+    tipped = game(2026, 2, CATS, ANTS)  # not played; tipped to Ants by 12
+    later = game(2026, 3, BEES, CATS)  # after the round asked for
+    store(conn, [played, tipped, later])
+    table = by_team(
+        ladder(conn, 2026, 2, predicted={tipped.id: (ANTS, 12.0), later.id: (BEES, 5.0)})
+    )
+    assert (table[ANTS].played, table[ANTS].wins, table[ANTS].points) == (2, 2, 8)
+    assert (table[CATS].played, table[CATS].losses) == (1, 1)
+    assert (table[ANTS].points_for, table[ANTS].points_against) == (90, 60)  # played games only
+    assert table[CATS].points_for == 0 and table[BEES].wins == 0  # round 3 isn't counted
+
+
+def test_predicted_margin_breaks_ties_left_by_percentage(conn):
+    one, two = game(2026, 1, ANTS, BEES), game(2026, 1, CATS, DOGS)
+    store(conn, [one, two])
+    entries = ladder(conn, 2026, 1, predicted={one.id: (ANTS, 3.0), two.id: (DOGS, 20.0)})
+    assert [e.team_id for e in entries] == [DOGS, ANTS, BEES, CATS]
+
+
 def test_through_round(conn):
     store(
         conn,

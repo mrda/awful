@@ -544,9 +544,11 @@ function renderTally(tally) {
 
 const ladderDialog = $("ladder-dialog");
 
-function ladderTable(rows) {
-  const head = ["#", "Team", "P", "W", "L", "D", "For", "Agst", "%", "Pts"].map((label, i) =>
-    h("th", { scope: "col", class: i === 6 || i === 7 ? "col-scores" : "" }, label),
+// A predicted table (R36) has no scores, so it leaves out For, Agst and %.
+function ladderTable(rows, { predicted = false } = {}) {
+  const labels = predicted ? ["#", "Team", "P", "W", "L", "D", "Pts"] : ["#", "Team", "P", "W", "L", "D", "For", "Agst", "%", "Pts"];
+  const head = labels.map((label) =>
+    h("th", { scope: "col", class: label === "For" || label === "Agst" ? "col-scores" : "" }, label),
   );
   return h(
     "table",
@@ -571,9 +573,13 @@ function ladderTable(rows) {
           h("td", {}, String(row.wins)),
           h("td", {}, String(row.losses)),
           h("td", {}, String(row.draws)),
-          h("td", { class: "col-scores" }, row.points_for.toLocaleString("en-AU")),
-          h("td", { class: "col-scores" }, row.points_against.toLocaleString("en-AU")),
-          h("td", {}, row.percentage === null ? "–" : row.percentage.toFixed(1)),
+          ...(predicted
+            ? []
+            : [
+                h("td", { class: "col-scores" }, row.points_for.toLocaleString("en-AU")),
+                h("td", { class: "col-scores" }, row.points_against.toLocaleString("en-AU")),
+                h("td", {}, row.percentage === null ? "–" : row.percentage.toFixed(1)),
+              ]),
           h("td", { class: "pts" }, String(row.points)),
         ),
       ),
@@ -586,13 +592,15 @@ async function openLadder() {
   const { year, number } = state;
   $("ladder-title").textContent = `${year} · Premiership table`;
   $("ladder-label").textContent = "";
+  $("ladder-banner").hidden = true;
   $("ladder-body").replaceChildren(h("p", { class: "ladder-loading" }, "Tallying the premiership…"));
   ladderDialog.showModal();
   try {
     const data = await api(`api/ladder/${year}/${number}`);
-    $("ladder-title").textContent = `${data.year} · Premiership table`;
+    $("ladder-title").textContent = `${data.year} · ${data.predicted ? "Predicted table" : "Premiership table"}`;
     $("ladder-label").textContent = data.label;
-    $("ladder-body").replaceChildren(ladderTable(data.rows));
+    $("ladder-banner").hidden = !data.predicted;
+    $("ladder-body").replaceChildren(ladderTable(data.rows, { predicted: data.predicted }));
   } catch (error) {
     $("ladder-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }

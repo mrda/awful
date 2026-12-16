@@ -273,3 +273,10 @@ Don't we need to commit this directory, with a CNAME file in it, so that github 
 134. Let's add a new thing. I'd like to keep track of a per season score that the awful consensus footy tipper has got right. So in addition to "awful got 5 of 9 right!" I'd like a running tally, i.e. (40 or 45 tips correct this season). This should go under the bar graph and percentage.
 
 135. This should work for historical seasons and for the current season
+
+136. I'd like to change the behaviour of the Ladder for the current season. If the ladder is selected for a round which has already been played, display the ladder at that point of time.
+But if we are displaying a round that hasn't happened yet, calculate what the ladder would look like if all the games went as per awful's consensus prediction. We should not display the percentage information for future round tables since we're not predicting scores. We should also indicated a "Predicted" banner across the top of the ladder popup in the case of displaying the ladder for a future round.
+
+137. Ok, let's talk about a partially complete season. If we have real data for completed games (ie. we retrieved actual results during a round) use those. For games we don't have results for, either because they haven't been played yet, or because we haven't retrieved the latest data, predict the result and use that for the table.
+
+138. I meant round
