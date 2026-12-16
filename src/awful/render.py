@@ -16,6 +16,7 @@ from rich.text import Text
 
 from awful.engines import Prediction
 from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
+from awful.grounds import Fit
 from awful.ladder import LadderEntry
 from awful.roundinfo import (
     GameInfo,
@@ -487,6 +488,75 @@ def engines_view(
         Text(),
         *(Text(note, style="dim") for note in notes),
     )
+
+
+def grounds_view(fit: Fit, teams: dict[int, Team], console: Console) -> RenderableType:
+    """What each club's home grounds are worth, as measured now (SPEC R42). `teams` are
+    the clubs to show."""
+    seasons = fit.seasons
+    span = (
+        "no results yet"
+        if not seasons
+        else f"seasons {seasons[0]}–{seasons[-1]}"
+        if len(seasons) > 1
+        else f"season {seasons[0]}"
+    )
+    title = Text.assemble(("Ground advantage", f"bold {ACCENT}"), ("  ·  ", "dim"), span)
+    summary = Table.grid(padding=(0, 2))
+    summary.add_column(style="dim", no_wrap=True)
+    summary.add_column(justify="right", no_wrap=True)
+    summary.add_column(style="dim")
+    summary.add_row(
+        "League edge", Text(f"{fit.league:+.1f} pts", style="bold"), "at one of your home grounds"
+    )
+    summary.add_row(
+        "Travel edge",
+        Text(f"{fit.travel:+.1f} pts", style="bold"),
+        "at home in your region against a team that has travelled",
+    )
+
+    rows = [(team, fit.grounds(team.id)) for team in sorted(teams.values(), key=lambda t: t.name)]
+    rows = [(team, grounds) for team, grounds in rows if grounds]
+    # Bars share one scale across every club, even when only one is shown.
+    top = max((fit.league + extra for extra in fit.extra.values()), default=0.0)
+
+    def build(compact: bool) -> Table:
+        table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+        table.add_column("Club", no_wrap=True, style="bold")
+        table.add_column("Ground", no_wrap=True)
+        table.add_column("Edge", justify="right", no_wrap=True)
+        if not compact:
+            table.add_column("", no_wrap=True)
+        table.add_column("Games" if not compact else "G", justify="right", no_wrap=True)
+        for team, grounds in rows:
+            for i, (venue, edge, games) in enumerate(grounds):
+                club = (team.abbrev if compact else display_name(team.name)) if i == 0 else ""
+                cells: list[RenderableType] = [
+                    club,
+                    venue,
+                    Text(f"{edge:+.1f}", style=GOOD if edge >= 2 else "dim"),
+                ]
+                if not compact:
+                    cells.append(_bar(max(edge, 0.0) / top if top > 0 else 0.0, width=12))
+                cells.append(Text(str(games), style="dim"))
+                table.add_row(*cells)
+        return table
+
+    parts: list[RenderableType] = [title, Text(), summary, Text()]
+    if rows:
+        parts.append(_fitted(console, build))
+    else:
+        parts.append(Text("No home grounds measured yet. Run awful update.", style="dim"))
+    parts += [
+        Text(),
+        Text(
+            "Edge is what playing at that ground is worth to the club, in points, before "
+            "travel. Games are its home games there in the window. Measured from stored "
+            "results each time, so the figures follow the data as seasons are added.",
+            style="dim",
+        ),
+    ]
+    return Group(*parts)
 
 
 def table_view(

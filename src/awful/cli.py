@@ -7,7 +7,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -33,6 +33,7 @@ from awful.render import (
     consensus_view,
     engines_view,
     explain_view,
+    grounds_view,
     percent,
     retune_view,
     round_view,
@@ -540,6 +541,51 @@ def retune(
         if apply:
             console.print()
             _show_consensus(conn)
+
+
+class _GroundsCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["[TEAM]"]
+
+
+def _find_team(teams: list[Team], text: str) -> Team | None:
+    """A club by name, abbreviation or the start of its name, ignoring case."""
+    wanted = text.strip().casefold()
+    for team in teams:
+        if wanted in (team.name.casefold(), team.abbrev.casefold()):
+            return team
+    matches = [t for t in teams if t.name.casefold().startswith(wanted)]
+    return matches[0] if len(matches) == 1 else None
+
+
+@app.command("grounds", cls=_GroundsCommand)
+def grounds_command(
+    ctx: typer.Context,
+    team: Annotated[str | None, typer.Argument(metavar="TEAM", show_default=False)] = None,
+) -> None:
+    """Show what each club's home grounds are worth, as awful measures them now.
+
+    Worked out from the stored results every time, so it follows the data.
+
+    [bold]awful grounds geelong[/] shows one club: a name, its start or an abbreviation
+    such as [bold]GEE[/].
+    """
+    from awful.grounds import GroundModel
+
+    with _open(ctx) as conn:
+        model = GroundModel(conn)
+        fit = model.latest(datetime.now(UTC))
+        clubs = [t for t in db.teams(conn) if fit.grounds(t.id)]
+        if team is not None:
+            found = _find_team(clubs, team)
+            if found is None:
+                err_console.print(f"[bold red]✗[/] No club called {team!r} has home grounds.")
+                names = ", ".join(t.name for t in clubs)
+                if names:
+                    err_console.print(f"[dim]  Clubs: {names}.[/dim]")
+                raise typer.Exit(1)
+            clubs = [found]
+        console.print(grounds_view(fit, {t.id: t for t in clubs}, console))
 
 
 @app.command(cls=_Command)
