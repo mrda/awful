@@ -251,3 +251,11 @@ A log of the prompts used to develop this project.
 124. S4
 
 125. S5
+
+126. Ok, before we go to S6 we need to talk about site/ 
+
+Don't we need to commit this directory, with a CNAME file in it, so that github pages work?
+
+127. let's just use mrda.github.io/awful/
+
+128. Start S6

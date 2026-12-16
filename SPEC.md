@@ -88,7 +88,7 @@ _Numbered R1, R2, R3, …_
   - **Safety:** like `awful serve`, it never downloads data or changes the database, and a missing or out-of-date database gets the same friendly error. It builds into a temporary folder and replaces `<dir>` only when the build succeeds. It only replaces a folder that is empty or was made by `awful static` (it leaves a marker file), so pointing it at the wrong folder can't delete anything else.
   - **Repeatable:** the same database always produces the same files, apart from the build time, so rebuilds give small, clean diffs.
 
-**Delivery:** The CLI is built first; the web app is future work (F1).
+**Delivery:** The CLI was built first, then a first web app (R30–R36) and a static copy of it for hosting (R38). The rest of the web app is future work (F1); hosting the static site is F8.
 
 ## Out of Scope
 
@@ -106,11 +106,11 @@ _Numbered O1, O2, O3, …_
 
 _Numbered F1, F2, F3, …_
 
-- **F1 — Web app.** A web front end (HTML, CSS, JavaScript) offering the CLI's functionality. A first, limited version is now specified as R30–R35; the rest (the premiership table, engine scores and explanations, changing weights) stays future work.
+- **F1 — Web app.** A web front end (HTML, CSS, JavaScript) offering the CLI's functionality. A first, limited version is now specified as R30–R35; the premiership table (R36), engine explanations and a static copy (R38) have followed; the rest (engine scores, changing weights) stays future work.
 - **F2 — Season-stage consensus weights.** Separate consensus weights for the early, middle and late season: engines that carry last season over (Elo, Ladder) know most in the first rounds, while this season's results (Margin Rating, Percentage, Form) should dominate later.
 - **F3 — Scoring Shots prediction engine.** Rate teams on scoring shots (goals plus behinds) created and conceded rather than final scores, since kicking accuracy is largely luck. Could also feed Elo and Margin Rating. Needs goals and behinds stored, so a schema migration and a re-download of every season.
 - **F4 — Ground-specific home advantage.** Measure each club's advantage at each of its home grounds (e.g. Geelong at Kardinia Park) instead of a flat bonus, for Home Ground, Elo and Margin Rating.
 - **F5 — Expected Wins prediction engine.** Estimate how many games each team "should" have won from its points for and against, and tip the team whose ladder position understates its scoring (the unlucky team).
 - **F6 — Ground Record prediction engine.** Tip on each team's record at this particular ground. Samples are small, so it needs shrinking towards an overall average.
 - **F7 — Held-out evaluation.** Hold out a season (or treat each new season as it's played) when tuning engine constants and consensus weights, so reported accuracy isn't flattered by tuning on the same games it's scored on.
-- **F8 — Hosting.** Publish the static site (R38) on GitHub Pages, rebuilt by a scheduled GitHub Action (`awful update`, then `awful static`) weekly during the season. Planned as the last milestone of the static-site plan (S7); to be specified then, including where the Action's database (and so the consensus weights) comes from.
+- **F8 — Hosting.** Publish the static site (R38) on GitHub Pages at https://mrda.github.io/awful/ (`--base-url /awful/`, no custom domain), rebuilt by a scheduled GitHub Action (`awful update`, then `awful static`) weekly during the season. Planned as the last milestone of the static-site plan (S7); to be specified then, including where the Action's database (and so the consensus weights) comes from.

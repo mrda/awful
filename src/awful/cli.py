@@ -579,12 +579,19 @@ def serve(
     )
 
 
-@app.command("static", cls=_Command)
+class _StaticCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["[DIR] [--base-url PATH]"]
+
+
+@app.command("static", cls=_StaticCommand)
 def static_command(
     ctx: typer.Context,
     folder: Annotated[
         Path,
-        typer.Argument(metavar="[DIR]", help="Folder to build the site in.", show_default=False),
+        typer.Argument(
+            metavar="DIR", help="Folder to build the site in (default: site).", show_default=False
+        ),
     ] = Path("site"),
     base_url: Annotated[
         str,
@@ -595,7 +602,12 @@ def static_command(
         ),
     ] = "/",
 ) -> None:
-    """Build a static copy of the web app for hosting (read-only; never downloads data)."""
+    """Build a static copy of the web app for hosting (read-only; never downloads data).
+
+    [bold]awful static[/] builds the site in ./site, to serve from the root of a web
+    server; [bold]awful static --base-url /awful/[/] builds it to serve from
+    https://<user>.github.io/awful/. Every stored round is included.
+    """
     import time
 
     from awful.static import StaticError, build
@@ -623,12 +635,12 @@ def static_command(
         raise typer.Exit(1) from None
     seasons = f"{result.seasons} season{'s' if result.seasons != 1 else ''}"
     console.print(
-        f"[green]✓[/] Built the site in [bold]{_home_relative(result.path)}[/bold]:"
+        f"[green]✓[/] Built the site in [bold]{_home_relative(folder)}[/bold]:"
         f" {seasons}, {result.rounds} rounds, {result.bytes / 1_000_000:.1f} MB"
         f" in {time.monotonic() - started:.1f}s."
     )
     if base_url.strip("/ ") == "":
-        where = _home_relative(result.path)
+        where = _home_relative(folder)
         console.print(
             f"[dim]  Preview it with [bold]python3 -m http.server -d {where}[/bold].[/dim]"
         )

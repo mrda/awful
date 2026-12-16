@@ -233,13 +233,13 @@ tests/
 
 ## Milestones
 
-- **S1 — Spec and plan.** R38 in SPEC.md (and `awful static` in R14), F8 updated, this plan.
-- **S2 — Page data source and base path.** The `awful-data` switch and `<base href>` in `index.html` and `app.js`; relative asset links; routes relative to the base. `awful serve` unchanged, which the existing web tests check.
-- **S3 — Exporter and command.** `static.py` and `awful static`: every stored season's rounds and ladders, `engines.json`, `build.json`, the page shells, `404.html`. Engines load once for the whole build. Temp-folder build and swap; replaces only an empty folder or a previous build (marker file). Friendly errors for a missing or old database or an unsafe target folder. Tests: file layout, each JSON equal to the live API's answer, base URL in pages, repeatable output, safety refusals.
-- **S4 — Static-only polish.** The build note; visitor-friendly wording; the styled 404 page; games in progress at build time shown with their score at that moment.
-- **S5 — Visual and link check.** Serve `site/` locally under a sub-path (as GitHub Pages would) with Python's `http.server`; follow every round link; screenshots at desktop (1280 px) and mobile (390 px), light and dark, extending `scripts/screenshots.py`.
-- **S6 — Docs.** README section for `awful static`; SPEC and PLAN status updated; `site/` added to `.gitignore`.
-- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful update` and `awful static site --base-url /awful/`, then deploys `site/` to GitHub Pages. To settle then: which database it uses (the committed `data/awful.db`, to keep the tuned consensus weights) and whether it commits the updated database back. Nothing is pushed or enabled on GitHub without your approval.
+- **S1 — Spec and plan (done).** R38 in SPEC.md (and `awful static` in R14), F8 updated, this plan.
+- **S2 — Page data source and base path (done).** The `awful-data` switch and `<base href>` in `index.html` and `app.js`; relative asset links; routes relative to the base. `awful serve` unchanged, which the existing web tests check.
+- **S3 — Exporter and command (done).** `static.py` and `awful static`: every stored season's rounds and ladders, `engines.json`, `build.json`, the page shells, `404.html`. Engines load once for the whole build. Temp-folder build and swap; replaces only an empty folder or a previous build (marker file). Friendly errors for a missing or old database or an unsafe target folder. Tests: file layout, each JSON equal to the live API's answer, base URL in pages, repeatable output, safety refusals.
+- **S4 — Static-only polish (done).** The build note; visitor-friendly wording; the styled 404 page; games in progress at build time shown with their score at that moment.
+- **S5 — Visual and link check (done).** Serve `site/` locally under a sub-path (as GitHub Pages would) with Python's `http.server`; follow every round link; screenshots at desktop (1280 px) and mobile (390 px), light and dark, extending `scripts/screenshots.py`. Run with `uv run python scripts/screenshots.py site DIR`; it checks 774 addresses.
+- **S6 — Docs (done).** README section for `awful static`; SPEC and PLAN status updated; `site/` added to `.gitignore`.
+- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful update` and `awful static site --base-url /awful/`, then deploys `site/` to GitHub Pages at https://mrda.github.io/awful/ (no custom domain, so no `CNAME`; `site/` is never committed). To settle then: which database it uses (the committed `data/awful.db`, to keep the tuned consensus weights) and whether it commits the updated database back. Nothing is pushed or enabled on GitHub without your approval.
 
 ## Decisions (proposed, for review)
 
@@ -248,8 +248,9 @@ tests/
 3. **Ladder included:** the ladder pop-up (R36) comes along, so the site matches the app.
 4. **Seasons:** every stored season, plus the current season's upcoming rounds.
 5. **Output folder:** `site/` by default (any folder can be given). With the GitHub Action (S7) the folder name doesn't matter to Pages.
+6. **Address:** https://mrda.github.io/awful/, built with `--base-url /awful/`. The Action deploys the build directly, so `site/` stays out of git and needs no `CNAME` file.
 
 ## Notes
 
-- **Size:** roughly 11 seasons × ~25 rounds, so ~275 round files and ~275 ladder files, a few MB in all; small for GitHub Pages.
-- **Build time:** one pass of the engines over the stored seasons, similar to `awful engines`; to be measured in S3.
+- **Size:** 11 seasons, 256 rounds: 256 round files and 256 ladder files, 8.8 MB in all; small for GitHub Pages.
+- **Build time:** about 3 seconds for 256 rounds, loading the engines once.

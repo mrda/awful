@@ -4,7 +4,7 @@ A small app for predicting Australian Football League (AFL) game results.
 
 awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Ten engines are built in: **Margin Rating**, **Elo**, **Percentage**, **Form**, **Ladder**, **Home Ground**, **Travel**, **Streak**, **Head to Head** and **Break**. Replayed over 2017–2026, the consensus tips 70.1% of games correctly, better than any single engine.
 
-> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. A web app and further tipping ideas are planned. See [What's coming](#whats-coming).
+> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`). Hosting it on GitHub Pages and further tipping ideas are planned. See [What's coming](#whats-coming).
 
 ## Contents
 
@@ -14,6 +14,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [See the current round](#see-the-current-round)
   - [Look up any round](#look-up-any-round)
   - [Open the web page](#open-the-web-page)
+  - [Build a static site](#build-a-static-site)
   - [See the premiership table](#see-the-premiership-table)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
@@ -89,6 +90,8 @@ $ awful --help
 │ ladder     Show the premiership ladder for a season.                         │
 │ retune     Search for the consensus weights that tip the most games right.   │
 │ serve      Serve the web front end on this machine (read-only; never         │
+│            downloads data).                                                  │
+│ static     Build a static copy of the web app for hosting (read-only; never  │
 │            downloads data).                                                  │
 │ engines    Show how each prediction engine would have tipped past seasons.   │
 │ consensus  Show or change how much each engine counts towards the consensus. │
@@ -526,6 +529,26 @@ Use `--host` and `--port` to change the address, and `--open` to open the page i
 $ awful serve --port 8080 --open
 ```
 
+### Build a static site
+
+`awful static` builds the web page as plain files (HTML, CSS, JavaScript and JSON) that any static web host can serve, such as GitHub Pages. Every stored round of every season is included, with the same tips, results, round score, tally and ladder as `awful serve`:
+
+```
+$ awful static
+✓ Built the site in site: 11 seasons, 256 rounds, 8.8 MB in 2.9s.
+  Preview it with python3 -m http.server -d site.
+```
+
+The site opens on the round plain `awful` would show, and each round has its own address, such as `/2026/6/`. The tips are a snapshot: the consensus uses the weights in your database when you build, and a line at the foot of each round says when that was ("Tips and scores as of Wed 16 Dec, 2:54pm AEDT."). A game in play at that moment shows its score at that time rather than a live score. An unknown address gets a friendly "not found" page with a way back to this week's round.
+
+If the site won't be served from the root of its host, give its path with `--base-url`. For a GitHub Pages project site at `https://<user>.github.io/awful/`:
+
+```
+$ awful static --base-url /awful/
+```
+
+Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
+
 ### See the premiership table
 
 `awful ladder [YEAR [ROUND]]` shows the premiership ladder as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful ladder 2027` shows how 2026 finished. Finals don't change the table.
@@ -786,11 +809,12 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin and `awful engines explain`.
+All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`) and the static site (`awful static`).
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
-- **F1:** the web page's remaining features: the premiership table, engine scores and changing weights.
+- **F1:** the web page's remaining features: engine scores and changing weights.
+- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt weekly during the season by a GitHub Action.
 - **F2–F7:** ways to tip better, such as consensus weights that change through the season, a Scoring Shots engine and ground-specific home advantage.
 
 ## Development
@@ -816,11 +840,17 @@ To check how the terminal views look, render them to PNG at 60 and 120 columns (
 uv run python scripts/screenshots.py /tmp/awful-shots
 ```
 
+To check the static site, build it under `/awful/`, serve it locally as GitHub Pages would, check that every round's page and data load, and screenshot it at desktop and phone widths in light and dark (needs Google Chrome; the phone-width shots use macOS's `sips`):
+
+```sh
+uv run python scripts/screenshots.py site /tmp/awful-site-shots
+```
+
 Project layout:
 
 ```
 src/awful/
-  cli.py        commands: awful, update, round, table, engines, consensus
+  cli.py        commands: awful, update, round, ladder, engines, consensus, retune, serve, static
   squiggle.py   Squiggle API client
   db.py         SQLite schema, migrations and storage
   sync.py       initial load and incremental updates
@@ -831,6 +861,9 @@ src/awful/
   venues.py     canonical ground names, time zones, home grounds and travel regions
   evaluation.py replays engines over past games to score them
   render.py     terminal views
+  roundinfo.py  round data shared by the terminal views and the web page
+  web/          the web page (static/) and its read-only JSON API, for awful serve
+  static.py     builds the static site (awful static)
 ```
 
 ## Documentation
