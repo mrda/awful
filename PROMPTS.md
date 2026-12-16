@@ -316,3 +316,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 156. yes, fix 1-4 and add the wording for 5. Thanks for finding (and fixing) these issues.
 
 157. Let's bump the version number, commit, and push
+
+158. Just a minor change, add a "-v" flag which is a synonym for --version. i.e. just like -h is for --help

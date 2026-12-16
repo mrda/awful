@@ -82,7 +82,7 @@ $ awful --help
 ╭─ Options ────────────────────────────────────────────────────────────────────╮
 │ --db               FILE  Database file to use (default:                      │
 │                          ~/.local/share/awful/awful.db).                     │
-│ --version                Show the version and exit.                          │
+│ --version  -v            Show the version and exit.                          │
 │ --help     -h            Show this message and exit.                         │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮

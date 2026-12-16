@@ -183,6 +183,7 @@ def main(
         bool,
         typer.Option(
             "--version",
+            "-v",
             help="Show the version and exit.",
             callback=_version_callback,
             is_eager=True,
