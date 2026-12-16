@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+import json
+from dataclasses import replace
+from datetime import UTC, datetime
+
+import pytest
+from builders import ANTS, BEES, CATS, DOGS, game, store
+from typer.testing import CliRunner
+
+from awful import __version__, db
+from awful.cli import app
+from awful.static import MARKER, StaticError, build, normalise_base_url
+from awful.web import api
+
+runner = CliRunner()
+WHEN = datetime(2026, 12, 16, 3, 54, tzinfo=UTC)
+
+
+@pytest.fixture
+def db_path(tmp_path):
+    """2025: one round played. 2026: rounds 1-2 played, round 3 live, round 4 to come."""
+    path = tmp_path / "awful.db"
+    conn = db.connect(path)
+    live = replace(game(2026, 3, CATS, DOGS), hscore=40, ascore=30, complete=55)
+    games = [
+        game(2025, 1, ANTS, BEES, 90, 80),
+        game(2025, 1, CATS, DOGS, 60, 70),
+        game(2026, 1, ANTS, BEES, 100, 60),
+        game(2026, 1, CATS, DOGS, 70, 70),
+        game(2026, 2, ANTS, DOGS, 90, 50),
+        game(2026, 2, BEES, CATS, 40, 80),
+        live,
+        game(2026, 4, ANTS, CATS),
+        game(2026, 30, ANTS, BEES, 80, 70, is_final=1),  # finals aren't pages
+    ]
+    with conn:
+        store(conn, games)
+    conn.close()
+    return path
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def snapshot(folder):
+    return {
+        str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()
+    }
+
+
+def test_builds_every_round_with_its_page_and_data(db_path, tmp_path):
+    site = tmp_path / "site"
+    result = build(db_path, site, now=WHEN)
+    assert (result.seasons, result.rounds) == (2, 5)
+    assert result.bytes == sum(len(b) for b in snapshot(site).values())
+    for year, number in [(2025, 1), (2026, 1), (2026, 2), (2026, 3), (2026, 4)]:
+        assert (site / f"{year}/{number}/index.html").is_file()
+        assert (site / f"data/rounds/{year}/{number}.json").is_file()
+        assert (site / f"data/ladder/{year}/{number}.json").is_file()
+    assert not (site / "2026/30").exists()
+    for name in ("index.html", "404.html", "static/app.css", "static/app.js", MARKER):
+        assert (site / name).is_file()
+    assert read(site / "data/build.json") == {
+        "built": "2026-12-16T03:54:00+00:00",
+        "version": __version__,
+    }
+
+
+def test_saved_json_matches_the_live_api(db_path, tmp_path):
+    site = tmp_path / "site"
+    build(db_path, site, now=WHEN)
+    conn = api.open_readonly(db_path)
+    try:
+        assert read(site / "data/seasons.json") == api.seasons(conn)
+        explanations = read(site / "data/engines.json")
+        for year, number in [(2025, 1), (2026, 2), (2026, 3), (2026, 4)]:
+            live = api.round_detail(conn, year, number)
+            assert live.pop("explanations") == explanations
+            assert read(site / f"data/rounds/{year}/{number}.json") == live
+            saved = read(site / f"data/ladder/{year}/{number}.json")
+            assert saved == api.ladder_detail(conn, year, number)
+    finally:
+        conn.close()
+
+
+def test_a_game_in_play_keeps_its_score_at_build_time(db_path, tmp_path):
+    build(db_path, tmp_path / "site", now=WHEN)
+    (live,) = read(tmp_path / "site/data/rounds/2026/3.json")["games"]
+    assert (live["status"], live["score"]["home"], live["score"]["away"]) == ("live", 40, 30)
+
+
+def test_pages_read_saved_files_under_the_base_url(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/", now=WHEN)
+    for page in ("index.html", "404.html", "2026/2/index.html"):
+        html = (tmp_path / "site" / page).read_text()
+        assert '<base href="/awful/" />' in html
+        assert '<meta name="awful-data" content="static" />' in html
+        assert 'content="api"' not in html
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [("/", "/"), ("", "/"), ("awful", "/awful/"), ("/awful", "/awful/"), ("/a/b-1/", "/a/b-1/")],
+)
+def test_base_url_is_normalised(given, expected):
+    assert normalise_base_url(given) == expected
+
+
+@pytest.mark.parametrize(
+    "given", ["https://example.com/", "/a b/", '/"x/', "/a//b/", "/../", "/./"]
+)
+def test_base_url_must_be_a_plain_path(given):
+    with pytest.raises(StaticError):
+        normalise_base_url(given)
+
+
+def test_the_same_database_gives_the_same_files(db_path, tmp_path):
+    build(db_path, tmp_path / "one", now=WHEN)
+    later = datetime(2026, 12, 17, tzinfo=UTC)
+    build(db_path, tmp_path / "two", now=later)
+    one, two = snapshot(tmp_path / "one"), snapshot(tmp_path / "two")
+    assert one.keys() == two.keys()
+    assert [k for k in one if one[k] != two[k]] == ["data/build.json"]
+
+
+def test_rebuilding_replaces_an_earlier_build(db_path, tmp_path):
+    site = tmp_path / "site"
+    build(db_path, site, now=WHEN)
+    (site / "stale.json").write_text("{}")
+    build(db_path, site, now=WHEN)
+    assert not (site / "stale.json").exists()
+    assert (site / "index.html").is_file()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["awful.db", "site"]  # no leftovers
+
+
+def test_builds_into_an_empty_folder(db_path, tmp_path):
+    (tmp_path / "site").mkdir()
+    build(db_path, tmp_path / "site", now=WHEN)
+    assert (tmp_path / "site/index.html").is_file()
+
+
+def test_leaves_a_folder_it_did_not_make_alone(db_path, tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "notes.txt").write_text("mine")
+    with pytest.raises(StaticError, match="wasn't made by awful static"):
+        build(db_path, site, now=WHEN)
+    assert [p.name for p in site.iterdir()] == ["notes.txt"]
+
+
+def test_refuses_a_file_the_current_folder_and_the_database_folder(db_path, tmp_path, monkeypatch):
+    (tmp_path / "file").write_text("")
+    with pytest.raises(StaticError, match="isn't a folder"):
+        build(db_path, tmp_path / "file")
+    with pytest.raises(StaticError, match="holds the database"):
+        build(db_path, tmp_path)
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    with pytest.raises(StaticError, match="current folder"):
+        build(db_path, work)
+
+
+def test_a_failed_build_leaves_the_earlier_one(db_path, tmp_path, monkeypatch):
+    site = tmp_path / "site"
+    build(db_path, site, now=WHEN)
+    before = snapshot(site)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("engine trouble")
+
+    monkeypatch.setattr(api, "ladder_detail", broken)
+    with pytest.raises(RuntimeError):
+        build(db_path, site, now=WHEN)
+    assert snapshot(site) == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["awful.db", "site"]
+
+
+def test_never_changes_the_database(db_path, tmp_path):
+    before = db_path.read_bytes()
+    build(db_path, tmp_path / "site", now=WHEN)
+    assert db_path.read_bytes() == before
+
+
+def test_an_old_database_gets_a_friendly_error(db_path, tmp_path):
+    import sqlite3
+
+    conn = sqlite3.connect(db_path)
+    conn.execute("PRAGMA user_version = 1")
+    conn.close()
+    with pytest.raises(StaticError, match="older awful"):
+        build(db_path, tmp_path / "site")
+    assert not (tmp_path / "site").exists()
+
+
+def test_static_command_builds_the_site(db_path, tmp_path):
+    site = tmp_path / "out"
+    result = runner.invoke(app, ["--db", str(db_path), "static", str(site), "--base-url", "awful"])
+    assert result.exit_code == 0, result.output
+    assert "2 seasons, 5 rounds" in result.output
+    assert '<base href="/awful/" />' in (site / "index.html").read_text()
+
+
+def test_static_command_needs_a_database(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "none.db"), "static", str(tmp_path / "s")])
+    assert result.exit_code == 1
+    assert "No database" in result.output
+
+
+def test_static_command_reports_an_unsafe_folder(db_path, tmp_path, monkeypatch):
+    (tmp_path / "mine").mkdir()
+    (tmp_path / "mine/keep.txt").write_text("")
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["--db", str(db_path), "static", "mine"])
+    assert result.exit_code == 1
+    assert "mine isn't empty and wasn't made by awful static" in " ".join(result.output.split())

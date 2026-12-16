@@ -1,0 +1,174 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+"""`awful static`: a copy of the web app as plain files, for any static host (SPEC R38).
+
+The page is the one `awful serve` sends, switched to read saved JSON. Each JSON file is the
+web API's answer for the same address, saved ahead of time, so the site and `awful serve`
+always agree. The engines' explanations are the same for every round, so they are saved
+once (data/engines.json) rather than in every round.
+
+The site is built in a temporary folder beside the target and swapped in only once it is
+complete. A target that isn't empty is replaced only if an earlier build left its marker.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from importlib.resources import files
+from pathlib import Path
+
+from awful import __version__
+from awful.engines import load_engines
+from awful.web import api
+from awful.web.api import ApiError
+
+MARKER = ".awful-static"
+_BASE = '<base href="/" />'
+_DATA = '<meta name="awful-data" content="api" />'
+_BASE_URL = re.compile(r"/(?:(?!\.+/)[A-Za-z0-9._~-]+/)*")  # no "." or ".." parts
+
+
+class StaticError(Exception):
+    """A build that can't go ahead; the message says why, for the person running it."""
+
+
+@dataclass(frozen=True)
+class BuildResult:
+    path: Path
+    seasons: int
+    rounds: int
+    bytes: int
+
+
+def normalise_base_url(text: str) -> str:
+    """`awful` or `/awful` becomes `/awful/`; anything that isn't a plain path is refused."""
+    base = "/" + text.strip().strip("/") + "/" if text.strip("/ ") else "/"
+    if not _BASE_URL.fullmatch(base):
+        raise StaticError(
+            f"{text!r} isn't a usable base URL. Use a path such as / or /awful/"
+            " (letters, digits, . _ ~ - only)."
+        )
+    return base
+
+
+def check_target(out: Path, db_path: Path) -> None:
+    """Refuse a target that holds anything other than an earlier build."""
+    here = Path.cwd().resolve()
+    if out.resolve() == here or out.resolve() in here.parents:
+        raise StaticError(f"{out} is the current folder (or holds it). Choose a folder inside it.")
+    if out.resolve() in db_path.resolve().parents:
+        raise StaticError(f"{out} holds the database. Choose another folder.")
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise StaticError(f"{out} isn't a folder.")
+    if out.is_dir() and any(out.iterdir()) and not (out / MARKER).is_file():
+        raise StaticError(
+            f"{out} isn't empty and wasn't made by awful static, so it's left alone."
+            " Choose an empty or new folder."
+        )
+
+
+def _json(obj: object) -> str:
+    # Sorted keys and fixed separators: the same data always gives the same bytes.
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+
+
+def page(base_url: str) -> str:
+    """The web page, set to read saved files under `base_url`."""
+    html = files("awful.web").joinpath("static", "index.html").read_text(encoding="utf-8")
+    if _BASE not in html or _DATA not in html:  # the page and this module must agree
+        raise RuntimeError("index.html is missing its <base> or awful-data tag")
+    return html.replace(_BASE, f'<base href="{base_url}" />').replace(
+        _DATA, '<meta name="awful-data" content="static" />'
+    )
+
+
+def build(
+    db_path: Path,
+    out: Path,
+    base_url: str = "/",
+    *,
+    now: datetime | None = None,
+    on_round: Callable[[int, int], None] | None = None,
+) -> BuildResult:
+    """Build the site into `out`, replacing an earlier build there. Never writes the database."""
+    base_url = normalise_base_url(base_url)
+    check_target(out, db_path)  # messages name the folder as it was given
+    out = Path(os.path.abspath(out))
+    try:
+        conn = api.open_readonly(db_path)
+    except ApiError as exc:
+        raise StaticError(exc.message) from None
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+        try:
+            result = _write(conn, work, base_url, now or datetime.now(UTC), on_round)
+            _swap(work, out)
+        except BaseException:
+            shutil.rmtree(work, ignore_errors=True)
+            raise
+    finally:
+        conn.close()
+    return BuildResult(out, result.seasons, result.rounds, result.bytes)
+
+
+def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildResult:
+    def write(relative: str, text: str) -> None:
+        path = site / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    html = page(base_url)
+    engines = load_engines(conn)
+    seasons = api.seasons(conn)
+    write(MARKER, "Made by awful static. awful static may replace this whole folder.\n")
+    write(
+        "data/build.json",
+        _json({"built": now.isoformat(timespec="seconds"), "version": __version__}),
+    )
+    write("data/seasons.json", _json(seasons))
+    write("data/engines.json", _json(api.explanations(engines)))
+    rounds = 0
+    for season in seasons["seasons"]:
+        year = season["year"]
+        for rnd in season["rounds"]:
+            number = rnd["number"]
+            if on_round:
+                on_round(year, number)
+            detail = api.round_detail(conn, year, number, engines)
+            del detail["explanations"]  # saved once, in data/engines.json
+            write(f"data/rounds/{year}/{number}.json", _json(detail))
+            write(f"data/ladder/{year}/{number}.json", _json(api.ladder_detail(conn, year, number)))
+            write(f"{year}/{number}/index.html", html)
+            rounds += 1
+    write("index.html", html)
+    write("404.html", html)  # the page opens on the current round for an unknown address
+    static = files("awful.web").joinpath("static")
+    for name in ("app.css", "app.js"):
+        write(f"static/{name}", static.joinpath(name).read_text(encoding="utf-8"))
+    size = sum(p.stat().st_size for p in site.rglob("*") if p.is_file())
+    return BuildResult(site, len(seasons["seasons"]), rounds, size)
+
+
+def _swap(work: Path, out: Path) -> None:
+    """Put the finished build at `out`, removing the earlier build only once it's moved aside."""
+    work.chmod(0o755)  # mkdtemp makes it private; a site is for reading
+    if not out.exists():
+        work.rename(out)
+        return
+    old = out.with_name(f".{out.name}-old-{os.getpid()}")
+    out.rename(old)
+    try:
+        work.rename(out)
+    except BaseException:
+        old.rename(out)
+        raise
+    shutil.rmtree(old)

@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from awful import db, teams
-from awful.engines import consensus_weights, load_engines, predict_games
+from awful.engines import Engine, consensus_weights, load_engines, predict_games
 from awful.ladder import ladder
 from awful.roundinfo import (
     GameInfo,
@@ -172,14 +172,25 @@ def ladder_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
     return {"year": shown, "number": number, "label": label, "rows": rows}
 
 
-def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
-    """One round: its games, the engines' tips and the round tally."""
+def explanations(engines: list[Engine]) -> dict:
+    """Each engine's "awful engines explain" text, as [heading, text] rows."""
+    return {e.name: [list(row) for row in e.explanation] for e in engines}
+
+
+def round_detail(
+    conn: sqlite3.Connection, year: int, number: int, engines: list[Engine] | None = None
+) -> dict:
+    """One round: its games, the engines' tips and the round tally.
+
+    `engines` lets a caller that shows many rounds (awful static) load them once.
+    """
     if year not in db.stored_years(conn):
         raise ApiError(404, f"No {year} season in the local data.")
     rnd = get_round(conn, year, number)
     if rnd is None:
         raise ApiError(404, f"No {year} round {number} in the local data.")
-    engines = load_engines(conn)
+    if engines is None:
+        engines = load_engines(conn)
     names = [e.name for e in engines]
     weights = consensus_weights(conn)
     predictions = predict_games(engines, rnd.games)
@@ -202,5 +213,5 @@ def round_detail(conn: sqlite3.Connection, year: int, number: int) -> dict:
         "games": [_game(g) for g in info.games],
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
-        "explanations": {e.name: [list(row) for row in e.explanation] for e in engines},
+        "explanations": explanations(engines),
     }

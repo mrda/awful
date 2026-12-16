@@ -243,3 +243,7 @@ A log of the prompts used to develop this project.
 120. Ok, let's commit these changes.
 
 121. Start S2
+
+122. S3
+
+123. Commit the working tree changes with a sensible message.

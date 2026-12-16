@@ -579,6 +579,61 @@ def serve(
     )
 
 
+@app.command("static", cls=_Command)
+def static_command(
+    ctx: typer.Context,
+    folder: Annotated[
+        Path,
+        typer.Argument(metavar="[DIR]", help="Folder to build the site in.", show_default=False),
+    ] = Path("site"),
+    base_url: Annotated[
+        str,
+        typer.Option(
+            "--base-url",
+            metavar="PATH",
+            help="Path the site is served under, e.g. /awful/ for a GitHub Pages project site.",
+        ),
+    ] = "/",
+) -> None:
+    """Build a static copy of the web app for hosting (read-only; never downloads data)."""
+    import time
+
+    from awful.static import StaticError, build
+
+    state: State = ctx.obj
+    if not state.db_path.exists():
+        err_console.print(f"[bold red]✗[/] No database at {_home_relative(state.db_path)}.")
+        err_console.print("[dim]  Run [bold]awful update[/bold] (or ./setup.sh) first.[/dim]")
+        raise typer.Exit(1)
+    started = time.monotonic()
+    try:
+        with console.status("Consulting the engines…") as status:
+            result = build(
+                state.db_path,
+                folder,
+                base_url,
+                on_round=lambda year, number: status.update(f"Building {year} round {number}…"),
+            )
+    except StaticError as exc:
+        err_console.print(f"[bold red]✗[/] {exc}")
+        raise typer.Exit(1) from None
+    except OSError as exc:
+        err_console.print(f"[bold red]✗[/] Couldn't write the site to {_home_relative(folder)}.")
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        raise typer.Exit(1) from None
+    seasons = f"{result.seasons} season{'s' if result.seasons != 1 else ''}"
+    console.print(
+        f"[green]✓[/] Built the site in [bold]{_home_relative(result.path)}[/bold]:"
+        f" {seasons}, {result.rounds} rounds, {result.bytes / 1_000_000:.1f} MB"
+        f" in {time.monotonic() - started:.1f}s."
+    )
+    if base_url.strip("/ ") == "":
+        where = _home_relative(result.path)
+        console.print(
+            f"[dim]  Preview it with [bold]python3 -m http.server -d {where}[/bold].[/dim]"
+        )
+
+
 def _open_when_ready(url: str, host: str, port: int) -> None:
     """Open `url` in the browser once something is listening on host:port (in the background)."""
     import socket
