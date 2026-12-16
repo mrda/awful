@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -100,6 +100,10 @@ class Outcome:
     best: Result
     checks: list[Check]  # held-out: retuned, current, equal; empty if there is one season
     seed: int  # seeds the random starting points
+    # Walk-forward (SPEC R39): walk-forward, current and equal weights, each scoring
+    # seasons after the first two; empty with fewer than three seasons.
+    walk_forward: list[Check] = field(default_factory=list)
+    walk_forward_years: list[int] = field(default_factory=list)
 
 
 # --- building the cache --------------------------------------------------------
@@ -381,4 +385,21 @@ def retune(
         Check(label, row[0], row[1], row[2] / row[3] if row[3] else None)
         for label, row in folds.items()
     ]
-    return Outcome(outcome.games, outcome.years, outcome.current, outcome.best, checks, seed)
+
+    # Walk forward: each season scored with weights tuned on earlier seasons only.
+    from awful import walkforward
+
+    tuned = walkforward.tune_by_season(
+        cache, current, floor=floor, restarts=restarts, seed=seed, on_step=on_step
+    )
+    forward = walkforward.check(cache, current, tuned, floor=floor) if tuned else []
+    return Outcome(
+        outcome.games,
+        outcome.years,
+        outcome.current,
+        outcome.best,
+        checks,
+        seed,
+        walk_forward=forward,
+        walk_forward_years=sorted(tuned),
+    )

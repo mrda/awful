@@ -15,6 +15,8 @@ from awful.engines.base import Matchup
 from awful.squiggle import Game
 
 CONSENSUS = "Consensus"
+# The consensus with each season's weights tuned on earlier seasons only (SPEC R39).
+WALK_FORWARD = "Walk-forward"
 
 
 @dataclass
@@ -51,10 +53,12 @@ class Score:
 
 @dataclass
 class Evaluation:
-    """Scores per engine, overall and by season. Engine order: consensus, then engines."""
+    """Scores per engine, overall and by season. Order: consensus, walk-forward (if asked
+    for), then engines."""
 
     names: list[str]
     seasons: list[int]
+    walk_forward_seasons: list[int] = field(default_factory=list)  # seasons it scored
     overall: dict[str, Score] = field(default_factory=dict)
     by_season: dict[int, dict[str, Score]] = field(default_factory=dict)
 
@@ -73,20 +77,26 @@ def evaluate(
     engines: list[Engine] | None = None,
     weights: dict[str, float] | None = None,
     on_season: Callable[[int], None] | None = None,
+    walk_forward: bool = False,
+    on_step: Callable[[str], None] | None = None,
 ) -> Evaluation:
     """Replay every engine over every stored completed home-and-away game.
 
     Engines only see results from before each game (they're given its kickoff time), so
     these are the tips they would have made at the time. The consensus uses `weights`
-    (default: the current consensus weights).
+    (default: the current consensus weights). With `walk_forward`, a WALK_FORWARD row
+    scores the consensus with each season's weights tuned on earlier seasons only
+    (SPEC R39); `on_step` hears about that tuning.
     """
     engines = engines if engines is not None else load_engines(conn)
     weights = weights if weights is not None else consensus_weights(conn)
-    names = [CONSENSUS, *(e.name for e in engines)]
+    engine_names = [e.name for e in engines]
+    names = [CONSENSUS, *([WALK_FORWARD] if walk_forward else []), *engine_names]
     games = scored_games(conn)
     result = Evaluation(names, sorted({g.year for g in games}, reverse=True))
     result.overall = {n: Score() for n in names}
 
+    made_by_game: list[dict[str, Prediction]] = []
     season = None
     for game in games:
         if game.year != season:
@@ -97,8 +107,33 @@ def evaluate(
         matchup = Matchup.from_game(game)
         tips = {e.name: e.predict(matchup) for e in engines}
         made = {name: p for name, p in tips.items() if p is not None}
+        made_by_game.append(made)
         tips[CONSENSUS] = consensus(game.hteam_id, made, weights)
-        for name in names:
+        for name in (CONSENSUS, *engine_names):
             result.overall[name].add(game, tips[name])
             result.by_season[season][name].add(game, tips[name])
+
+    if walk_forward:
+        _walk_forward(result, engine_names, games, made_by_game, weights, on_step)
     return result
+
+
+def _walk_forward(
+    result: Evaluation,
+    engine_names: list[str],
+    games: list[Game],
+    made_by_game: list[dict[str, Prediction]],
+    weights: dict[str, float],
+    on_step: Callable[[str], None] | None,
+) -> None:
+    """Fill in the WALK_FORWARD scores from tips already made (SPEC R39)."""
+    from awful.retune import build_cache
+    from awful.walkforward import tune_by_season
+
+    tuned = tune_by_season(build_cache(engine_names, games, made_by_game), weights, on_step=on_step)
+    result.walk_forward_seasons = sorted(tuned, reverse=True)
+    for game, made in zip(games, made_by_game, strict=True):
+        season_weights = tuned.get(game.year)
+        tip = consensus(game.hteam_id, made, season_weights) if season_weights else None
+        result.overall[WALK_FORWARD].add(game, tip)
+        result.by_season[game.year][WALK_FORWARD].add(game, tip)
