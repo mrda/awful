@@ -549,6 +549,8 @@ $ awful static --base-url /awful/
 
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
+This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Every Monday morning (Melbourne time) from March to September, and whenever it's run by hand, it starts from the committed database, runs `awful update` and `awful static --base-url /awful/`, and deploys the site to GitHub Pages. It commits nothing back. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions", and change `AWFUL_CONTACT` in the workflow to your own contact details.
+
 ### See the premiership table
 
 `awful ladder [YEAR [ROUND]]` shows the premiership ladder as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful ladder 2027` shows how 2026 finished. Finals don't change the table.
@@ -814,7 +816,7 @@ All eight CLI milestones are done. Since then awful has gained the premiership l
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
 - **F1:** the web page's remaining features: engine scores and changing weights.
-- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt weekly during the season by a GitHub Action.
+- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt weekly during the season by a GitHub Action. The Action is written (`.github/workflows/pages.yml`) and is waiting for Pages to be switched on.
 - **F2–F7:** ways to tip better, such as consensus weights that change through the season, a Scoring Shots engine and ground-specific home advantage.
 
 ## Development

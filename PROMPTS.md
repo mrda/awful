@@ -259,3 +259,9 @@ Don't we need to commit this directory, with a CNAME file in it, so that github 
 127. let's just use mrda.github.io/awful/
 
 128. Start S6
+
+129. Ok, in the github action I'd like us to do an "awful update" to get the latest round data, and then an "awful static" to generate the static site. We're not using the committed database, rather we're pulling the latest data when the github action is run. I think this means the question you asked is moot.
+
+130. So we use the committed database as a starting point (leave it committed) but then we'll update it (awful update) which will only pull data changed since last time (which will only be the latest round's data). Let's set the AWFUL_CONTACT env in the github actions file to be a good netizen. I agree with your scheduling suggestion. Let's go ahead with S7. Query if you're uncertain about what I'm asking for.
+
+131. Commit the working tree changes with a sensible message.

@@ -239,7 +239,11 @@ tests/
 - **S4 — Static-only polish (done).** The build note; visitor-friendly wording; the styled 404 page; games in progress at build time shown with their score at that moment.
 - **S5 — Visual and link check (done).** Serve `site/` locally under a sub-path (as GitHub Pages would) with Python's `http.server`; follow every round link; screenshots at desktop (1280 px) and mobile (390 px), light and dark, extending `scripts/screenshots.py`. Run with `uv run python scripts/screenshots.py site DIR`; it checks 774 addresses.
 - **S6 — Docs (done).** README section for `awful static`; SPEC and PLAN status updated; `site/` added to `.gitignore`.
-- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful update` and `awful static site --base-url /awful/`, then deploys `site/` to GitHub Pages at https://mrda.github.io/awful/ (no custom domain, so no `CNAME`; `site/` is never committed). To settle then: which database it uses (the committed `data/awful.db`, to keep the tuned consensus weights) and whether it commits the updated database back. Nothing is pushed or enabled on GitHub without your approval.
+- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful update` and `awful static site --base-url /awful/`, then deploys `site/` to GitHub Pages at https://mrda.github.io/awful/ (no custom domain, so no `CNAME`; `site/` is never committed). Nothing is pushed or enabled on GitHub without your approval.
+  - **Written** as `.github/workflows/pages.yml`: Sundays 23:00 UTC (Monday 9am AEST, 10am AEDT), March to September, plus a manual run button.
+  - **Database:** starts from the committed `data/awful.db`; `awful update` re-downloads only unfinished seasons. The updated database isn't committed back, so the committed one stays as it is.
+  - **Squiggle:** `AWFUL_CONTACT` is set to the repository's URL.
+  - **To switch on:** push, then in the repository's Settings → Pages set the source to "GitHub Actions", and run the workflow once by hand.
 
 ## Decisions (proposed, for review)
 

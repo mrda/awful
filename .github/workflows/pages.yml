@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+# Publish the static site (SPEC R38, F8) to https://mrda.github.io/awful/.
+#
+# Starts from the committed database, brings it up to date from Squiggle (awful update
+# only re-downloads seasons that aren't finished), builds the site and deploys it to
+# GitHub Pages. Nothing is committed back: the database in the repository stays as it is.
+
+name: Publish the static site
+
+on:
+  schedule:
+    # Sundays at 23:00 UTC = Mondays at 9am AEST (10am AEDT), March to September, once
+    # the weekend's games are done.
+    - cron: "0 23 * 3-9 0"
+  workflow_dispatch: # the "Run workflow" button, e.g. when a new fixture comes out
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publish at a time; a newer run waits rather than cancelling one mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Squiggle asks API users to say who they are (README: "Identify yourself to Squiggle").
+  AWFUL_CONTACT: https://github.com/mrda/awful
+  DB: data/awful.db
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Install awful
+        run: uv sync --locked --no-dev
+
+      - name: Bring the data up to date
+        run: uv run --locked --no-dev awful --db "$DB" update
+
+      - name: Build the site
+        run: uv run --locked --no-dev awful --db "$DB" static site --base-url /awful/
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
