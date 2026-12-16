@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+import hashlib
 import socket
+from importlib.resources import files
 
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
@@ -9,6 +11,7 @@ from typer.testing import CliRunner
 from awful import __version__
 from awful.cli import app
 from awful.web.app import create_app
+from awful.web.page import asset_version
 
 runner = CliRunner()
 
@@ -79,11 +82,29 @@ def test_page_defaults_to_the_server_at_the_root(tmp_path):
 def test_page_links_its_assets_relative_to_the_base(tmp_path):
     # Relative links let the static site live under a sub-path such as /awful/ (R38).
     page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
-    assert 'href="static/app.css"' in page
-    assert 'href="static/favicon.svg"' in page
-    assert 'href="static/apple-touch-icon.png"' in page
-    assert 'src="static/app.js"' in page
+    for attr, name in [
+        ("href", "app.css"),
+        ("href", "favicon.svg"),
+        ("href", "apple-touch-icon.png"),
+        ("src", "app.js"),
+    ]:
+        assert f'{attr}="static/{name}?v={asset_version(name)}"' in page
     assert '"/static/' not in page
+
+
+def test_asset_versions_follow_the_files_contents():
+    # A changed file gets a new link, so browsers never mix new data with old code.
+    static = files("awful.web").joinpath("static")
+    for name in ("app.css", "app.js"):
+        digest = hashlib.sha256(static.joinpath(name).read_bytes()).hexdigest()
+        assert asset_version(name) == digest[:12]
+    assert asset_version("app.css") != asset_version("app.js")
+
+
+def test_versioned_assets_are_served(tmp_path):
+    client = TestClient(create_app(tmp_path / "awful.db"))
+    response = client.get(f"/static/app.js?v={asset_version('app.js')}")
+    assert response.status_code == 200 and "awful-data" in response.text
 
 
 def test_round_addresses_serve_the_page_and_its_assets(tmp_path):

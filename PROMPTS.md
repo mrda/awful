@@ -290,3 +290,7 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 142. Ok, just comment out the site's timestamp for now. I might put it back eventually.
 
 143. And let's remove AWFUL_CONTACT from pages.yml
+
+144. Update the deply script so that it uses the committed database file
+
+145. Ok, for the github deployed version I'm getting the following when I display the ladder for future rounds.

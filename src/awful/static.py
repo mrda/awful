@@ -29,6 +29,7 @@ from awful import __version__
 from awful.engines import load_engines
 from awful.web import api
 from awful.web.api import ApiError
+from awful.web.page import index_html
 
 MARKER = ".awful-static"
 _BASE = '<base href="/" />'
@@ -84,7 +85,7 @@ def _json(obj: object) -> str:
 
 def page(base_url: str) -> str:
     """The web page, set to read saved files under `base_url`."""
-    html = files("awful.web").joinpath("static", "index.html").read_text(encoding="utf-8")
+    html = index_html()  # asset links carry a version, so updates are never half-cached
     if _BASE not in html or _DATA not in html or not _NOSCRIPT.search(html):
         # the page and this module must agree
         raise RuntimeError("index.html is missing its <base>, awful-data or noscript tag")

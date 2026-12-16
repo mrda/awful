@@ -17,6 +17,7 @@ from starlette.staticfiles import StaticFiles
 from awful import __version__
 from awful.web import api
 from awful.web.api import ApiError
+from awful.web.page import index_html
 
 
 def _static_dir() -> str:
@@ -24,8 +25,7 @@ def _static_dir() -> str:
 
 
 def _index(request: Request) -> HTMLResponse:
-    html = files("awful.web").joinpath("static", "index.html").read_text(encoding="utf-8")
-    return HTMLResponse(html)
+    return HTMLResponse(index_html())
 
 
 def _health(request: Request) -> JSONResponse:

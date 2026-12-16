@@ -13,6 +13,7 @@ from awful import __version__, db
 from awful.cli import app
 from awful.static import MARKER, StaticError, build, normalise_base_url
 from awful.web import api
+from awful.web.page import asset_version
 
 runner = CliRunner()
 WHEN = datetime(2026, 12, 16, 3, 54, tzinfo=UTC)
@@ -106,6 +107,7 @@ def test_pages_read_saved_files_under_the_base_url(db_path, tmp_path):
         assert '<meta name="awful-data" content="static" />' in html
         assert 'content="api"' not in html
         assert "needs JavaScript to show awful's tips" in html
+        assert f'src="static/app.js?v={asset_version("app.js")}"' in html
         assert "<code>awful</code>" not in html  # visitors don't have the CLI
 
 
