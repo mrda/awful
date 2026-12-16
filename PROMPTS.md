@@ -282,3 +282,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 138. I meant round
 
 139. Unfortunately there's at least one bug here. The popup for the ladder for 2027 Round 1 is cut-off. Can you investigate?
+
+140. Can you update the Squiggle User Agent to refer to my email address?

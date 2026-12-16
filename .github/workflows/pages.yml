@@ -28,7 +28,7 @@ concurrency:
 
 env:
   # Squiggle asks API users to say who they are (README: "Identify yourself to Squiggle").
-  AWFUL_CONTACT: https://github.com/mrda/awful
+  AWFUL_CONTACT: michael@the-davies.net
   DB: data/awful.db
 
 jobs:
