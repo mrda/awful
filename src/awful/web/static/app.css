@@ -350,6 +350,17 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 /* When the static site was built (R38). */
 .build-note { margin: 1.5rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
 
+.site-footer {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.site-footer p { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+
 .button {
   border: 0;
   border-radius: 999px;

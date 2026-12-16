@@ -13,8 +13,12 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import datetime
 from functools import cache
 from importlib.resources import files
+
+from awful import __version__
+from awful.config import MELBOURNE
 
 _ASSET = re.compile(r'((?:href|src)="static/)([\w.-]+)(")')
 
@@ -29,7 +33,10 @@ def asset_version(name: str) -> str:
     return hashlib.sha256(_static().joinpath(name).read_bytes()).hexdigest()[:12]
 
 
-def index_html() -> str:
-    """index.html with every static/ link versioned (cached per process: files don't change)."""
+def index_html(now: datetime | None = None) -> str:
+    """index.html with every static/ link versioned, and the footer's copyright year (the
+    year of `now` in Melbourne, default today) and awful's version filled in."""
     html = _static().joinpath("index.html").read_text(encoding="utf-8")
-    return _ASSET.sub(lambda m: f"{m[1]}{m[2]}?v={asset_version(m[2])}{m[3]}", html)
+    html = _ASSET.sub(lambda m: f"{m[1]}{m[2]}?v={asset_version(m[2])}{m[3]}", html)
+    year = (now or datetime.now(MELBOURNE)).astimezone(MELBOURNE).year
+    return html.replace("{{year}}", str(year)).replace("{{version}}", __version__)

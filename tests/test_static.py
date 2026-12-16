@@ -227,3 +227,13 @@ def test_static_command_reports_an_unsafe_folder(db_path, tmp_path, monkeypatch)
     result = runner.invoke(app, ["--db", str(db_path), "static", "mine"])
     assert result.exit_code == 1
     assert "mine isn't empty and wasn't made by awful static" in " ".join(result.output.split())
+
+
+def test_every_page_has_the_copyright_footer(db_path, tmp_path):
+    from awful import __version__
+
+    build(db_path, tmp_path / "site", "/", now=datetime(2027, 1, 2, tzinfo=UTC))
+    for page in ("index.html", "404.html", "2026/2/index.html"):
+        html = (tmp_path / "site" / page).read_text()
+        assert f"© Copyright 2027, Michael Davies. Version {__version__}" in html
+        assert "{{" not in html

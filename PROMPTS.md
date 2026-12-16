@@ -318,3 +318,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 157. Let's bump the version number, commit, and push
 
 158. Just a minor change, add a "-v" flag which is a synonym for --version. i.e. just like -h is for --help
+
+160. For the web version, live or static, add a "(C) Copyright <current year>, Michael Davies. Version <current-version>" at the bottom of each page.

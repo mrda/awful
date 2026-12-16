@@ -83,9 +83,9 @@ def _json(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
 
 
-def page(base_url: str) -> str:
-    """The web page, set to read saved files under `base_url`."""
-    html = index_html()  # asset links carry a version, so updates are never half-cached
+def page(base_url: str, now: datetime | None = None) -> str:
+    """The web page, set to read saved files under `base_url`; `now` is the build time."""
+    html = index_html(now)  # asset links carry a version, so updates are never half-cached
     if _BASE not in html or _DATA not in html or not _NOSCRIPT.search(html):
         # the page and this module must agree
         raise RuntimeError("index.html is missing its <base>, awful-data or noscript tag")
@@ -131,7 +131,7 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    html = page(base_url)
+    html = page(base_url, now)
     engines = load_engines(conn)
     seasons = api.seasons(conn)
     write(MARKER, "Made by awful static. awful static may replace this whole folder.\n")
