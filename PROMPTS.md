@@ -294,3 +294,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 144. Update the deply script so that it uses the committed database file
 
 145. Ok, for the github deployed version I'm getting the following when I display the ladder for future rounds.
+
+146. More polishing... If we select a previous year, we should default to the last round of that year

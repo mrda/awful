@@ -685,10 +685,20 @@ async function start() {
   await go(target.year, target.number, { replace: true });
 }
 
+// The round a season opens on (R31): this season's current round; a past season's last
+// round, where its story ends; otherwise (a season still to come) its first.
+function openingRound(year) {
+  const rounds = seasonFor(year)?.rounds ?? [];
+  const current = state.defaultRound;
+  if (current && year === current.year) return current.number;
+  if (current && year < current.year) return rounds.at(-1)?.number;
+  return rounds[0]?.number;
+}
+
 $("year").addEventListener("change", (event) => {
   const year = Number(event.target.value);
-  const first = seasonFor(year)?.rounds[0];
-  if (first) go(year, first.number);
+  const number = openingRound(year);
+  if (number !== undefined) go(year, number);
 });
 $("round").addEventListener("change", (event) => go(state.year, Number(event.target.value)));
 $("prev").addEventListener("click", () => step(-1));
