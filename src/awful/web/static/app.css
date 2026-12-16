@@ -172,7 +172,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   cursor: pointer;
 }
 
-.ladder-body { flex: 1; min-height: 0; overflow: auto; padding: 0.4rem 1rem 1.2rem; }
+/* Content height, shrinking (and scrolling) only once the dialog hits its max-height. A
+   zero flex-basis would collapse it in Safari, since the dialog's height is never set. */
+.ladder-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0.4rem 1rem 1.2rem; }
 .ladder-loading, .ladder-error { padding: 2rem 0; text-align: center; color: var(--muted); font-family: var(--sans); }
 .ladder-error { color: var(--bad); }
 

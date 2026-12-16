@@ -280,3 +280,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 137. Ok, let's talk about a partially complete season. If we have real data for completed games (ie. we retrieved actual results during a round) use those. For games we don't have results for, either because they haven't been played yet, or because we haven't retrieved the latest data, predict the result and use that for the table.
 
 138. I meant round
+
+139. Unfortunately there's at least one bug here. The popup for the ladder for 2027 Round 1 is cut-off. Can you investigate?
