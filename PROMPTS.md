@@ -284,3 +284,9 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 139. Unfortunately there's at least one bug here. The popup for the ladder for 2027 Round 1 is cut-off. Can you investigate?
 
 140. Can you update the Squiggle User Agent to refer to my email address?
+
+141. Ok, let's change the github pages deploy script so that it doesn't call "awful update" but instead only does a "awful static"
+
+142. Ok, just comment out the site's timestamp for now. I might put it back eventually.
+
+143. And let's remove AWFUL_CONTACT from pages.yml

@@ -540,7 +540,7 @@ $ awful static
   Preview it with python3 -m http.server -d site.
 ```
 
-The site opens on the round plain `awful` would show, and each round has its own address, such as `/2026/6/`. The tips are a snapshot: the consensus uses the weights in your database when you build, and a line at the foot of each round says when that was ("Tips and scores as of Wed 16 Dec, 2:54pm AEDT."). A game in play at that moment shows its score at that time rather than a live score. An unknown address gets a friendly "not found" page with a way back to this week's round.
+The site opens on the round plain `awful` would show, and each round has its own address, such as `/2026/6/`. The tips are a snapshot: the consensus uses the weights in your database when you build. A game in play at that moment shows its score at that time rather than a live score. An unknown address gets a friendly "not found" page with a way back to this week's round.
 
 If the site won't be served from the root of its host, give its path with `--base-url`. For a GitHub Pages project site at `https://<user>.github.io/awful/`:
 
@@ -550,7 +550,7 @@ $ awful static --base-url /awful/
 
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
-This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Every Monday morning (Melbourne time) from March to September, and whenever it's run by hand, it starts from the committed database, runs `awful update` and `awful static --base-url /awful/`, and deploys the site to GitHub Pages. It commits nothing back. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions", and change `AWFUL_CONTACT` in the workflow to your own contact details.
+This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Every Monday morning (Melbourne time) from March to September, and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database and commit it. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
 
 ### See the premiership table
 

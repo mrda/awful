@@ -3,9 +3,9 @@
 
 # Publish the static site (SPEC R38, F8) to https://mrda.github.io/awful/.
 #
-# Starts from the committed database, brings it up to date from Squiggle (awful update
-# only re-downloads seasons that aren't finished), builds the site and deploys it to
-# GitHub Pages. Nothing is committed back: the database in the repository stays as it is.
+# Builds the site from the committed database (data/awful.db) as it is, with no awful
+# update and so no requests to Squiggle, and deploys it to GitHub Pages. To publish new
+# results, update and commit the database, then let this run.
 
 name: Publish the static site
 
@@ -27,8 +27,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Squiggle asks API users to say who they are (README: "Identify yourself to Squiggle").
-  AWFUL_CONTACT: michael@the-davies.net
   DB: data/awful.db
 
 jobs:
@@ -42,9 +40,6 @@ jobs:
 
       - name: Install awful
         run: uv sync --locked --no-dev
-
-      - name: Bring the data up to date
-        run: uv run --locked --no-dev awful --db "$DB" update
 
       - name: Build the site
         run: uv run --locked --no-dev awful --db "$DB" static site --base-url /awful/

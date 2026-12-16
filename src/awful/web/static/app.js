@@ -658,7 +658,10 @@ async function start() {
     if (STATIC) {
       const build = await api("api/build").catch(() => null); // only a nicety
       state.built = build?.built ? new Date(build.built) : null;
-      showBuildNote();
+      // The "Tips and scores as of …" note is hidden for now: the site is rebuilt from the
+      // committed database, so the build time isn't when the data was updated. The build
+      // time is still loaded for the "Score at …" chip on games in play.
+      // showBuildNote();
     }
   } catch (error) {
     showAlert(error.message, start);
