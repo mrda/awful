@@ -99,6 +99,8 @@ def test_pages_read_saved_files_under_the_base_url(db_path, tmp_path):
         assert '<base href="/awful/" />' in html
         assert '<meta name="awful-data" content="static" />' in html
         assert 'content="api"' not in html
+        assert "needs JavaScript to show awful's tips" in html
+        assert "<code>awful</code>" not in html  # visitors don't have the CLI
 
 
 @pytest.mark.parametrize(

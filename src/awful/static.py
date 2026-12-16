@@ -33,6 +33,8 @@ from awful.web.api import ApiError
 MARKER = ".awful-static"
 _BASE = '<base href="/" />'
 _DATA = '<meta name="awful-data" content="api" />'
+_NOSCRIPT = re.compile(r'(<p class="alert alert-plain" id="noscript">).*?(</p>)', re.S)
+_NOSCRIPT_TEXT = "This page needs JavaScript to show awful's tips. Please turn it on and reload."
 _BASE_URL = re.compile(r"/(?:(?!\.+/)[A-Za-z0-9._~-]+/)*")  # no "." or ".." parts
 
 
@@ -83,8 +85,10 @@ def _json(obj: object) -> str:
 def page(base_url: str) -> str:
     """The web page, set to read saved files under `base_url`."""
     html = files("awful.web").joinpath("static", "index.html").read_text(encoding="utf-8")
-    if _BASE not in html or _DATA not in html:  # the page and this module must agree
-        raise RuntimeError("index.html is missing its <base> or awful-data tag")
+    if _BASE not in html or _DATA not in html or not _NOSCRIPT.search(html):
+        # the page and this module must agree
+        raise RuntimeError("index.html is missing its <base>, awful-data or noscript tag")
+    html = _NOSCRIPT.sub(lambda m: m[1] + _NOSCRIPT_TEXT + m[2], html)  # not the CLI hint
     return html.replace(_BASE, f'<base href="{base_url}" />').replace(
         _DATA, '<meta name="awful-data" content="static" />'
     )

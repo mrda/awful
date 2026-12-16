@@ -53,6 +53,13 @@
         <p id="round-summary" class="muted"></p>
       </section>
 
+      <section class="not-found" id="not-found" aria-labelledby="not-found-title" hidden>
+        <span class="not-found-ball" aria-hidden="true">🏉</span>
+        <h2 id="not-found-title">Out on the full</h2>
+        <p class="muted">There's nothing at this address. It may be a round this site doesn't have yet.</p>
+        <button type="button" id="not-found-home" class="button">Take me to this week's round</button>
+      </section>
+
       <div class="alert" id="alert" role="alert" hidden>
         <p id="alert-text"></p>
         <button type="button" id="retry" class="button">Kick it again</button>
@@ -65,6 +72,8 @@
       <div class="engine-pop" id="engine-pop" role="tooltip" hidden></div>
 
       <footer class="round-tally" id="round-tally" hidden aria-label="Round tally"></footer>
+
+      <p class="build-note" id="build-note" hidden></p>
     </main>
 
     <dialog class="ladder-dialog" id="ladder-dialog" aria-labelledby="ladder-title">
@@ -77,7 +86,7 @@
     </dialog>
 
     <noscript>
-      <p class="alert alert-plain">awful's web page needs JavaScript. The CLI works without it: try <code>awful</code>.</p>
+      <p class="alert alert-plain" id="noscript">awful's web page needs JavaScript. The CLI works without it: try <code>awful</code>.</p>
     </noscript>
   </body>
 </html>

@@ -9,11 +9,12 @@
 // <base href> gives the path the site lives under, e.g. "/" or "/awful/".
 
 const $ = (id) => document.getElementById(id);
+const TITLE = document.title;
 const STATIC = document.querySelector('meta[name="awful-data"]')?.content === "static";
 const BASE = new URL(document.baseURI).pathname.replace(/\/?$/, "/");
 const ROUTE = /^(\d{4})\/(\d+)\/?$/;
 
-const state = { seasons: [], year: null, number: null, detail: null };
+const state = { seasons: [], year: null, number: null, detail: null, built: null };
 
 // --- small helpers ----------------------------------------------------------
 
@@ -91,6 +92,33 @@ function seasonFor(year) {
   return state.seasons.find((s) => s.year === year) || null;
 }
 
+function hasRound(route) {
+  return Boolean(route && seasonFor(route.year)?.rounds.some((r) => r.number === route.number));
+}
+
+// --- the static site's build time (R38) -----------------------------------------
+
+// Melbourne time, as the rest of the page: "Wed 16 Dec, 2:54pm AEDT".
+function melbourne(date, parts) {
+  const fields = Object.fromEntries(
+    new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", hour12: true, ...parts })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  const time = `${fields.hour}:${fields.minute}${(fields.dayPeriod || "").toLowerCase().replace(/\W/g, "")}`;
+  const zone = fields.timeZoneName ? ` ${fields.timeZoneName}` : "";
+  return parts.weekday ? `${fields.weekday} ${fields.day} ${fields.month}, ${time}${zone}` : time;
+}
+
+function showBuildNote() {
+  if (!state.built) return;
+  const when = melbourne(state.built, {
+    weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+  $("build-note").textContent = `Tips and scores as of ${when}.`;
+  $("build-note").hidden = false;
+}
+
 // --- controls ----------------------------------------------------------------
 
 function fillControls() {
@@ -159,7 +187,29 @@ function showAlert(message, retry) {
   $("retry").hidden = !retry;
 }
 
+// An address the static site doesn't have: say so, with a way to the current round.
+function showNotFound() {
+  showAlert("", null);
+  $("alert").hidden = true;
+  $("not-found").hidden = false;
+  document.title = "Not found · awful";
+  const home = defaultRoute();
+  if (home) {
+    state.year = home.year;
+    state.number = home.number;
+    fillControls();
+  }
+  $("not-found-home").hidden = !home;
+}
+
+$("not-found-home").addEventListener("click", () => {
+  const home = defaultRoute();
+  if (home) go(home.year, home.number);
+});
+
 function showLoading() {
+  $("not-found").hidden = true;
+  document.title = TITLE;
   $("alert").hidden = true;
   $("games").setAttribute("aria-busy", "true");
   const line = h("p", { class: "loader-line" }, LOADING_LINES[0]);
@@ -348,6 +398,12 @@ function engineSection(game) {
   );
 }
 
+// The server's scores are current; the static site's are as they stood when it was built.
+function liveChip() {
+  if (!STATIC || !state.built) return h("span", { class: "chip chip-live" }, "Live");
+  return h("span", { class: "chip chip-snapshot" }, `Score at ${melbourne(state.built, { hour: "numeric", minute: "2-digit" })}`);
+}
+
 function gameCard(game) {
   const played = game.status === "played";
   const live = game.status === "live";
@@ -399,7 +455,7 @@ function gameCard(game) {
       { class: "card-top" },
       h("time", { datetime: game.start }, game.time),
       h("span", { class: "venue" }, game.venue),
-      live ? h("span", { class: "chip chip-live" }, "Live") : null,
+      live ? liveChip() : null,
       unanimous ? h("span", { class: `chip chip-agree ${agreeTone}` }, `All ${voting.length} agree`) : null,
     ),
     h("div", { class: "matchup" }, home, centre, away),
@@ -572,15 +628,29 @@ async function start() {
     const body = await api("api/seasons");
     state.seasons = body.seasons;
     state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
+    if (STATIC) {
+      const build = await api("api/build").catch(() => null); // only a nicety
+      state.built = build?.built ? new Date(build.built) : null;
+      showBuildNote();
+    }
   } catch (error) {
     showAlert(error.message, start);
     return;
   }
   if (state.seasons.length === 0) {
-    showAlert("There's no data to show yet. Run awful update, or ./setup.sh, then reload.", null);
+    showAlert(
+      STATIC
+        ? "There are no rounds on this site yet. Check back soon."
+        : "There's no data to show yet. Run awful update, or ./setup.sh, then reload.",
+      null,
+    );
     return;
   }
   const route = routeFromPath();
+  if (STATIC && location.pathname !== BASE && !hasRound(route)) {
+    showNotFound(); // GitHub Pages sends 404.html for any address it doesn't have
+    return;
+  }
   const target = route && seasonFor(route.year) ? route : defaultRoute();
   await go(target.year, target.number, { replace: true });
 }
@@ -607,7 +677,8 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("popstate", () => {
   const route = routeFromPath();
-  if (route && seasonFor(route.year)) go(route.year, route.number, { replace: true });
+  if (STATIC && !hasRound(route) && location.pathname !== BASE) showNotFound();
+  else if (route && seasonFor(route.year)) go(route.year, route.number, { replace: true });
 });
 
 start();
