@@ -66,4 +66,6 @@ def no_network(monkeypatch):
 def isolated_data_home(monkeypatch, tmp_path):
     """Keep the default database out of the real home directory."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
-    monkeypatch.delenv("AWFUL_CONTACT", raising=False)
+    monkeypatch.delenv("AWFUL_USER", raising=False)
+    # Never pick up the developer's own .awful_user file from the working folder.
+    monkeypatch.setattr("awful.config.user_file_folder", lambda: tmp_path / "cwd")

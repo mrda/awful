@@ -23,7 +23,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [See what home grounds are worth](#see-what-home-grounds-are-worth)
   - [Update the data](#update-the-data)
   - [Use a different database](#use-a-different-database)
-  - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
+  - [Give awful your email address](#give-awful-your-email-address)
 - [How it works](#how-it-works)
 - [What's coming](#whats-coming)
 - [Development](#development)
@@ -816,16 +816,27 @@ $ awful --db notes.txt
   Choose another file with --db FILE.
 ```
 
-### Identify yourself to Squiggle
+### Give awful your email address
 
-awful identifies itself to Squiggle with the User-Agent `awful/<version>`. Squiggle asks API users to include contact details so they can get in touch if something goes wrong. To add yours, set `AWFUL_CONTACT`:
+Squiggle asks everyone using its API to include contact details, so they can get in touch if something goes wrong. awful requires your email address before it downloads anything, and sends it in its User-Agent:
 
 ```sh
-export AWFUL_CONTACT="you@example.com"
-awful update    # sends "awful/0.2.0 (you@example.com)"
+export AWFUL_USER="you@example.com"
+awful update    # sends "awful/0.4.0 (you@example.com)"
 ```
 
-awful never sends contact details unless you set this variable.
+Instead of setting the variable, you can put the address in a `.awful_user` file in the folder you run awful from. awful uses `AWFUL_USER` first, then the file. Both `.awful_user` and `.awful-user` are ignored by Git, so the address isn't committed.
+
+Without an address, `awful update` stops and explains:
+
+```
+$ awful update
+✗ awful needs your email address to download AFL data.
+  It's sent to Squiggle so they can contact you if something goes wrong.
+  Set it with export AWFUL_USER="you@example.com", or put it in a .awful_user file in this folder.
+```
+
+Plain `awful` still shows the data you already have, with a warning that it isn't checking for new data. Your address is only ever sent to Squiggle.
 
 ## How it works
 

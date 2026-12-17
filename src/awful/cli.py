@@ -3,6 +3,7 @@
 
 """Command-line interface for awful."""
 
+import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -16,7 +17,7 @@ from rich.console import Console
 from typer.core import TyperCommand, TyperGroup
 
 from awful import __version__, db
-from awful.config import default_db_path
+from awful.config import USER_ENV_VAR, awful_user, default_db_path
 from awful.engines import (
     CONSENSUS_EXPLANATION,
     change_weights,
@@ -110,6 +111,29 @@ def _run_sync(conn: sqlite3.Connection) -> SyncResult:
             return sync(conn, client, on_season=on_season)
 
 
+def _missing_user(exit_code: int | None = 1) -> None:
+    """Explain that awful needs the user's email address before contacting Squiggle
+    (SPEC R12), then exit with `exit_code` (None: just warn)."""
+    given = os.environ.get(USER_ENV_VAR, "").strip()
+    if exit_code is None:
+        err_console.print(
+            "[yellow]⚠[/] Not checking for new data: awful needs your email address first."
+        )
+    else:
+        err_console.print("[bold red]✗[/] awful needs your email address to download AFL data.")
+    if given:
+        err_console.print(f"[dim]  {USER_ENV_VAR} is set, but not to an email address.[/dim]")
+    err_console.print(
+        "[dim]  It's sent to Squiggle so they can contact you if something goes wrong.[/dim]"
+    )
+    err_console.print(
+        f'[dim]  Set it with [bold]export {USER_ENV_VAR}="you@example.com"[/bold], or put it '
+        "in a [bold].awful_user[/bold] file in this folder.[/dim]"
+    )
+    if exit_code is not None:
+        raise typer.Exit(exit_code)
+
+
 def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
     """Explain a failed sync; exit if there's nothing local to fall back on (SPEC R11)."""
     if db.is_empty(conn):
@@ -196,9 +220,13 @@ def main(
     if ctx.invoked_subcommand is None:
         with _open(ctx) as conn:
             if needs_sync(conn):
-                result = _run_sync(conn)
-                if not result.ok:
-                    _report_offline(conn, result)
+                if awful_user() is None:
+                    # Show what's stored rather than fail; with nothing stored, explain.
+                    _missing_user(1 if db.is_empty(conn) else None)
+                else:
+                    result = _run_sync(conn)
+                    if not result.ok:
+                        _report_offline(conn, result)
             rnd = round_to_show(conn)
             if rnd is None:  # off-season with no fixture yet: show engine history (R5)
                 _show_engines(conn)
@@ -208,7 +236,13 @@ def main(
 
 @app.command(cls=_Command)
 def update(ctx: typer.Context) -> None:
-    """Fetch new fixture and results data."""
+    """Fetch new fixture and results data.
+
+    Needs your email address in [bold]AWFUL_USER[/] (or a [bold].awful_user[/] file in this
+    folder): awful sends it to Squiggle so they can contact you if something goes wrong.
+    """
+    if awful_user() is None:
+        _missing_user()
     with _open(ctx) as conn:
         result = _run_sync(conn)
         if not result.ok:

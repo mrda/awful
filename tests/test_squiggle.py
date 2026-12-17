@@ -45,16 +45,16 @@ def test_upcoming_season(transport):
     assert undecided_finals
 
 
-def test_sends_user_agent_without_contact(monkeypatch):
-    monkeypatch.delenv("AWFUL_CONTACT", raising=False)
+def test_sends_user_agent_without_user(monkeypatch):
+    monkeypatch.delenv("AWFUL_USER", raising=False)
     requests = []
     with SquiggleClient(transport=squiggle_transport(requests)) as client:
         client.teams()
     assert requests[0].headers["User-Agent"] == f"awful/{__version__}"
 
 
-def test_user_agent_includes_contact_when_set(monkeypatch):
-    monkeypatch.setenv("AWFUL_CONTACT", "someone@example.com")
+def test_user_agent_includes_the_users_email(monkeypatch):
+    monkeypatch.setenv("AWFUL_USER", "someone@example.com")
     requests = []
     with SquiggleClient(transport=squiggle_transport(requests)) as client:
         client.teams()

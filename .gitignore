@@ -14,3 +14,7 @@ site/
 # Local API keys and cached API responses (never commit)
 .apisports-key
 .apisports-cache/
+
+# Your email address for AWFUL_USER (never commit)
+.awful_user
+.awful-user

@@ -25,6 +25,8 @@ def squiggle(monkeypatch):
     def client():
         return SquiggleClient(transport=squiggle_transport(overrides=Fake.overrides))
 
+    monkeypatch.setenv("AWFUL_USER", "tests@example.com")
+
     monkeypatch.setattr(awful.cli, "_client", client)
     return Fake
 
