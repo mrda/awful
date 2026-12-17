@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -41,6 +42,7 @@ from awful.render import (
 )
 from awful.roundinfo import after_label, games_still_to_play
 from awful.rounds import Round, get_round, round_to_show, season_year
+from awful.sources import DataSource, SourceError
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
 
@@ -79,10 +81,24 @@ err_console = Console(stderr=True, highlight=False)
 @dataclass
 class State:
     db_path: Path
+    source: str = "squiggle"
 
 
-def _client() -> SquiggleClient:
+def _client(source: str = "squiggle") -> DataSource:
+    """The data source to sync from (SPEC R43): Squiggle unless asked otherwise."""
+    if source == "apisports":
+        from awful.apisports import ApiSportsClient
+
+        return ApiSportsClient()
     return SquiggleClient()
+
+
+SOURCE_NAMES = {"squiggle": "Squiggle", "apisports": "API-Sports"}
+
+
+class Source(StrEnum):
+    squiggle = "squiggle"
+    apisports = "apisports"
 
 
 def _format_time(when: datetime) -> str:
@@ -91,14 +107,21 @@ def _format_time(when: datetime) -> str:
 
 
 def _format_years(years: list[int]) -> str:
-    """Compact season list: 2017–2027, or 2025, 2027 when not contiguous."""
-    years = sorted(years)
-    if len(years) > 2 and years == list(range(years[0], years[-1] + 1)):
-        return f"{years[0]}–{years[-1]}"
-    return ", ".join(str(y) for y in years)
+    """Compact season list: 2017–2027, 2025, 2027, or 2016–2021, 2025–2027 (runs of
+    three or more seasons become a range)."""
+    runs: list[list[int]] = []
+    for year in sorted(set(years)):
+        if runs and year == runs[-1][-1] + 1:
+            runs[-1].append(year)
+        else:
+            runs.append([year])
+    parts = []
+    for run in runs:
+        parts += [f"{run[0]}–{run[-1]}"] if len(run) > 2 else [str(y) for y in run]
+    return ", ".join(parts)
 
 
-def _run_sync(conn: sqlite3.Connection) -> SyncResult:
+def _run_sync(conn: sqlite3.Connection, source: str = "squiggle") -> SyncResult:
     first_load = db.is_empty(conn)
     verb = "Downloading" if first_load else "Checking for"
     with console.status(f"{verb} AFL data…") as status:
@@ -106,11 +129,30 @@ def _run_sync(conn: sqlite3.Connection) -> SyncResult:
         def on_season(year: int) -> None:
             status.update(f"{verb} AFL data · {year} season")
 
-        with _client() as client:
-            return sync(conn, client, on_season=on_season)
+        try:
+            client = _client(source)
+        except SourceError as exc:  # e.g. API-Sports without a key
+            return SyncResult(error=str(exc))
+        with client:
+            result = sync(conn, client, on_season=on_season)
+    _report_unavailable(source, result)
+    return result
 
 
-def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
+def _report_unavailable(source: str, result: SyncResult) -> None:
+    """Note seasons the source couldn't provide (e.g. not on the account's plan)."""
+    if not result.unavailable:
+        return
+    years = _format_years(list(result.unavailable))
+    plural = "s" if len(result.unavailable) > 1 else ""
+    err_console.print(
+        f"[yellow]⚠[/] {SOURCE_NAMES.get(source, source)} couldn't provide the {years} "
+        f"season{plural}, so {'they weren' if plural else 'it wasn'}'t updated."
+    )
+    err_console.print(f"[dim]  {next(iter(result.unavailable.values()))}[/dim]")
+
+
+def _report_offline(conn: sqlite3.Connection, result: SyncResult, source: str = "squiggle") -> None:
     """Explain a failed sync; exit if there's nothing local to fall back on (SPEC R11)."""
     if db.is_empty(conn):
         err_console.print("[bold red]✗[/] Couldn't download AFL data.")
@@ -119,7 +161,9 @@ def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
         raise typer.Exit(1)
     last = db.last_sync(conn)
     since = f"last updated {_format_time(last)}" if last else "may be incomplete"
-    err_console.print(f"[yellow]⚠[/] Stale data — couldn't reach Squiggle; {since}.")
+    name = SOURCE_NAMES.get(source, source)
+    err_console.print(f"[yellow]⚠[/] Stale data — couldn't reach {name}; {since}.")
+    err_console.print(f"[dim]  {result.error}[/dim]")
 
 
 @contextmanager
@@ -179,6 +223,17 @@ def main(
             metavar="FILE",
         ),
     ] = None,
+    source: Annotated[
+        Source,
+        typer.Option(
+            "--source",
+            help="Where to download AFL data from: squiggle (the default), or apisports "
+            "(needs APISPORTS_KEY set to your API-Sports key).",
+            case_sensitive=False,
+            show_default=False,
+            metavar="SOURCE",
+        ),
+    ] = Source.squiggle,
     version: Annotated[
         bool,
         typer.Option(
@@ -192,13 +247,13 @@ def main(
     ] = False,
 ) -> None:
     """Show the current round and each engine's predictions."""
-    ctx.obj = State(db_path=db_path or default_db_path())
+    ctx.obj = State(db_path=db_path or default_db_path(), source=source.value)
     if ctx.invoked_subcommand is None:
         with _open(ctx) as conn:
             if needs_sync(conn):
-                result = _run_sync(conn)
+                result = _run_sync(conn, ctx.obj.source)
                 if not result.ok:
-                    _report_offline(conn, result)
+                    _report_offline(conn, result, ctx.obj.source)
             rnd = round_to_show(conn)
             if rnd is None:  # off-season with no fixture yet: show engine history (R5)
                 _show_engines(conn)
@@ -210,9 +265,9 @@ def main(
 def update(ctx: typer.Context) -> None:
     """Fetch new fixture and results data."""
     with _open(ctx) as conn:
-        result = _run_sync(conn)
+        result = _run_sync(conn, ctx.obj.source)
         if not result.ok:
-            _report_offline(conn, result)
+            _report_offline(conn, result, ctx.obj.source)
             raise typer.Exit(1)
     if result.years_fetched:
         seasons = _format_years(result.years_fetched)

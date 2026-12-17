@@ -12,14 +12,16 @@ from datetime import UTC, datetime
 
 from awful import db
 from awful.config import AUTO_SYNC_INTERVAL, HISTORY_SEASONS, MELBOURNE
-from awful.squiggle import SquiggleClient, SquiggleError
+from awful.sources import DataSource, SeasonUnavailable, SourceError
 
 
 @dataclass
 class SyncResult:
     years_fetched: list[int] = field(default_factory=list)
     games_stored: int = 0
-    error: str | None = None  # set if Squiggle could not be reached part-way
+    error: str | None = None  # set if the source could not be reached part-way
+    # Seasons the source couldn't provide (e.g. not on the account's plan), and why.
+    unavailable: dict[int, str] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -28,7 +30,7 @@ class SyncResult:
 
 def sync(
     conn: sqlite3.Connection,
-    client: SquiggleClient,
+    client: DataSource,
     *,
     now: datetime | None = None,
     on_season: Callable[[int], None] | None = None,
@@ -52,7 +54,11 @@ def sync(
             return
         if on_season:
             on_season(season)
-        games = client.games(season)
+        try:
+            games = client.games(season)
+        except SeasonUnavailable as exc:
+            result.unavailable[season] = str(exc)
+            return
         with conn:
             db.replace_season(conn, season, games)
         result.years_fetched.append(season)
@@ -66,7 +72,7 @@ def sync(
         newest_complete = year if db.is_season_complete(conn, year) else year - 1
         for season in range(newest_complete, newest_complete - HISTORY_SEASONS, -1):
             fetch(season)
-    except SquiggleError as exc:
+    except SourceError as exc:
         result.error = str(exc)
         return result
 

@@ -22,6 +22,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Retune the consensus](#retune-the-consensus)
   - [See what home grounds are worth](#see-what-home-grounds-are-worth)
   - [Update the data](#update-the-data)
+  - [Use a backup data source](#use-a-backup-data-source)
   - [Use a different database](#use-a-different-database)
   - [Identify yourself to Squiggle](#identify-yourself-to-squiggle)
 - [How it works](#how-it-works)
@@ -80,10 +81,13 @@ $ awful --help
  Predict Australian Football League (AFL) game results.                         
                                                                                 
 ╭─ Options ────────────────────────────────────────────────────────────────────╮
-│ --db               FILE  Database file to use (default:                      │
-│                          ~/.local/share/awful/awful.db).                     │
-│ --version  -v            Show the version and exit.                          │
-│ --help     -h            Show this message and exit.                         │
+│ --db               FILE    Database file to use (default:                    │
+│                            ~/.local/share/awful/awful.db).                   │
+│ --source           SOURCE  Where to download AFL data from: squiggle (the    │
+│                            default), or apisports (needs APISPORTS_KEY set   │
+│                            to your API-Sports key).                          │
+│ --version  -v              Show the version and exit.                        │
+│ --help     -h              Show this message and exit.                       │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ update     Fetch new fixture and results data.                               │
@@ -796,6 +800,27 @@ $ awful
   Could not reach Squiggle: <reason>
   Check your connection, then run awful update.
 ```
+
+### Use a backup data source
+
+awful downloads from [Squiggle](https://api.squiggle.com.au/) by default. If Squiggle is unavailable, `--source apisports` downloads the same fixtures and results from [API-Sports' AFL API](https://api-sports.io/documentation/afl/v1) instead. You need an API-Sports key (free to register) in the `APISPORTS_KEY` environment variable:
+
+```
+$ export APISPORTS_KEY=your-key
+$ awful --source apisports update
+⚠ API-Sports couldn't provide the 2016–2021, 2025–2027 seasons, so they weren't updated.
+  API-Sports: Free plans do not have access to this season, try from 2022 to 2024.
+✓ Up to date · 2022–2024 · 639 games
+```
+
+API-Sports' data is mapped onto Squiggle's teams, grounds and round numbers, so everything else in awful works the same, and you can switch back with a plain `awful update` at any time. Checked against Squiggle for 2022–2024, every game, score, round and finals placing matches.
+
+Things to know:
+
+- **The free plan covers 2022–2024 only.** awful stores what the plan allows and names the seasons it couldn't get. A paid plan covers the current season too.
+- **Daily limit:** the free plan allows 100 requests a day. A full update uses one request for the teams plus one per season, about 13 in all.
+- **Its data has gaps:** no grounds for 2022, so engines that use the ground treat those games as neutral. A few kickoff times differ from Squiggle's (4 of 639 games in 2022–2024). awful corrects the 2022–2023 kickoff times, which API-Sports gives in Melbourne time while labelling them UTC.
+- `APISPORTS-KEY` (with a hyphen) is also read, but most shells can't set a variable with a hyphen in its name, so use `APISPORTS_KEY`.
 
 ### Use a different database
 

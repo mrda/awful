@@ -12,11 +12,12 @@ from typing import Any, Self
 import httpx
 
 from awful.config import SQUIGGLE_BASE_URL, user_agent
+from awful.sources import SourceError
 
 DEFAULT_TIMEOUT = 20.0
 
 
-class SquiggleError(Exception):
+class SquiggleError(SourceError):
     """The Squiggle API could not be reached or returned something unusable."""
 
 
@@ -86,6 +87,8 @@ class Game:
 
 class SquiggleClient:
     """Thin wrapper over the Squiggle API. Use as a context manager."""
+
+    name = "Squiggle"
 
     def __init__(
         self,

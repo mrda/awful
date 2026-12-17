@@ -22,7 +22,7 @@ def squiggle(monkeypatch):
     class Fake:
         overrides: dict = {}
 
-    def client():
+    def client(source="squiggle"):
         return SquiggleClient(transport=squiggle_transport(overrides=Fake.overrides))
 
     monkeypatch.setattr(awful.cli, "_client", client)
