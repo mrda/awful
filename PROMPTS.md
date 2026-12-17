@@ -319,4 +319,16 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 
 158. Just a minor change, add a "-v" flag which is a synonym for --version. i.e. just like -h is for --help
 
+159. push it
+
 160. For the web version, live or static, add a "(C) Copyright <current year>, Michael Davies. Version <current-version>" at the bottom of each page.
+
+161. push it
+
+162. Let's build an interface to a backup source of AFL data. We'll default to Squiggle, but the CLI user can request pulling data from a different data source. Let's do this work on a new branch, "api sports data". Build your interface looking at https://api-sports.io/documentation/afl/v1 for AFL data. If the user specifies this API, they'll need to have an environment variable APISPORTS-KEY defined with a pre-registered API key. I'll do this for you ahead of time, you'll find it in awful/.apisports-key - just make sure you don't commit this file accidentally. Build out all the same data as we would as if we were using Squiggle, prompting me if you run into any concerns. There's a limit of 100 requests per day, so please be frugal, during implementation save the raw results and use them again if necessary. Try and complete this task inside that request budget.
+
+163. Yes, let's push that branch to github. We won't merge it back to main now, but I'll think about it for later.
+
+164. Let's go back to main
+
+165. Ok, please make sure on main we're ignoring .apisports-key and .apisports-cache

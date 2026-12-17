@@ -10,3 +10,7 @@ wheels/
 .venv
 
 site/
+
+# Local API keys and cached API responses (never commit)
+.apisports-key
+.apisports-cache/
