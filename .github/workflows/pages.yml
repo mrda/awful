@@ -5,11 +5,20 @@
 #
 # Builds the site from the committed database (data/awful.db) as it is, with no awful
 # update and so no requests to Squiggle, and deploys it to GitHub Pages. To publish new
-# results, update and commit the database, then let this run.
+# results, update and commit the database, then push: a push to main that changes the
+# database or the app publishes the site.
 
 name: Publish the static site
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - data/awful.db
+      - src/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/pages.yml
   schedule:
     # Sundays at 23:00 UTC = Mondays at 9am AEST (10am AEDT), March to September, once
     # the weekend's games are done.
