@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -235,7 +236,9 @@ def test_every_page_has_the_copyright_footer(db_path, tmp_path):
     build(db_path, tmp_path / "site", "/", now=datetime(2027, 1, 2, tzinfo=UTC))
     for page in ("index.html", "404.html", "2026/2/index.html"):
         html = (tmp_path / "site" / page).read_text()
-        assert f"© Copyright 2027, Michael Davies. Version {__version__}" in html
+        text = re.sub(r"<[^>]+>", "", html)  # the name is a link
+        assert f"© Copyright 2027, Michael Davies. Version {__version__}" in text
+        assert '<a class="author-link" href="https://michaeldavies.org"' in html
         assert "{{" not in html
 
 

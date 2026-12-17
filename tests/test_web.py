@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import hashlib
+import re
 import socket
 from importlib.resources import files
 
@@ -127,9 +128,11 @@ def test_page_has_the_copyright_footer(tmp_path):
     from awful.web.page import index_html
 
     year = datetime.now(MELBOURNE).year
-    text = TestClient(create_app(tmp_path / "awful.db")).get("/").text
+    html = TestClient(create_app(tmp_path / "awful.db")).get("/").text
+    text = re.sub(r"<[^>]+>", "", html)  # the name is a link
     assert f"© Copyright {year}, Michael Davies. Version {__version__}" in text
-    assert "{{" not in text
+    assert '<a class="author-link" href="https://michaeldavies.org"' in html
+    assert "{{" not in html
     # The year is Melbourne's: just after midnight on 1 January there, it's already new.
     late = datetime.fromisoformat("2026-12-31T13:30:00+00:00")  # 00:30 on 1 Jan in Melbourne
     assert "© Copyright 2027," in index_html(late)

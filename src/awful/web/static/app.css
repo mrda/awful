@@ -411,6 +411,18 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   transition: background-color 150ms ease, color 150ms ease;
 }
 .source-link:hover { background: color-mix(in srgb, var(--leather) 10%, transparent); color: var(--ink); }
+
+/* The same hover as the GitHub link; padding offset by margin so the text doesn't move. */
+.author-link {
+  padding: 0.3rem 0.45rem;
+  margin: 0 -0.45rem;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.author-link:hover { background: color-mix(in srgb, var(--leather) 10%, transparent); color: var(--ink); }
+.author-link:focus-visible { outline: 2px solid var(--leather); outline-offset: 3px; }
 .source-link:focus-visible { outline: 2px solid var(--leather); outline-offset: 2px; }
 .octocat { width: 1.15em; height: 1.15em; fill: var(--leather); flex: none; }
 
