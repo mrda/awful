@@ -334,3 +334,5 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 165. Ok, please make sure on main we're ignoring .apisports-key and .apisports-cache
 
 166. Let's rename AWFUL_CONTACT to AWFUL_USER everywhere and mandate it be set to an email address when 'awful update' is run. I've put me email address in a file .awful_user so add this to gitignore. If the users doesn't have AWFUL_USER set in the environment, check for .awful_user , if neither give you a sensible email address, exit and complain.
+
+167. And let's update the version by 0.0.1. Commit and push.
