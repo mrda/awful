@@ -274,50 +274,107 @@ function renderResting(teams) {
     : `Teams that didn't play this round: ${teams.map((team) => team.display).join(", ")}`;
 }
 
-// The consensus's running tally for the season, through this round (R35).
-function seasonLine(season) {
-  if (!season || season.tipped === 0) return null;
-  return h(
-    "p",
-    { class: "score-season" },
-    h(
-      "span",
-      {},
-      h("strong", {}, `${season.correct} of ${season.tipped}`),
-      ` tips right this season${season.so_far ? " so far" : ""}`,
-    ),
-    h("span", { class: "score-season-pct" }, pct(season.correct / season.tipped)),
+// --- the round score, as a scoreboard (R35) -----------------------------------
+
+// One tile per character, like the board's hand-turned numbers; blank tiles hold the space.
+function tiles(text, { blank = false, width = 0 } = {}) {
+  const chars = blank ? Array.from({ length: Math.max(width, 1) }, () => "0") : [...String(text)];
+  return chars.map((c, i) =>
+    h("span", { class: `sb-tile${blank ? " is-blank" : ""}`, style: blank ? null : { animationDelay: `${i * 60}ms` } }, c),
   );
 }
 
+function scoreRow(label, plate, correct, tipped) {
+  const blank = correct === null;
+  return [
+    h("div", { class: "sb-label" }, label, h("small", {}, plate)),
+    h("div", { class: "sb-tiles" }, tiles(correct, { blank, width: 1 }), h("span", { class: "sb-of" }, "of"), tiles(tipped)),
+    h(
+      "div",
+      { class: `sb-pct${blank ? " is-blank" : ""}` },
+      tiles(blank ? "" : Math.round((correct / tipped) * 100), { blank, width: 2 }),
+      "%",
+    ),
+  ];
+}
+
+// One lamp a game, in the round's order: lit if the consensus got it right.
+function lamps(games) {
+  return h(
+    "div",
+    { class: "sb-lamps" },
+    games.map((game, i) => {
+      const done = game.status === "played" && game.consensus && game.consensus.correct !== null;
+      const kind = !done ? "" : game.consensus.correct ? " is-right" : " is-wrong";
+      return h("span", { class: `sb-lamp${kind}`, style: { "--i": i } });
+    }),
+  );
+}
+
+// The clock shows the round's next game, or its last one once they've all started.
+function setClock(games) {
+  const timed = games.filter((game) => /\d/.test(game.time ?? ""));
+  const next = timed.find((game) => game.status === "upcoming") ?? timed.at(-1);
+  const gable = $("sb-gable");
+  let hour = 0;
+  let minute = 0;
+  if (next) {
+    const [, hh, mm = "0", ampm] = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(next.time) ?? [];
+    if (hh) {
+      hour = (Number(hh) % 12) + (ampm.toLowerCase() === "pm" ? 12 : 0);
+      minute = Number(mm);
+    }
+    const when = `${next.day}, ${next.time}`;
+    gable.title = next.status === "upcoming" ? `Next game: ${when}` : `Last game started ${when}`;
+  } else gable.removeAttribute("title");
+  $("sb-hour").style.transform = `rotate(${(hour % 12) * 30 + minute / 2}deg)`;
+  $("sb-minute").style.transform = `rotate(${minute * 6}deg)`;
+  return next;
+}
+
 function renderRoundScore(detail) {
-  const box = $("round-score");
-  box.hidden = false;
+  $("round-score").hidden = false;
+  const games = detail.games ?? [];
+  const next = setClock(games);
   const consensus = detail.tally?.find((entry) => entry.name === "Consensus");
-  if (!consensus || consensus.tipped === 0) {
-    const season = seasonLine(detail.season);
-    box.replaceChildren(
-      h("p", { class: "score-empty" }, "No results yet. The round score appears after the first game."),
-      ...(season ? [season] : []),
-    );
-    return;
-  }
-  const share = consensus.correct / consensus.tipped;
+  const season = detail.season?.tipped ? detail.season : null;
+  const started = consensus && consensus.tipped > 0;
   const partial = detail.played < detail.total;
-  box.replaceChildren(
-    h("div", { class: "score-label" }, partial ? "Round so far" : "Round score"),
+  const seasonText = season
+    ? `${season.correct} of ${season.tipped} tips right this season${season.so_far ? " so far" : ""}`
+    : "";
+
+  const rows = [
+    ...scoreRow("round", partial && started ? "so far" : "tips right", started ? consensus.correct : null, started ? consensus.tipped : detail.total),
+    h("div", {}),
+    lamps(games),
+    ...(season ? scoreRow("season", season.so_far ? "so far" : "tips right", season.correct, season.tipped) : []),
+  ];
+  const headline = started
+    ? [h("span", { class: "sb-big" }, `awful got ${consensus.correct} of ${consensus.tipped} right!`), h("span", { class: "sb-note" }, seasonText)]
+    : [h("span", { class: "sb-big" }, "no results yet"), h("span", { class: "sb-note" }, "The round score appears after the first game")];
+
+  const said = started
+    ? `${partial ? "Round so far" : "Round score"}: awful got ${consensus.correct} of ${consensus.tipped} right, ${pct(consensus.correct / consensus.tipped)}.`
+    : "No results yet. The round score appears after the first game.";
+  const nextSaid = next?.status === "upcoming" ? ` Next game: ${next.day}, ${next.time}.` : "";
+
+  $("round-score-board").replaceChildren(
+    h("p", { class: "sr-only" }, `${said}${seasonText ? ` ${seasonText}.` : ""}${nextSaid}`),
     h(
       "div",
-      { class: "score-line" },
-      h("strong", {}, `awful got ${consensus.correct} of ${consensus.tipped} right!`),
-      h("span", { class: "score-pct" }, pct(share)),
+      { "aria-hidden": "true" },
+      h(
+        "div",
+        { class: "sb-fixture" },
+        h("span", { class: "sb-tab green" }, "awful"),
+        h("span", { class: "sb-tab navy" }, detail.name),
+        h("span", { class: "sb-dot" }, "·"),
+        h("span", { class: "sb-tab navy" }, String(detail.year)),
+      ),
+      h("div", { class: "sb-rows" }, rows),
+      h("div", { class: "sb-headline" }, headline),
     ),
-    h(
-      "div",
-      { class: "bar", role: "img", "aria-label": `${pct(share)} of tips right` },
-      h("span", { style: { width: pct(share) } }),
-    ),
-    ...[seasonLine(detail.season)].filter(Boolean),
   );
 }
 

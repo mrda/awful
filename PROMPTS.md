@@ -387,3 +387,20 @@ And let's change up that right side of the header. Instead of using pills for re
 192. For the web interface, 1) Change the date from "WED 17 MAR" to "WED 17 MAR, 2027". i.e. add the year. 2) For the consensus position for each game, i.e. "Consensus SYD by 10 points (89% certain)" please use the capitalised team name, not it's abbreviation. i.e. "Consensus SYDNEY by 10 points (89% certain)"
 
 193. Since this is a bigger change, let's update the version number to 0.6.0. Once you've done that, commit and push.
+
+194. Let's try some experimentation on a branch, let's call it "scoreboard". Using this (https://www.reddit.com/media?url=https%3A%2F%2Fexternal-preview.redd.it%2Fmade-an-illustration-of-the-adelaide-oval-scoreboard-v0-id1_AnWEMSa6QbC4PcfGkxDZhlXoVVK75cZfQDMo-8A.jpg%3Fauto%3Dwebp%26s%3D5045d7aa9f639487e28a101bc753631d709b3250) as inspiration, let's try styling the "round-score" pill at the top of the page (for all cases, current round and historical rounds) to make it look a little bit like the Adelaide Oval scoreboard. The key elements are the top of the scorboard with the clock, and the red brick bottom, which would need to remain. The black section with yellow and white text is what we would customise for the information we wanted to convey. Can you first generate two mockups of what "No results yet. The round score appears after the first game" and what "
+
+ROUND SCORE
+awful got 5 of 9 right!
+56%
+
+151 of 207 tips right this season
+73%
+
+" could look like with an Adelaide oval scoreboard themed "round-score" section?
+
+195. Ok, that's amazing! Just one small change: Drop the "V" between "AWFUL" and "ROUND" at the top of both images. Regenerate the mocks for me to look at please.
+
+196. Yes, build it in, with the clock showing the next game's start. Bump the version number to 0.7.0
+
+197. Let's commit and push this branch.

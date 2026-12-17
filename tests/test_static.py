@@ -269,3 +269,16 @@ def test_every_page_has_the_theme_button_and_tooltips(db_path, tmp_path):
         for button in ("results-open", "ladder-open", "theme-toggle"):
             tag = re.search(rf'<button[^>]*id="{button}"[^>]*>', html).group(0)
             assert "has-tip" in tag and 'data-tip="' in tag
+
+
+def test_the_scoreboard_and_its_font_are_published(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/")
+    html = (tmp_path / "site" / "index.html").read_text()
+    for part in ('id="round-score"', 'id="round-score-board"', 'id="sb-hour"', 'id="sb-minute"'):
+        assert part in html
+    font = tmp_path / "site" / "static" / "barlow-condensed-700.woff2"
+    assert font.read_bytes()[:4] == b"wOF2"
+    licence = (tmp_path / "site" / "static" / "barlow-condensed-OFL.txt").read_text()
+    assert "SIL Open Font License" in licence
+    css = (tmp_path / "site" / "static" / "app.css").read_text()
+    assert 'url("barlow-condensed-700.woff2")' in css

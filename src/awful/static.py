@@ -161,7 +161,14 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
     write("404.html", html)  # the page opens on the current round for an unknown address
     static = files("awful.web").joinpath("static")
     (site / "static").mkdir()
-    for name in ("app.css", "app.js", "favicon.svg", "apple-touch-icon.png"):
+    for name in (
+        "app.css",
+        "app.js",
+        "favicon.svg",
+        "apple-touch-icon.png",
+        "barlow-condensed-700.woff2",  # the scoreboard's face (SIL Open Font License)
+        "barlow-condensed-OFL.txt",
+    ):
         (site / "static" / name).write_bytes(static.joinpath(name).read_bytes())
     size = sum(p.stat().st_size for p in site.rglob("*") if p.is_file())
     return BuildResult(site, len(seasons["seasons"]), rounds, size)

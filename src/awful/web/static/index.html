@@ -21,6 +21,7 @@
     </script>
     <link rel="icon" href="static/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="static/apple-touch-icon.png" />
+    <link rel="preload" href="static/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="static/app.css" />
     <script type="module" src="static/app.js" defer></script>
   </head>
@@ -77,7 +78,47 @@
         </div>
       </section>
 
-      <section class="round-score" id="round-score" aria-live="polite" hidden></section>
+      <!-- The round score, styled after the Adelaide Oval scoreboard: a stone roof with a
+           clock (set to the round's next game), the black board, and the red-brick base. -->
+      <section class="round-score scoreboard" id="round-score" hidden>
+        <div class="sb-roof" aria-hidden="true">
+          <div class="sb-parapet"><i></i><i></i><i></i></div>
+          <div class="sb-gable" id="sb-gable">
+            <svg viewBox="0 0 240 92">
+              <path d="M120 2v22M108 9h24" stroke="#d9a81e" stroke-width="2" />
+              <path d="M128 5l6 4-6 4z" fill="#d9a81e" />
+              <circle cx="120" cy="22" r="5" fill="#e6b822" />
+              <path d="M0 92V70Q58 68 84 40Q94 30 98 28H142Q146 30 156 40Q182 68 240 70V92Z" fill="#d8ccae" />
+              <rect x="92" y="25" width="56" height="7" rx="1.5" fill="#b9ac8b" />
+              <circle cx="120" cy="58" r="21" fill="#5d6a52" />
+              <circle cx="120" cy="58" r="18" fill="#fbfaf5" />
+              <path d="M120 42v3M120 71v3M104 58h3M133 58h3" stroke="#1d1b17" stroke-width="1.6" stroke-linecap="round" />
+              <g stroke="#1d1b17" stroke-linecap="round">
+                <path class="sb-hour" id="sb-hour" d="M120 58v-9" stroke-width="2.4" />
+                <path class="sb-minute" id="sb-minute" d="M120 58v-14" stroke-width="1.6" />
+              </g>
+              <circle cx="120" cy="58" r="1.8" fill="#1d1b17" />
+            </svg>
+          </div>
+          <div class="sb-parapet"><i></i><i></i><i></i></div>
+          <div class="sb-posts"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+        </div>
+        <div class="sb-cornice" aria-hidden="true"></div>
+        <div class="sb-board" id="round-score-board" aria-live="polite"></div>
+        <div class="sb-base" aria-hidden="true">
+          <div class="sb-rail"></div>
+          <div class="sb-bays">
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          <div class="sb-bay"><div class="sb-arch"></div><div class="sb-awning"></div><div class="sb-brick"></div></div>
+          </div>
+          <div class="sb-ground"></div>
+        </div>
+      </section>
 
       <section class="round-head" id="round-head" hidden>
         <h2 id="round-title"></h2>

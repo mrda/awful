@@ -517,7 +517,7 @@ Open that address in a browser. Pick a season and round, step through rounds wit
 
 For each round you'll see:
 
-- **Round score:** how many tips the consensus got right, e.g. "awful got 6 of 9 right!" A round still in play says "so far". Underneath, a running tally for the season up to that round, e.g. "40 of 45 tips right this season so far", for past seasons as well as this one.
+- **Round score:** how many tips the consensus got right, e.g. "awful got 6 of 9 right!" A round still in play says "so far". Underneath, a running tally for the season up to that round, e.g. "40 of 45 tips right this season so far", for past seasons as well as this one. It's drawn as a scoreboard in the style of the Adelaide Oval's, with number tiles, a lamp for each game (gold for a right tip, dark red for a wrong one) and a clock set to the start of the round's next game.
 - **Game cards:** the teams in their club colours (as stripes, with no logos), the result, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right. Hover over an engine's name to read how it works.
 - **Round tally:** how many tips each engine got right in the round.

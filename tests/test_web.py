@@ -136,3 +136,9 @@ def test_page_has_the_copyright_footer(tmp_path):
     # The year is Melbourne's: just after midnight on 1 January there, it's already new.
     late = datetime.fromisoformat("2026-12-31T13:30:00+00:00")  # 00:30 on 1 Jan in Melbourne
     assert "© Copyright 2027," in index_html(late)
+
+
+def test_the_scoreboard_font_is_served(tmp_path):
+    client = TestClient(create_app(tmp_path / "awful.db"))
+    response = client.get("/static/barlow-condensed-700.woff2")
+    assert response.status_code == 200 and response.content[:4] == b"wOF2"
