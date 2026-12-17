@@ -282,3 +282,14 @@ def test_the_scoreboard_and_its_font_are_published(db_path, tmp_path):
     assert "SIL Open Font License" in licence
     css = (tmp_path / "site" / "static" / "app.css").read_text()
     assert 'url("barlow-condensed-700.woff2")' in css
+
+
+def test_the_scoreboard_links_to_the_adelaide_oval_in_a_new_tab(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/")
+    html = (tmp_path / "site" / "index.html").read_text()
+    start = html.index('<p class="sb-info"')
+    info = html[start : html.index("</p>", start)]
+    words = " ".join(info.split())
+    assert "If you want to know more about the Adelaide Oval scoreboard, see" in words
+    link = re.search(r'<a href="https://en.wikipedia.org/wiki/Adelaide_Oval"[^>]*>', info).group(0)
+    assert 'target="_blank"' in link and "noopener" in link

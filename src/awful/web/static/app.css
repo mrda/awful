@@ -503,6 +503,46 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 }
 .sb-ground { height: 8px; margin: 0 -14px; border-radius: 0 0 6px 6px; background: #3f7d3a; }
 
+/* The scoreboard's tooltip: under the base, with a link, so it stays open while the
+   pointer moves onto it (a transparent bridge covers the gap). */
+.sb-info {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 0.82rem/1.45 var(--text);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity 160ms ease 150ms, transform 160ms ease 150ms;
+}
+.sb-info::before { content: ""; position: absolute; inset: -12px 0 100% 0; }
+.sb-info::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  border: 6px solid transparent;
+  border-bottom-color: var(--ink);
+  transform: translateX(-50%);
+}
+.sb-info a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.sb-info a:hover { color: var(--leather); }
+.sb-info a:focus-visible { outline: 2px solid var(--leather); outline-offset: 2px; border-radius: 2px; }
+@media (hover: hover) {
+  .scoreboard:hover .sb-info { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 450ms; }
+}
+.scoreboard:focus-within .sb-info,
+.scoreboard.show-info .sb-info { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0ms; }
+
 .sr-only {
   position: absolute;
   width: 1px;

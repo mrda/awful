@@ -404,3 +404,11 @@ awful got 5 of 9 right!
 196. Yes, build it in, with the clock showing the next game's start. Bump the version number to 0.7.0
 
 197. Let's commit and push this branch.
+
+198. Let's add a tooltip for the scoreboard we've just added. Let it say "If you want to know more about the Adelaide Oval scorebard, see https://en.wikipedia.org/wiki/Adelaide_Oval" and make that URL clickable. If clicked it should open that page in a new tab.
+
+199. Bump the minor version and commit to the branch
+
+200. Let's push the branch. Then merge the branch back to main. I'll then manually review
+
+201. Let's push main.

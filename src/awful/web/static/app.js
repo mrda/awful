@@ -332,6 +332,15 @@ function setClock(games) {
   return next;
 }
 
+// On touch screens, a tap on the scoreboard's roof or base shows its tooltip; a tap
+// anywhere else hides it.
+document.addEventListener("click", (event) => {
+  const board = $("round-score");
+  const onFrame = event.target.closest?.(".sb-roof, .sb-cornice, .sb-base");
+  if (onFrame && board.contains(onFrame)) board.classList.toggle("show-info");
+  else if (!event.target.closest?.(".sb-info")) board.classList.remove("show-info");
+});
+
 function renderRoundScore(detail) {
   $("round-score").hidden = false;
   const games = detail.games ?? [];
