@@ -4,9 +4,14 @@
 # Publish the static site (SPEC R38, F8) to https://mrda.github.io/awful/.
 #
 # Builds the site from the committed database (data/awful.db) as it is, with no awful
-# update and so no requests to Squiggle, and deploys it to GitHub Pages. To publish new
-# results, update and commit the database, then push: a push to main that changes the
-# database or the app publishes the site.
+# update and so no requests to Squiggle, and deploys it to GitHub Pages.
+#
+# A push to main publishes the site only when it brings something new to show:
+#   - a new version of awful (the version in pyproject.toml differs from the one in the
+#     live site's footer), so code changes go live when the version is bumped; or
+#   - a changed database (new results or fixtures), whatever the version.
+# Comparing with the live site rather than the previous commit means a failed deploy is
+# retried on the next push. The "Run workflow" button always publishes.
 
 name: Publish the static site
 
@@ -15,11 +20,9 @@ on:
     branches: [main]
     paths:
       - data/awful.db
-      - src/**
       - pyproject.toml
-      - uv.lock
       - .github/workflows/pages.yml
-  workflow_dispatch: # the "Run workflow" button, e.g. when a new fixture comes out
+  workflow_dispatch: # the "Run workflow" button: always publishes
 
 permissions:
   contents: read
@@ -33,9 +36,45 @@ concurrency:
 
 env:
   DB: data/awful.db
+  SITE_URL: https://mrda.github.io/awful/
 
 jobs:
+  # Decide whether this run has anything new to publish.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          publish() { echo "$1"; echo "publish=true" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          [ "$EVENT" = workflow_dispatch ] && publish "Run by hand: publishing."
+
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
+             || ! git fetch --quiet --depth=1 origin "$BEFORE"; then
+            publish "Can't see the previous commit: publishing to be safe."
+          fi
+          git diff --quiet "$BEFORE" HEAD -- "$DB" \
+            || publish "The database changed: publishing."
+
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          live=$(curl -fsSL --max-time 30 "$SITE_URL" | grep -o 'Version [0-9][0-9.]*' | head -1 | cut -d' ' -f2 || true)
+          [ "$version" != "$live" ] \
+            && publish "Version ${version} differs from the live site's (${live:-unknown}): publishing."
+
+          echo "Version ${version} is already live and the database is unchanged: nothing to publish."
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

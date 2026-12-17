@@ -555,7 +555,7 @@ $ awful static --base-url /awful/
 
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
-This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` changes the database or the app, and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
+This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` changes the database or brings a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
 
 ### See the premiership table
 
@@ -908,7 +908,7 @@ All eight CLI milestones are done. Since then awful has gained the premiership l
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
 - **F1:** the web page's remaining features: engine scores and changing weights.
-- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt by a GitHub Action on each push that changes the database or the app (`.github/workflows/pages.yml`).
+- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt by a GitHub Action on each push that changes the database or the version (`.github/workflows/pages.yml`).
 - **F2, F3, F5, F6:** ways to tip better, such as consensus weights that change through the season and a Scoring Shots engine.
 
 ## Development

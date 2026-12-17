@@ -362,3 +362,7 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 180. Let's write a quick test to see if the "results" functionality displays the results so far for a season in progress.  i.e. half way round 2 in 2027 we should be able to see how awful did for the first 13 or so games. This should be displayed via awful results and in the web version. Write a test and check that one out. Bump the 3rd level version identifier if a test doesn't already exist.
 
 181. Just commit, don't push for now.
+
+182. I just had a thought about scheduling deployments. Can the github deploy script check awful's version number, and if it changes, then start a deploy?
+
+183. That sounds great, please do that. Let's bump the minor version number by 0.0.1 as part of that.
