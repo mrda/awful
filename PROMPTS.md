@@ -354,3 +354,7 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 175. Looks great! But I do think a bar graph would be better for the Results button icon.
 
 176. Commit and push. Thanks.
+
+177. Please remove the comments in the workflow about running automatically during the season. We're not doing that now because of Squiggle API limits. Also I installed gh for you.
+
+178. Let's first bump the version number by 0.0.1 and then commit and push

@@ -19,10 +19,6 @@ on:
       - pyproject.toml
       - uv.lock
       - .github/workflows/pages.yml
-  schedule:
-    # Sundays at 23:00 UTC = Mondays at 9am AEST (10am AEDT), March to September, once
-    # the weekend's games are done.
-    - cron: "0 23 * 3-9 0"
   workflow_dispatch: # the "Run workflow" button, e.g. when a new fixture comes out
 
 permissions:
