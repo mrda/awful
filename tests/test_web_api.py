@@ -265,3 +265,18 @@ def test_ladder_before_the_season_starts_is_predicted(tmp_path):
     assert body["label"] == "after Round 1 · 1 game tipped by awful"
     assert [r["played"] for r in body["rows"]] == [1, 1]
     assert body["rows"][0]["points"] == 4
+
+
+def test_day_labels_include_the_year(client):
+    import re
+
+    for each in client.get("/api/rounds/2026/1").json()["games"]:
+        assert re.fullmatch(r"[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}, 2026", each["day"])
+
+
+def test_consensus_winner_has_a_full_name_to_show(client):
+    ants = next(
+        g for g in client.get("/api/rounds/2026/1").json()["games"] if g["home"]["id"] == ANTS
+    )
+    winner = ants["consensus"]["winner"]
+    assert winner["display"] and winner["display"] != winner["abbrev"]

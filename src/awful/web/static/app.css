@@ -18,8 +18,24 @@
   --text: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Dark mode follows the device unless the theme button (data-theme) picks one. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] {
+  --bg: #10151f;
+  --surface: #1a2130;
+  --surface-2: #232b3c;
+  --ink: #f2eee6;
+  --muted: #9aa3b5;
+  --line: #2c3548;
+  --accent: #ff5a6e;
+  --good: #5fd68e;
+  --bad: #ff8a7f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px rgb(0 0 0 / 0.35);
+  --leather: #e0915e;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #10151f;
     --surface: #1a2130;
     --surface-2: #232b3c;
@@ -90,24 +106,76 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* --- ladder and results ------------------------------------------------- */
 
-.masthead-actions { display: flex; align-items: center; gap: 0.5rem; }
+/* Plain text actions on the right, divided by thin vertical rules; the theme is an icon. */
+.masthead-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.15rem; }
 
-.ladder-button {
+.header-action {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.95rem 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-2);
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: var(--ink);
   font: 700 0.95rem/1 var(--sans);
   cursor: pointer;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: color 150ms ease, background-color 150ms ease;
 }
-.ladder-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow); }
-.ladder-button:disabled { opacity: 0.5; cursor: default; }
-.ladder-icon { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+/* The same hover as the footer's links: a leather tint behind ink text. */
+.header-action:hover:not(:disabled) { color: var(--ink); background: color-mix(in srgb, var(--leather) 10%, transparent); }
+.header-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.header-action:disabled { opacity: 0.45; cursor: default; }
+.header-divider { width: 1px; height: 1.1rem; background: var(--line); }
+
+/* The theme button: icon only, showing the setting chosen (Auto, Light or Dark). */
+.theme-button { padding: 0.35rem; margin-right: -0.35rem; }
+.theme-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.theme-button .theme-fill { fill: var(--accent); stroke: none; }
+.theme-button svg { display: none; }
+:root[data-theme-choice="auto"] .theme-button .icon-auto,
+:root[data-theme-choice="light"] .theme-button .icon-light,
+:root[data-theme-choice="dark"] .theme-button .icon-dark { display: block; animation: theme-in 220ms ease; }
+@keyframes theme-in { from { opacity: 0; transform: rotate(-60deg) scale(0.7); } to { opacity: 1; transform: none; } }
+
+/* Tooltips for the header buttons: shown on hover and keyboard focus, not on touch. */
+.has-tip { position: relative; }
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  z-index: 40;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 0.78rem/1.35 var(--text);
+  letter-spacing: 0.01em;
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--tip-x, -50%), -3px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+/* Centred under the button, or lined up with an edge where centring would run off screen. */
+.has-tip.tip-end::after { left: auto; right: 0; --tip-x: 0; }
+.has-tip.tip-start::after { left: 0; --tip-x: 0; }
+@media (hover: hover) {
+  .has-tip:hover::after { opacity: 1; transform: translate(var(--tip-x, -50%), 0); transition-delay: 350ms; }
+}
+.has-tip:focus-visible::after { opacity: 1; transform: translate(var(--tip-x, -50%), 0); }
 
 .ladder-dialog {
   width: min(46rem, calc(100vw - 1.5rem));
@@ -696,11 +764,11 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .ladder-table .team-name-short { display: inline; }
   .results-table .bar-cell { width: 24%; padding-left: 0.5rem; }
   .ladder-table.results-table .so-far { display: block; margin: 0.1rem 0 0; font-size: 0.75rem; line-height: 1; }
-  /* Two buttons don't fit beside the brand: they get a row of their own, side by side. */
-  .masthead-bar { flex-wrap: wrap; padding: 0 1rem 0.9rem; gap: 0; }
-  .masthead-bar .brand { padding: 1rem 0 0.75rem; }
-  .masthead-actions { width: 100%; gap: 0.5rem; }
-  .masthead-actions .ladder-button { flex: 1 1 0; justify-content: center; }
+  .masthead-bar { padding-right: 1rem; gap: 0.5rem; }
+  .masthead-bar .brand { padding: 1rem 0 1rem 1rem; gap: 0.6rem; min-width: 0; }
+  .header-action { padding: 0.4rem 0.45rem; font-size: 0.9rem; }
+  /* Tooltips line up with the right edge so they stay on screen. */
+  .masthead-actions .has-tip::after { left: auto; right: 0; --tip-x: 0; }
   .stepper { margin-left: 0; }
   .field-round select { min-width: 0; width: 100%; }
   .field-round { flex: 1 1 100%; }

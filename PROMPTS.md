@@ -372,3 +372,18 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 185. One update - the footer text for View on Github. Please use the same size, colour, and weight font that you use for the copyright assignment in the footer. Only the octocat logo should be in "leather"
 
 186. Another small change, this one needs no version bump. Let's make "Michael Davies" in the footer be a link to https://michaeldavies.org And let's implement the same animation for hover here that you did for the "View on GitHub"
+
+187. Have we implemented dark/light mode? If so, can the user switch between them?
+
+188. How would it visually distinguish Auto? Light and Dark have an obvious effect.
+
+189. Let's go with the icons: half-filled circle, sun, moon. Please add tooltips for this. And while we're at it, add appropriate tooltips for the Rsults and Ladder buttons too. Bump the minor version too.
+
+190. Let's change the tooltips for the Theme button to "Theme: Auto", "Theme: Light", "Theme: Dark". 
+And let's change up that right side of the header. Instead of using pills for results, ladder, and the theme selector, let's use bare text for results and ladder, leaving the icon for the theme selector. Seperate them with a vertical bar. Keep the tooltips. Keep them right aligned.
+
+191. Is the highlight color for hover on Results and Ladder the same as "View on Github" and "Michael Davies" in the footer? If not, make the header hover color the same as what is used in the footer
+
+192. For the web interface, 1) Change the date from "WED 17 MAR" to "WED 17 MAR, 2027". i.e. add the year. 2) For the consensus position for each game, i.e. "Consensus SYD by 10 points (89% certain)" please use the capitalised team name, not it's abbreviation. i.e. "Consensus SYDNEY by 10 points (89% certain)"
+
+193. Since this is a bigger change, let's update the version number to 0.6.0. Once you've done that, commit and push.

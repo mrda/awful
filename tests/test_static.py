@@ -254,3 +254,18 @@ def test_every_page_links_home_and_to_github(db_path, tmp_path):
         footer = html[html.index('<footer class="site-footer">') :]
         assert '<a class="source-link" href="https://github.com/mrda/awful"' in footer
         assert 'class="octocat"' in footer
+
+
+def test_every_page_has_the_theme_button_and_tooltips(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/")
+    for page in ("index.html", "404.html", "2026/2/index.html"):
+        html = (tmp_path / "site" / page).read_text()
+        # The saved theme is applied in <head>, before the stylesheet paints anything.
+        head = html[: html.index("</head>")]
+        assert head.index('localStorage.getItem("awful-theme")') < head.index("static/app.css")
+        assert 'id="theme-toggle"' in html
+        for icon in ("icon-auto", "icon-light", "icon-dark"):
+            assert f"theme-icon {icon}" in html
+        for button in ("results-open", "ladder-open", "theme-toggle"):
+            tag = re.search(rf'<button[^>]*id="{button}"[^>]*>', html).group(0)
+            assert "has-tip" in tag and 'data-tip="' in tag

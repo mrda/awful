@@ -32,6 +32,7 @@ from awful.roundinfo import (
     Tip,
     after_label,
     display_name,
+    local_start,
     round_info,
     season_games_to,
     season_score,
@@ -91,7 +92,7 @@ def _game(info: GameInfo) -> dict:
         "id": game.id,
         "status": info.status,
         "start": game.start.isoformat(),
-        "day": info.day,
+        "day": f"{info.day}, {local_start(game).year}",  # e.g. "Wed 17 Mar, 2027"
         "time": info.time,
         "venue": game.venue,
         "home": _team(info.home),

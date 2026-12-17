@@ -457,7 +457,8 @@ function gameCard(game) {
         "div",
         { class: "tip" },
         h("span", { class: "tip-label" }, "Consensus"),
-        h("strong", {}, tip.winner.abbrev, tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : ""),
+        // The team's name in full, in capitals: "SYDNEY", not "SYD".
+        h("strong", {}, tip.winner.display.toUpperCase(), tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : ""),
         tip.share !== null && game.consensus_support !== null
           ? h("span", { class: "tip-share" }, `(${pct(tip.share)} certain)`)
           : null,
@@ -672,6 +673,41 @@ async function openResults() {
     $("results-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
+
+// --- theme (Auto follows the device; Light and Dark override it) ---------------
+const THEMES = ["auto", "light", "dark"];
+const THEME_NAMES = { auto: "Auto", light: "Light", dark: "Dark" };
+const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+function showTheme() {
+  const choice = document.documentElement.dataset.themeChoice || "auto";
+  const next = THEMES[(THEMES.indexOf(choice) + 1) % THEMES.length];
+  const now = choice === "auto" ? ` (${deviceDark.matches ? "dark" : "light"}, like your device)` : "";
+  const button = $("theme-toggle");
+  button.dataset.tip = `Theme: ${THEME_NAMES[choice]}`;
+  button.setAttribute("aria-label", `Theme: ${THEME_NAMES[choice]}${now}. Switch to ${THEME_NAMES[next]}`);
+}
+
+function setTheme(choice) {
+  const root = document.documentElement;
+  root.dataset.themeChoice = choice;
+  if (choice === "auto") delete root.dataset.theme;
+  else root.dataset.theme = choice;
+  try {
+    if (choice === "auto") localStorage.removeItem("awful-theme");
+    else localStorage.setItem("awful-theme", choice);
+  } catch {
+    // private browsing: the choice lasts for this page only
+  }
+  showTheme();
+}
+
+$("theme-toggle").addEventListener("click", () => {
+  const choice = document.documentElement.dataset.themeChoice || "auto";
+  setTheme(THEMES[(THEMES.indexOf(choice) + 1) % THEMES.length]);
+});
+deviceDark.addEventListener("change", showTheme);
+showTheme();
 
 $("results-open").addEventListener("click", openResults);
 $("results-close").addEventListener("click", () => resultsDialog.close());
