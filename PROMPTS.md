@@ -336,3 +336,13 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 166. Let's rename AWFUL_CONTACT to AWFUL_USER everywhere and mandate it be set to an email address when 'awful update' is run. I've put me email address in a file .awful_user so add this to gitignore. If the users doesn't have AWFUL_USER set in the environment, check for .awful_user , if neither give you a sensible email address, exit and complain.
 
 167. And let's update the version by 0.0.1. Commit and push.
+
+168. What other free data sources could I consider that have current season data avilable for consumption?
+
+169. How about fitzRoy? Could we use that?
+
+170. Please write up your investigation into data sources and put it into ALT-DATASOURCES.md for future humans and AIs to consider
+
+171. We need to add to "## Why look" something you don't know. Originally I added an "awful update" into the Github Pages deployment, but that only succeeded once. After that Squiggle blocked the IP address. We don't want to break fair use or the T&C's, so we need to consider other datasources, especially for in-season updates. Can you add wordy words that cover this additional information?
+
+172. commit and push it
