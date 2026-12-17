@@ -412,3 +412,11 @@ awful got 5 of 9 right!
 200. Let's push the branch. Then merge the branch back to main. I'll then manually review
 
 201. Let's push main.
+
+202. In the git log you've written "Log prompt" instead of the correct history for that commit. Why?
+
+203. Thanks, in future, please don't commit prompt-only commits. But also, let's go back and squash those 6 "Log prompt" commits. I know that rewrites history, but it clutters up my git log and I like to keep things clean.
+
+204. Let's keep those backup safety branches for now. I might clean up later. Please remind me in a month's time to reconsider.
+
+205. Let's commit those changes, with the commit note indicating we've done some git cleanup. I'd like to record that we've done that.
