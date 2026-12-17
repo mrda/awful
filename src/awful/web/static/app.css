@@ -648,6 +648,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   .ladder-table .team-name-full { display: none; }
   .ladder-table .team-name-short { display: inline; }
   .results-table .bar-cell { width: 24%; padding-left: 0.5rem; }
+  .ladder-table.results-table .so-far { display: block; margin: 0.1rem 0 0; font-size: 0.75rem; line-height: 1; }
   /* Two buttons don't fit beside the brand: they get a row of their own, side by side. */
   .masthead-bar { flex-wrap: wrap; padding: 0 1rem 0.9rem; gap: 0; }
   .masthead-bar .brand { padding: 1rem 0 0.75rem; }

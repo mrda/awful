@@ -4,6 +4,7 @@
 """awful's tipping record (SPEC R44): `awful results`, its API and its static file."""
 
 import json
+from dataclasses import replace
 
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
@@ -188,3 +189,74 @@ def test_page_has_a_results_button_before_the_ladder(tmp_path):
     page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
     assert 'id="results-open"' in page and 'id="results-dialog"' in page
     assert page.index('id="results-open"') < page.index('id="ladder-open"')
+
+
+# --- a season under way -------------------------------------------------------------
+
+
+def _part_way_through_2027():
+    """2026 played in full; 2027 stopped part-way through round 7: rounds 1-6 played (12
+    games), then one of round 7's games played and one in play, with rounds 8-9 to come."""
+    pairs = [(ANTS, BEES), (CATS, DOGS), (ANTS, CATS), (BEES, DOGS), (ANTS, DOGS), (BEES, CATS)]
+    games = []
+    for year in (2026, 2027):
+        for rnd in range(1, 10):
+            for slot in range(2):
+                home, away = pairs[(rnd * 2 + slot) % len(pairs)]
+                if year == 2026 or rnd < 7 or (rnd == 7 and slot == 0):
+                    hscore, ascore = (90, 60) if (rnd + slot) % 3 else (60, 90)
+                    games.append(game(year, rnd, home, away, hscore, ascore, day=slot))
+                elif rnd == 7:  # in play: not counted until it's over
+                    live = game(year, rnd, home, away, day=slot)
+                    games.append(replace(live, hscore=40, ascore=35, complete=60))
+                else:
+                    games.append(game(year, rnd, home, away, day=slot))
+    return games
+
+
+@pytest.fixture
+def mid_season(tmp_path):
+    path = tmp_path / "mid.db"
+    connection = db.connect(path)
+    with connection:
+        store(connection, _part_way_through_2027())
+    yield connection, path
+    connection.close()
+
+
+def test_a_season_in_progress_counts_the_games_played_so_far(mid_season):
+    conn, _ = mid_season
+    latest = season_results(conn)[0]
+    assert (latest.year, latest.games, latest.in_progress) == (2027, 13, True)
+    assert 0 < latest.correct <= 13
+    # The same count as the round view's "season so far" line after round 7.
+    detail = api.round_detail(conn, 2027, 7)
+    assert (detail["season"]["correct"], detail["season"]["tipped"]) == (latest.correct, 13)
+    assert detail["season"]["so_far"] is True
+
+
+def test_awful_results_shows_a_season_in_progress(mid_season):
+    conn, path = mid_season
+    latest = season_results(conn)[0]
+    result = runner.invoke(app, ["--db", str(path), "results"], env={"COLUMNS": "90"})
+    assert result.exit_code == 0, result.output
+    row = next(line.split() for line in result.output.splitlines() if line.startswith("2027"))
+    assert row[:5] == ["2027", "so", "far", str(latest.correct), "13"]
+
+
+def test_web_shows_a_season_in_progress(mid_season, tmp_path):
+    conn, path = mid_season
+    latest = season_results(conn)[0]
+    expected = {
+        "year": 2027,
+        "correct": latest.correct,
+        "games": 13,
+        "percentage": round(latest.percentage, 1),
+        "in_progress": True,
+    }
+    served = TestClient(create_app(path)).get("/api/results").json()
+    assert served["seasons"][0] == expected
+    assert served["total"]["in_progress"] is True
+    site = tmp_path / "site"
+    build(path, site)
+    assert json.loads((site / "data/results.json").read_text())["seasons"][0] == expected
