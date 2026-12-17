@@ -237,3 +237,17 @@ def test_every_page_has_the_copyright_footer(db_path, tmp_path):
         html = (tmp_path / "site" / page).read_text()
         assert f"© Copyright 2027, Michael Davies. Version {__version__}" in html
         assert "{{" not in html
+
+
+def test_every_page_links_home_and_to_github(db_path, tmp_path):
+    import re
+
+    build(db_path, tmp_path / "site", "/awful/")
+    for page in ("index.html", "404.html", "2026/2/index.html"):
+        html = (tmp_path / "site" / page).read_text()
+        # The football and the name both go to the base URL, the current round.
+        assert '<base href="/awful/" />' in html
+        assert len(re.findall(r'<a class="[^"]*brand-home[^"]*" href="\./"', html)) == 2
+        footer = html[html.index('<footer class="site-footer">') :]
+        assert '<a class="source-link" href="https://github.com/mrda/awful"' in footer
+        assert 'class="octocat"' in footer

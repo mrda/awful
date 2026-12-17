@@ -207,6 +207,17 @@ $("not-found-home").addEventListener("click", () => {
   if (home) go(home.year, home.number);
 });
 
+// The brand links to the base URL (the current round); a plain click goes there in place.
+for (const link of document.querySelectorAll(".brand-home")) {
+  link.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const home = defaultRoute();
+    if (!home) return; // nothing loaded yet: let the browser follow the link
+    event.preventDefault();
+    go(home.year, home.number);
+  });
+}
+
 function showLoading() {
   $("not-found").hidden = true;
   document.title = TITLE;

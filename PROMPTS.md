@@ -366,3 +366,7 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 182. I just had a thought about scheduling deployments. Can the github deploy script check awful's version number, and if it changes, then start a deploy?
 
 183. That sounds great, please do that. Let's bump the minor version number by 0.0.1 as part of that.
+
+184. Let's add a couple of small usability fixes. 1) In the web interface title we have a football icon and the name of the app, "awful". Let's make those links to the current round i.e. the sit's base url. 2) Let's rework the footer. I'd like the copyright attribution be left aligned, but then add "View on <octocat> GitHub" where <octocat> is a monochromatic octocat symbol using an appropriate contrasting colour for the site (perhaps a colour from the football icon in the header), and the whole "View on <octocat> GitHub" is a link to https://github.com/mrda/awful. While we're at it, bump the minor version by 0.0.1 but don't commit. I'll review first.
+
+185. One update - the footer text for View on Github. Please use the same size, colour, and weight font that you use for the copyright assignment in the footer. Only the octocat logo should be in "leather"

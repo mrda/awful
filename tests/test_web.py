@@ -21,7 +21,7 @@ def test_index_serves_the_page(tmp_path):
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "<h1>awful</h1>" in response.text
+    assert ">awful</a></h1>" in response.text
 
 
 def test_health_reports_version_and_database(tmp_path):
@@ -112,7 +112,7 @@ def test_round_addresses_serve_the_page_and_its_assets(tmp_path):
     for path in ("/2026/6", "/2026/6/"):
         response = client.get(path)
         assert response.status_code == 200
-        assert "<h1>awful</h1>" in response.text
+        assert ">awful</a></h1>" in response.text
     # From /2026/6 the base href resolves static/app.js to /static/app.js.
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/app.css").status_code == 200
