@@ -141,6 +141,7 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
     )
     write("data/seasons.json", _json(seasons))
     write("data/engines.json", _json(api.explanations(engines)))
+    write("data/results.json", _json(api.results(conn, engines)))
     rounds = 0
     for season in seasons["seasons"]:
         year = season["year"]

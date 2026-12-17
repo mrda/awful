@@ -346,3 +346,11 @@ But if we are displaying a round that hasn't happened yet, calculate what the la
 171. We need to add to "## Why look" something you don't know. Originally I added an "awful update" into the Github Pages deployment, but that only succeeded once. After that Squiggle blocked the IP address. We don't want to break fair use or the T&C's, so we need to consider other datasources, especially for in-season updates. Can you add wordy words that cover this additional information?
 
 172. commit and push it
+
+173. Let's start a new piece of functionality, so bump the version number to 0.5.0. Let's add a new feature "awful results" which displays the tips correct for the seasons it knows about. Produce a table with year, tips correct, games, percentage. Let's add this to the web version (static and dynamic) via a button to the left of "Ladder" for "Results". We'll need an icon there (just like ladder) which you can propose. This data is independent of the current year and round, it just scores the historical tally for awful's tipping success.
+
+174. have two commands, but the code to calculate success can be shared
+
+175. Looks great! But I do think a bar graph would be better for the Results button icon.
+
+176. Commit and push. Thanks.

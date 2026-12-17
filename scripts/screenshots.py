@@ -66,7 +66,15 @@ SITE_VIEWS = {
     "played": "2021/6/",
     "upcoming": "2027/1/",
     "not-found": "2031/9/",
+    "results": "2021/6/#results",  # opens the Results dialog (see OPEN_DIALOG)
+    "ladder": "2021/6/#ladder",
 }
+# Added to the screenshot copy of one round's page only: #results or #ladder opens that
+# dialog once the round has loaded, so the dialogs can be captured too.
+OPEN_DIALOG = """<script type="module">
+const which = location.hash.slice(1);
+if (which) setTimeout(() => document.getElementById(`${which}-open`)?.click(), 1500);
+</script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 
 
@@ -244,6 +252,8 @@ def site_main(out: Path) -> None:
         site = root / SITE_BASE.strip("/")
         result = awful.static.build(db, site, SITE_BASE)
         print(f"built {result.rounds} rounds, {result.bytes / 1_000_000:.1f} MB")
+        page = site / "2021" / "6" / "index.html"
+        page.write_text(page.read_text().replace("</body>", OPEN_DIALOG + "</body>"))
         (root / "frame.html").write_text(FRAME)
         server, base = _serve(root, site)
         try:

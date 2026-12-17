@@ -606,6 +606,68 @@ async function openLadder() {
   }
 }
 
+// --- results: awful's tipping record (R44), the same whichever round is shown --------
+
+const resultsDialog = $("results-dialog");
+let resultsData = null; // the record only changes when new results arrive, so keep it
+
+function resultsTable(data) {
+  const best = Math.max(...data.seasons.map((s) => s.percentage));
+  const bar = (percentage) =>
+    h("div", { class: "results-bar", role: "presentation" }, h("span", { style: { width: `${percentage}%` } }));
+  const row = (label, s, extra = {}) =>
+    h(
+      "tr",
+      extra,
+      h("td", {}, ...label),
+      h("td", {}, s.correct.toLocaleString("en-AU")),
+      h("td", {}, s.games.toLocaleString("en-AU")),
+      h("td", { class: "pct" }, `${s.percentage.toFixed(1)}%`),
+      h("td", { class: "bar-cell" }, bar(s.percentage)),
+    );
+  const labels = ["Season", "Correct", "Games", "%", ""];
+  return h(
+    "table",
+    { class: "ladder-table results-table" },
+    h("thead", {}, h("tr", {}, ...labels.map((label) => h("th", { scope: "col" }, label)))),
+    h(
+      "tbody",
+      {},
+      ...data.seasons.map((s) =>
+        row(
+          [String(s.year), ...(s.in_progress ? [h("span", { class: "so-far" }, "so far")] : [])],
+          s,
+          { class: s.percentage === best ? "is-best" : "" },
+        ),
+      ),
+    ),
+    data.total ? h("tfoot", {}, row(["All"], data.total)) : null,
+  );
+}
+
+async function openResults() {
+  resultsDialog.showModal();
+  if (resultsData) return;
+  $("results-body").replaceChildren(h("p", { class: "ladder-loading" }, "Counting the ticks…"));
+  try {
+    const data = await api("api/results");
+    $("results-body").replaceChildren(
+      data.seasons.length
+        ? resultsTable(data)
+        : h("p", { class: "ladder-loading" }, "No played games to score yet."),
+    );
+    resultsData = data;
+  } catch (error) {
+    $("results-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
+  }
+}
+
+$("results-open").addEventListener("click", openResults);
+$("results-close").addEventListener("click", () => resultsDialog.close());
+resultsDialog.addEventListener("click", (event) => {
+  if (event.target === resultsDialog) resultsDialog.close(); // a click on the backdrop
+});
+
 $("ladder-open").addEventListener("click", openLadder);
 $("ladder-close").addEventListener("click", () => ladderDialog.close());
 ladderDialog.addEventListener("click", (event) => {

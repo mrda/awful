@@ -86,7 +86,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   padding: 1.1rem 1.25rem;
 }
 
-/* --- ladder ------------------------------------------------------------- */
+/* --- ladder and results ------------------------------------------------- */
+
+.masthead-actions { display: flex; align-items: center; gap: 0.5rem; }
 
 .ladder-button {
   display: inline-flex;
@@ -178,6 +180,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ladder-loading, .ladder-error { padding: 2rem 0; text-align: center; color: var(--muted); font-family: var(--sans); }
 .ladder-error { color: var(--bad); }
 
+.results-note { padding: 0 1.4rem 1.1rem; font-size: 0.85rem; }
+
 .ladder-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
 .ladder-table th {
   position: sticky;
@@ -199,6 +203,27 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ladder-table .team-name-short { display: none; }
 .ladder-table .team-cell .badge { width: 1.9rem; height: 1.9rem; }
 .ladder-table .pts { font-weight: 800; }
+
+/* awful's tipping record (R44): one row per season, a bar for the percentage. */
+.ladder-table.results-table th:nth-child(-n+1), .ladder-table.results-table td:nth-child(-n+1) { text-align: left; }
+.ladder-table.results-table td:first-child { width: auto; color: var(--ink); font-weight: 700; }
+.ladder-table.results-table th:nth-child(2), .ladder-table.results-table td:nth-child(2) { text-align: right; }
+.ladder-table.results-table .so-far { margin-left: 0.4rem; color: var(--muted); font-weight: 400; font-size: 0.85em; }
+.ladder-table.results-table .is-best .pct { color: var(--good); font-weight: 800; }
+.ladder-table.results-table .pct { font-weight: 700; }
+.ladder-table.results-table .bar-cell { width: 34%; padding-left: 0.9rem; }
+.results-bar { height: 0.55rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.results-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, transparent), var(--accent));
+  transform-origin: left;
+  animation: bar-grow 600ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.ladder-table.results-table .is-best .results-bar span { background: linear-gradient(90deg, color-mix(in srgb, var(--good) 70%, transparent), var(--good)); }
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ladder-table.results-table tfoot td { border-bottom: none; border-top: 2px solid var(--line); font-weight: 800; padding-top: 0.7rem; }
 
 .brand h1 { font-size: 1.6rem; letter-spacing: -0.02em; }
 .brand-mark { font-size: 1.8rem; }
@@ -622,6 +647,12 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   .ladder-table .team-cell .badge { width: 1.6rem; height: 1.6rem; }
   .ladder-table .team-name-full { display: none; }
   .ladder-table .team-name-short { display: inline; }
+  .results-table .bar-cell { width: 24%; padding-left: 0.5rem; }
+  /* Two buttons don't fit beside the brand: they get a row of their own, side by side. */
+  .masthead-bar { flex-wrap: wrap; padding: 0 1rem 0.9rem; gap: 0; }
+  .masthead-bar .brand { padding: 1rem 0 0.75rem; }
+  .masthead-actions { width: 100%; gap: 0.5rem; }
+  .masthead-actions .ladder-button { flex: 1 1 0; justify-content: center; }
   .stepper { margin-left: 0; }
   .field-round select { min-width: 0; width: 100%; }
   .field-round { flex: 1 1 100%; }

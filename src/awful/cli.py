@@ -36,10 +36,12 @@ from awful.render import (
     explain_view,
     grounds_view,
     percent,
+    results_view,
     retune_view,
     round_view,
     table_view,
 )
+from awful.results import season_results, total
 from awful.roundinfo import after_label, games_still_to_play
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
@@ -366,6 +368,18 @@ def _show_engines(conn: sqlite3.Connection) -> None:
             on_step=lambda text: status.update(f"{text}…"),
         )
     console.print(engines_view(result, consensus_weights(conn), console))
+
+
+@app.command("results", cls=_Command)
+def results_command(ctx: typer.Context) -> None:
+    """Show how often awful tipped the winner, season by season.
+
+    Counts the consensus tip in every played home-and-away game of each stored season,
+    with the weights in force at the time. Draws count as correct.
+    """
+    with _open(ctx) as conn, console.status("Scoring awful's tips…"):
+        seasons = season_results(conn)
+    console.print(results_view(seasons, total(seasons), console))
 
 
 engines_app = typer.Typer(

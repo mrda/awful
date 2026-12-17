@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import asdict
-from datetime import datetime
 from pathlib import Path
 
 from awful import db, teams
@@ -25,6 +24,7 @@ from awful.engines import (
     round_start,
 )
 from awful.ladder import ladder
+from awful.results import SeasonResult, round_weights, season_results, total
 from awful.roundinfo import (
     GameInfo,
     RoundInfo,
@@ -145,13 +145,29 @@ def seasons(conn: sqlite3.Connection) -> dict:
     }
 
 
-def _round_weights(conn: sqlite3.Connection, season: list[Game]) -> dict[int, dict[str, float]]:
-    """Each home-and-away round's consensus weights: those in force when it started (R40)."""
-    starts: dict[int, datetime] = {}
-    for game in season:
-        if not game.is_final:
-            starts[game.round] = min(starts.get(game.round, game.start), game.start)
-    return {number: consensus_weights(conn, at=start) for number, start in starts.items()}
+_round_weights = round_weights
+
+
+def results(conn: sqlite3.Connection, engines: list[Engine] | None = None) -> dict:
+    """awful's tipping record, season by season, newest first, and in all (SPEC R44)."""
+
+    def row(r: SeasonResult) -> dict:
+        return {
+            "year": r.year,
+            "correct": r.correct,
+            "games": r.games,
+            "percentage": round(r.percentage, 1),
+            "in_progress": r.in_progress,
+        }
+
+    seasons = season_results(conn, engines)
+    overall = total(seasons)
+    return {
+        "seasons": [row(r) for r in seasons],
+        "total": None
+        if overall is None
+        else {k: v for k, v in row(overall).items() if k != "year"},
+    }
 
 
 def _consensus_tips(

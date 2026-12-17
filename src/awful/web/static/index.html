@@ -23,12 +23,20 @@
             <p class="tagline">Can I be a less awful footy tipster?</p>
           </div>
         </div>
-        <button type="button" class="ladder-button" id="ladder-open" aria-haspopup="dialog" disabled>
-          <svg class="ladder-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 2.5v19M16 2.5v19M8 6h8M8 10.5h8M8 15h8M8 19.5h8" />
-          </svg>
-          <span>Ladder</span>
-        </button>
+        <div class="masthead-actions">
+          <button type="button" class="ladder-button" id="results-open" aria-haspopup="dialog">
+            <svg class="ladder-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 20.5h17M6.5 20.5v-6M12 20.5v-11M17.5 20.5v-15" />
+            </svg>
+            <span>Results</span>
+          </button>
+          <button type="button" class="ladder-button" id="ladder-open" aria-haspopup="dialog" disabled>
+            <svg class="ladder-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 2.5v19M16 2.5v19M8 6h8M8 10.5h8M8 15h8M8 19.5h8" />
+            </svg>
+            <span>Ladder</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -94,6 +102,16 @@
         <button type="button" class="ladder-close" id="ladder-close" aria-label="Close the ladder">✕</button>
       </div>
       <div class="ladder-body" id="ladder-body"></div>
+    </dialog>
+
+    <dialog class="ladder-dialog" id="results-dialog" aria-labelledby="results-title" aria-describedby="results-label">
+      <div class="ladder-head">
+        <h2 id="results-title">awful's tipping record</h2>
+        <p id="results-label" class="muted">How often the consensus tipped the winner, season by season</p>
+        <button type="button" class="ladder-close" id="results-close" aria-label="Close the results">✕</button>
+      </div>
+      <div class="ladder-body" id="results-body"></div>
+      <p class="results-note muted">Home-and-away games, using the tip awful showed at the time. Draws count as correct.</p>
     </dialog>
 
     <noscript>

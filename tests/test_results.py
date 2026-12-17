@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+"""awful's tipping record (SPEC R44): `awful results`, its API and its static file."""
+
+import json
+
+import pytest
+from builders import ANTS, BEES, CATS, DOGS, game, store
+from starlette.testclient import TestClient
+from typer.testing import CliRunner
+
+import awful.results
+from awful import db
+from awful.cli import app
+from awful.engines import Engine, Prediction
+from awful.evaluation import CONSENSUS, evaluate
+from awful.results import SeasonResult, season_results, total
+from awful.static import build
+from awful.web import api
+from awful.web.app import create_app
+
+runner = CliRunner()
+
+
+class Home(Engine):
+    name = "Home"
+    description = ""
+
+    def predict(self, matchup):
+        return Prediction(matchup.home_id, margin=10)
+
+
+class Away(Engine):
+    name = "Away"
+    description = ""
+
+    def predict(self, matchup):
+        return Prediction(matchup.away_id, margin=10)
+
+
+GAMES = [
+    # 2025: home teams win both games of round 1, away teams both games of round 2.
+    game(2025, 1, ANTS, BEES, 90, 80),
+    game(2025, 1, CATS, DOGS, 80, 70, day=1),
+    game(2025, 2, ANTS, CATS, 60, 70),
+    game(2025, 2, BEES, DOGS, 50, 90, day=1),
+    game(2025, 30, ANTS, DOGS, 100, 50, is_final=1),  # finals don't count
+    # 2026: one played game (a draw, which counts as correct), one still to play.
+    game(2026, 1, ANTS, BEES, 70, 70),
+    game(2026, 2, CATS, DOGS),
+]
+
+
+@pytest.fixture
+def conn(tmp_path):
+    connection = db.connect(tmp_path / "awful.db")
+    with connection:
+        store(connection, GAMES)
+    yield connection
+    connection.close()
+
+
+@pytest.fixture
+def home_then_away(monkeypatch):
+    """Round 1 used the Home engine only, later rounds the Away engine only."""
+
+    def weights(conn, season):
+        return {g.round: ({"Home": 100} if g.round == 1 else {"Away": 100}) for g in season}
+
+    monkeypatch.setattr(awful.results, "round_weights", weights)
+
+
+def test_each_round_uses_the_weights_in_force_then(conn, home_then_away):
+    results = season_results(conn, [Home(conn), Away(conn)])
+    assert results == [
+        SeasonResult(2026, 1, 1, in_progress=True),  # the draw
+        SeasonResult(2025, 4, 4, in_progress=False),  # right in both rounds
+    ]
+    assert results[1].percentage == 100
+
+
+def test_the_same_weights_throughout_score_worse(conn, monkeypatch):
+    monkeypatch.setattr(
+        awful.results,
+        "round_weights",
+        lambda conn, season: {g.round: {"Home": 100} for g in season},
+    )
+    results = season_results(conn, [Home(conn), Away(conn)])
+    assert [(r.year, r.correct, r.games) for r in results] == [(2026, 1, 1), (2025, 2, 4)]
+
+
+def test_shares_its_scoring_with_awful_engines(conn):
+    """With one set of weights throughout, results and evaluate() agree exactly."""
+    results = season_results(conn)
+    evaluation = evaluate(conn)
+    for r in results:
+        score = evaluation.by_season[r.year][CONSENSUS]
+        assert (r.correct, r.games) == (score.correct, score.tips)
+
+
+def test_total():
+    assert total([]) is None
+    overall = total([SeasonResult(2026, 3, 4, True), SeasonResult(2025, 6, 8, False)])
+    assert (overall.correct, overall.games, overall.in_progress) == (9, 12, True)
+    assert overall.percentage == 75
+
+
+def test_no_played_games(tmp_path):
+    conn = db.connect(tmp_path / "awful.db")
+    with conn:
+        store(conn, [game(2026, 1, ANTS, BEES)])
+    assert season_results(conn) == []
+    conn.close()
+
+
+# --- the CLI ------------------------------------------------------------------------
+
+
+def test_awful_results(conn, tmp_path, home_then_away, monkeypatch):
+    monkeypatch.setattr(awful.results, "evaluate", _with_engines(evaluate, Home, Away))
+    result = runner.invoke(
+        app, ["--db", str(tmp_path / "awful.db"), "results"], env={"COLUMNS": "90"}
+    )
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "awful's tipping record" in lines[0]
+    assert any(line.split()[:5] == ["2026", "so", "far", "1", "1"] for line in lines)
+    assert any(line.split()[:4] == ["2025", "4", "4", "100%"] for line in lines)
+    assert any(line.split()[:4] == ["All", "5", "5", "100%"] for line in lines)
+    assert "Draws count as correct" in result.output
+
+
+def test_awful_results_with_nothing_played(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "empty.db"), "results"])
+    assert result.exit_code == 0
+    assert "No played games to score yet" in result.output
+
+
+def _with_engines(real, *classes):
+    def run(conn, engines=None, **kwargs):
+        return real(conn, [cls(conn) for cls in classes], **kwargs)
+
+    return run
+
+
+# --- the web page -------------------------------------------------------------------
+
+
+def test_api_results(conn, home_then_away):
+    body = api.results(conn, [Home(conn), Away(conn)])
+    assert body["seasons"] == [
+        {"year": 2026, "correct": 1, "games": 1, "percentage": 100.0, "in_progress": True},
+        {"year": 2025, "correct": 4, "games": 4, "percentage": 100.0, "in_progress": False},
+    ]
+    assert body["total"] == {"correct": 5, "games": 5, "percentage": 100.0, "in_progress": True}
+
+
+def test_server_answers_and_keeps_the_answer(conn, tmp_path, monkeypatch):
+    calls = []
+    real = api.results
+
+    def counted(connection, engines=None):
+        calls.append(1)
+        return real(connection, engines)
+
+    monkeypatch.setattr(api, "results", counted)
+    client = TestClient(create_app(tmp_path / "awful.db"))
+    first = client.get("/api/results")
+    assert first.status_code == 200
+    assert [s["year"] for s in first.json()["seasons"]] == [2026, 2025]
+    assert client.get("/api/results").json() == first.json()
+    assert len(calls) == 1  # the database hasn't changed
+    with conn:
+        store(conn, [*GAMES[:-1], game(2026, 2, CATS, DOGS, 90, 60)])
+    client.get("/api/results")
+    assert len(calls) == 2  # it has now
+
+
+def test_static_site_saves_the_results(conn, tmp_path):
+    site = tmp_path / "site"
+    build(tmp_path / "awful.db", site)
+    saved = json.loads((site / "data/results.json").read_text())
+    assert saved == json.loads(json.dumps(api.results(conn)))
+
+
+def test_page_has_a_results_button_before_the_ladder(tmp_path):
+    page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
+    assert 'id="results-open"' in page and 'id="results-dialog"' in page
+    assert page.index('id="results-open"') < page.index('id="ladder-open"')

@@ -18,6 +18,7 @@ from awful.engines import Prediction
 from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
 from awful.grounds import Fit
 from awful.ladder import LadderEntry
+from awful.results import SeasonResult
 from awful.roundinfo import (
     GameInfo,
     RoundInfo,
@@ -773,3 +774,63 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
             )
         )
     return Group(*parts)
+
+
+def results_view(
+    results: list[SeasonResult], overall: SeasonResult | None, console: Console
+) -> RenderableType:
+    """awful's tipping record, season by season (`awful results`, SPEC R44)."""
+    title = Text("awful's tipping record", style=f"bold {ACCENT}")
+    title.append("   home-and-away games", style="dim")
+    if not results or overall is None:
+        return Group(
+            title,
+            Text(),
+            Text(
+                "No played games to score yet. Run awful update to download results.",
+                style="dim",
+            ),
+        )
+    best = max(r.percentage for r in results)
+    for bars in (True, False):
+        table = _results_table(results, overall, best, bars)
+        if _fits(console, table):
+            break
+    note = Text(
+        "Each round counts the consensus tip awful showed at the time, with the weights in "
+        "force then. Draws count as correct.",
+        style="dim",
+    )
+    return Group(title, Text(), table, Text(), note)
+
+
+def _results_table(
+    results: list[SeasonResult], overall: SeasonResult, best: float, bars: bool
+) -> Table:
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("Season", no_wrap=True)
+    for header in ("Correct", "Games", "%"):
+        table.add_column(header, justify="right", no_wrap=True)
+    if bars:
+        table.add_column("", no_wrap=True)
+    for r in results:
+        season = Text(str(r.year), style="bold")
+        if r.in_progress:
+            season.append(" so far", style="dim")
+        pct = Text(percent(r.percentage), style=f"bold {GOOD}" if r.percentage == best else "")
+        table.add_row(
+            season,
+            str(r.correct),
+            str(r.games),
+            pct,
+            *([_bar(r.percentage / 100)] if bars else []),
+        )
+    table.add_row()
+    table.add_row(
+        Text("All", style="bold"),
+        Text(f"{overall.correct:,}", style="bold"),
+        Text(f"{overall.games:,}", style="bold"),
+        Text(percent(overall.percentage), style="bold"),
+        *([_bar(overall.percentage / 100)] if bars else []),
+    )
+    return table

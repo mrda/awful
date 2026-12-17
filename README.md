@@ -16,6 +16,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Open the web page](#open-the-web-page)
   - [Build a static site](#build-a-static-site)
   - [See the premiership table](#see-the-premiership-table)
+  - [See awful's tipping record](#see-awfuls-tipping-record)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
   - [Weight the consensus](#weight-the-consensus)
@@ -89,6 +90,7 @@ $ awful --help
 │ update     Fetch new fixture and results data.                               │
 │ round      Show a round and its predictions.                                 │
 │ ladder     Show the premiership ladder for a season.                         │
+│ results    Show how often awful tipped the winner, season by season.         │
 │ retune     Search for the consensus weights that tip the most games right.   │
 │ grounds    Show what each club's home grounds are worth, as awful measures   │
 │            them now.                                                         │
@@ -592,6 +594,34 @@ $ awful ladder 2021 6
 ```
 
 Teams are ranked on premiership points (4 for a win, 2 for a draw), then percentage: points for as a percentage of points against. On narrower terminals the For and Against columns are dropped, then team names are abbreviated.
+
+### See awful's tipping record
+
+`awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct.
+
+```
+$ awful results
+awful's tipping record   home-and-away games
+
+Season  Correct  Games      %
+2026        151    207  72.9%  ━━━━━━━━━━━━━━━─────
+2025        153    207  73.9%  ━━━━━━━━━━━━━━━─────
+2024        137    207  66.2%  ━━━━━━━━━━━━━───────
+2023        144    207  69.6%  ━━━━━━━━━━━━━━──────
+2022        148    198  74.7%  ━━━━━━━━━━━━━━━─────
+2021        135    198  68.2%  ━━━━━━━━━━━━━━──────
+2020        110    153  71.9%  ━━━━━━━━━━━━━━──────
+2019        137    198  69.2%  ━━━━━━━━━━━━━━──────
+2018        137    198  69.2%  ━━━━━━━━━━━━━━──────
+2017        129    198  65.2%  ━━━━━━━━━━━━━───────
+
+All       1,381  1,971  70.1%  ━━━━━━━━━━━━━━──────
+
+Each round counts the consensus tip awful showed at the time, with the weights
+in force then. Draws count as correct.
+```
+
+On the web page, the **Results** button (beside **Ladder**) shows the same table.
 
 ### See how the engines have done
 
