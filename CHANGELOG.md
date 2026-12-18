@@ -1,0 +1,21 @@
+# Changelog
+
+Each version of awful, newest first, with the reason for the change.
+
+| Version | Date       | Why                                                                                                             |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
+| 0.99.0  | 2026-12-18 | Add contributor guidelines and this changelog; stay before 1.0.0 until mid-season shows no major problems.      |
+| 0.8.0   | 2026-12-18 | Polish the tipping results pop-up: graded bars, a Best Team column, and outlined team badges.                   |
+| 0.7.1   | 2026-12-18 | Add a tooltip to the scoreboard linking to the Adelaide Oval.                                                   |
+| 0.7.0   | 2026-12-18 | Draw the round score as an Adelaide Oval-style scoreboard.                                                      |
+| 0.6.0   | 2026-12-18 | Add a light/dark theme switch, header tooltips and fuller team names on the web.                                |
+| 0.5.4   | 2026-12-18 | Link the brand to the current round, and GitHub from the footer.                                                |
+| 0.5.3   | 2026-12-18 | Publish the site only for a new version or a changed database.                                                  |
+| 0.5.2   | 2026-12-17 | Test `awful results` part-way through a season.                                                                 |
+| 0.5.1   | 2026-12-17 | Stop publishing the site on an in-season schedule.                                                              |
+| 0.5.0   | 2026-12-17 | Add `awful results`: awful's tipping record, season by season, on the CLI and the web.                          |
+| 0.4.1   | 2026-12-17 | Add a copyright and version footer to the web page, `-v` for `--version`, and require `AWFUL_USER` to download. |
+| 0.4.0   | 2026-12-17 | Score the consensus walk-forward, use the weights in force each round, and learn ground advantage.              |
+| 0.3.0   | 2026-12-16 | Add the web app (`awful serve`), the web ladder, and the static site published to GitHub Pages.                 |
+| 0.2.0   | 2026-12-08 | Complete the CLI: Squiggle sync, ladder, round views, ten prediction engines and the consensus.                 |
+| 0.1.0   | 2026-12-08 | Initial project scaffold.                                                                                       |

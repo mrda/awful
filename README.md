@@ -6,6 +6,8 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 
 > **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`). Hosting it on GitHub Pages and further tipping ideas are planned. See [What's coming](#whats-coming).
 
+> **Contributing:** bug reports, ideas and pull requests are welcome. Report issues on [GitHub](https://github.com/mrda/awful/issues), and read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
 ## Contents
 
 - [Requirements](#requirements)
@@ -28,6 +30,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 - [How it works](#how-it-works)
 - [What's coming](#whats-coming)
 - [Development](#development)
+- [Contributing](#contributing)
 - [Documentation](#documentation)
 - [Credits](#credits)
 - [License](#license)
@@ -960,8 +963,19 @@ src/awful/
   static.py     builds the static site (awful static)
 ```
 
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short:
+
+- Report bugs and request features in [GitHub issues](https://github.com/mrda/awful/issues).
+- Send changes as pull requests, each referencing the issue it resolves (e.g. `Fixes #42`).
+- Sign off every commit (`git commit -s`) to certify the [Developer Certificate of Origin](https://developercertificate.org/).
+- Contributions are licensed under GPL-2.0-or-later, the same as awful.
+
 ## Documentation
 
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to report issues and contribute changes.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version, and why.
 - [SPEC.md](SPEC.md): what awful does (requirements, scope and future work).
 - [PLAN.md](PLAN.md): how the CLI is being built.
 - [CLAUDE.md](CLAUDE.md): project guidelines.

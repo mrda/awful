@@ -435,3 +435,17 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 211. That looks good. Let's add one more detail to the tipping results pop-up. Let's add another column after the season called "Best Team". For each year display the team colour circle of the team that finished top for that season. Add a tooltip for each cicle with the number of wins from games played, for example, for 2026 it would say "Freemantle, 19 wins from 23 games"
 
 212. Let's bump the minor version number, commit, and push
+
+213. I'd like you to create a CHANGELOG.md for this project, giving a one-line reason for the version changes I've made in the project.
+
+214. Write a CONTRIBUTING.md file indicating the contributions need to come as pull requests referencing the issue the PR resolves , issues should be reported in Github.com, and other standard boilerplate information for a GPL v2 or later project.
+
+215. I've made some changes since your creations, please review them for me
+
+216. Fix these two issues you identified: make sure CONTRIBUTING.md is prominant in the README.md
+
+217. Let's bump the version to 0.99.0, commit and push all changes. We're at v0.99.0, woohoo!
+
+218. Yeah, let's tag and make a GitHub Release for 0.99.0. Push as needed.
+
+219. If I ask for a commit and/or push, remind me that I need to use pull requests now that we've released a 0.99.0 version. Still let me make commits and pushes if I confirm that with you.
