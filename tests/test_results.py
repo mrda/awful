@@ -16,6 +16,7 @@ from awful import db
 from awful.cli import app
 from awful.engines import Engine, Prediction
 from awful.evaluation import CONSENSUS, evaluate
+from awful.ladder import ladder
 from awful.results import SeasonResult, season_results, total
 from awful.static import build
 from awful.web import api
@@ -150,10 +151,18 @@ def _with_engines(real, *classes):
 
 def test_api_results(conn, home_then_away):
     body = api.results(conn, [Home(conn), Away(conn)])
+    tops = [s.pop("top") for s in body["seasons"]]
     assert body["seasons"] == [
         {"year": 2026, "correct": 1, "games": 1, "percentage": 100.0, "in_progress": True},
         {"year": 2025, "correct": 4, "games": 4, "percentage": 100.0, "in_progress": False},
     ]
+    # Top of the ladder: Ants lead 2026 on name order after drawing with Bees; Cats
+    # won both their 2025 games, and the final doesn't count.
+    assert [(t["team"]["name"], t["wins"], t["draws"], t["played"]) for t in tops] == [
+        ("Ants", 0, 1, 1),
+        ("Cats", 2, 0, 2),
+    ]
+    assert tops[1]["team"]["colours"]
     assert body["total"] == {"correct": 5, "games": 5, "percentage": 100.0, "in_progress": True}
 
 
@@ -254,9 +263,16 @@ def test_web_shows_a_season_in_progress(mid_season, tmp_path):
         "percentage": round(latest.percentage, 1),
         "in_progress": True,
     }
+    leader = ladder(conn, 2027)[0]  # on top so far
     served = TestClient(create_app(path)).get("/api/results").json()
+    served_top = served["seasons"][0].pop("top")
+    top = (served_top["team"]["id"], served_top["wins"], served_top["draws"], served_top["played"])
+    assert top == (leader.team_id, leader.wins, leader.draws, leader.played)
     assert served["seasons"][0] == expected
     assert served["total"]["in_progress"] is True
     site = tmp_path / "site"
     build(path, site)
-    assert json.loads((site / "data/results.json").read_text())["seasons"][0] == expected
+    assert json.loads((site / "data/results.json").read_text())["seasons"][0] == {
+        **expected,
+        "top": served_top,
+    }

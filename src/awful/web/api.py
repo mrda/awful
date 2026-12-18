@@ -161,10 +161,24 @@ def results(conn: sqlite3.Connection, engines: list[Engine] | None = None) -> di
             "in_progress": r.in_progress,
         }
 
+    def top(year: int) -> dict | None:
+        """The team on top of the home-and-away ladder: as it finished, or for now."""
+        leader = next(iter(ladder(conn, year)), None)
+        if leader is None or not leader.played:
+            return None
+        abbrevs = {t.id: t.abbrev for t in db.teams(conn)}
+        info = TeamInfo(leader.team_id, leader.team, abbrevs.get(leader.team_id, ""))
+        return {
+            "team": _team(info),
+            "wins": leader.wins,
+            "draws": leader.draws,
+            "played": leader.played,
+        }
+
     seasons = season_results(conn, engines)
     overall = total(seasons)
     return {
-        "seasons": [row(r) for r in seasons],
+        "seasons": [{**row(r), "top": top(r.year)} for r in seasons],
         "total": None
         if overall is None
         else {k: v for k, v in row(overall).items() if k != "year"},

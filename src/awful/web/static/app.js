@@ -691,19 +691,44 @@ let resultsData = null; // the record only changes when new results arrive, so k
 
 function resultsTable(data) {
   const best = Math.max(...data.seasons.map((s) => s.percentage));
-  const bar = (percentage) =>
-    h("div", { class: "results-bar", role: "presentation" }, h("span", { style: { width: `${percentage}%` } }));
-  const row = (label, s, extra = {}) =>
+  // Grade each bar from fire engine red (worst season) to green (best). A season still being
+  // played sits on the same scale but doesn't stretch it.
+  const finished = data.seasons.filter((s) => !s.in_progress);
+  const scale = (finished.length ? finished : data.seasons).map((s) => s.percentage);
+  const [low, high] = [Math.min(...scale), Math.max(...scale)];
+  const grade = (percentage) => {
+    const t = high > low ? Math.min(1, Math.max(0, (percentage - low) / (high - low))) : 1;
+    return `color-mix(in oklch, var(--good) ${Math.round(t * 100)}%, var(--fire))`;
+  };
+  const bar = (percentage, colour) =>
+    h(
+      "div",
+      { class: "results-bar", role: "presentation" },
+      h("span", { style: { width: `${percentage}%`, "--bar": colour } }),
+    );
+  // The team on top of the ladder that season, with its record in a tooltip.
+  const topBadge = (top) => {
+    if (!top) return h("span", { class: "muted" }, "–");
+    const draws = top.draws ? ` and ${plural(top.draws, "draw")}` : "";
+    const tip = `${top.team.display}, ${plural(top.wins, "win")}${draws} from ${plural(top.played, "game")}`;
+    return h(
+      "span",
+      { class: "top-team has-tip tip-start", tabindex: "0", role: "img", "aria-label": tip, "data-tip": tip },
+      badge(top.team),
+    );
+  };
+  const row = (label, s, extra = {}, colour = grade(s.percentage), top = s.top) =>
     h(
       "tr",
       extra,
       h("td", {}, ...label),
+      h("td", { class: "top-cell" }, top === undefined ? null : topBadge(top)),
       h("td", {}, s.correct.toLocaleString("en-AU")),
       h("td", {}, s.games.toLocaleString("en-AU")),
       h("td", { class: "pct" }, `${s.percentage.toFixed(1)}%`),
-      h("td", { class: "bar-cell" }, bar(s.percentage)),
+      h("td", { class: "bar-cell" }, bar(s.percentage, colour)),
     );
-  const labels = ["Season", "Correct", "Games", "%", ""];
+  const labels = ["Season", "Best Team", "Correct", "Games", "%", ""];
   return h(
     "table",
     { class: "ladder-table results-table" },
@@ -715,11 +740,11 @@ function resultsTable(data) {
         row(
           [String(s.year), ...(s.in_progress ? [h("span", { class: "so-far" }, "so far")] : [])],
           s,
-          { class: s.percentage === best ? "is-best" : "" },
+          { class: s.percentage === best ? "is-best" : !s.in_progress && s.percentage === low ? "is-worst" : "" },
         ),
       ),
     ),
-    data.total ? h("tfoot", {}, row(["All"], data.total)) : null,
+    data.total ? h("tfoot", {}, row(["All"], data.total, {}, "var(--total)")) : null,
   );
 }
 

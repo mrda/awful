@@ -420,3 +420,18 @@ awful got 5 of 9 right!
 204. Let's keep those backup safety branches for now. I might clean up later. Please remind me in a month's time to reconsider.
 
 205. Let's commit those changes, with the commit note indicating we've done some git cleanup. I'd like to record that we've done that.
+
+206. Ok, so I'd like to change the circles with the team colours in them. Can you add a thin black line around the circumfrance rather than the translucent white circle we currently have?
+
+207. That looks schmick!
+Let's consider the header now. The text "Results" should be renamed "Tipping Results". In the pop-up that appears, let's use colour grading for the horizontal bars. The best year's result, 2022 should be green, and the worst, which is 2017, should be red. Every other year should be a graded colour inbetween red and green.
+
+208. On narrow screens (like mobile) feel free to use "Results" instead.
+
+209. The colour of the "All" bar graph should be appropriate for the overall percentage achieved. Also, let's change the behaviour of the worst season (currently 2017). The bar graph should be fire engine red, as it's the worst. And we should also colour the percentage the same colour, this way the best percentage is green, the worst is red.
+
+210. Let's change the "All" bar graph colour to a mid blue.
+
+211. That looks good. Let's add one more detail to the tipping results pop-up. Let's add another column after the season called "Best Team". For each year display the team colour circle of the team that finished top for that season. Add a tooltip for each cicle with the number of wins from games played, for example, for 2026 it would say "Freemantle, 19 wins from 23 games"
+
+212. Let's bump the minor version number, commit, and push
