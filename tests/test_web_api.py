@@ -280,3 +280,25 @@ def test_consensus_winner_has_a_full_name_to_show(client):
     )
     winner = ants["consensus"]["winner"]
     assert winner["display"] and winner["display"] != winner["abbrev"]
+
+
+def test_each_game_carries_both_teams_form(client):
+    body = client.get("/api/rounds/2026/4").json()
+    (g,) = body["games"]
+    assert body["records_since"] == 2026
+    home, away = g["form"]["home"], g["form"]["away"]
+    assert home["opponent"]["id"] == CATS and away["opponent"]["id"] == ANTS
+    assert home["ladder"]["position"] == 1 and home["ladder"]["of"] == 4
+    assert home["ladder_label"] == "Before Round 4"
+    assert [r["result"] for r in home["recent"]] == ["W", "W"]  # round 4: last 3 games
+    assert home["recent"][0]["opponent"]["id"] == DOGS
+    assert home["against"]["played"] == 0
+    assert home["meetings"] == []
+    assert away["ground"] == {"wins": 1, "losses": 0, "draws": 1, "played": 2, "win_rate": 75.0}
+
+
+def test_form_in_early_rounds_is_this_season_only(client):
+    (g, _) = client.get("/api/rounds/2026/1").json()["games"]
+    assert g["form"]["home"]["season_only"] is True
+    assert g["form"]["home"]["recent"] == []
+    assert g["form"]["home"]["ladder"] is None

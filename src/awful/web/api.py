@@ -23,7 +23,9 @@ from awful.engines import (
     round_start,
 )
 from awful.ladder import ladder
+from awful.matchup import Form, Result, form, ladders
 from awful.predicted import ladder_after
+from awful.queries import Record
 from awful.results import SeasonResult, round_weights, season_results, total
 from awful.roundinfo import (
     GameInfo,
@@ -39,7 +41,7 @@ from awful.roundinfo import (
     tipped_label,
 )
 from awful.rounds import get_round, round_to_show
-from awful.squiggle import Game
+from awful.squiggle import Game, Team
 
 
 class ApiError(Exception):
@@ -86,10 +88,70 @@ def _tip(tip: Tip | None) -> dict | None:
     }
 
 
-def _game(info: GameInfo) -> dict:
+def _record(record: Record) -> dict:
+    rate = record.win_rate
+    return {
+        "wins": record.wins,
+        "losses": record.losses,
+        "draws": record.draws,
+        "played": record.played,
+        "win_rate": None if rate is None else round(100 * rate, 1),
+    }
+
+
+def _form(f: Form, game: Game, teams: dict[int, Team], ladder_size: int) -> dict:
+    """A team's form going into a game, for its pop-up (SPEC R46)."""
+
+    def team(team_id: int) -> dict | None:
+        t = teams.get(team_id)
+        return _team(TeamInfo(t.id, t.name, t.abbrev)) if t else None
+
+    def result(r: Result) -> dict:
+        return {
+            "year": r.game.year,
+            "round": r.game.roundname,
+            "venue": r.game.venue,
+            "opponent": team(r.opponent_id),
+            "points_for": r.points_for,
+            "points_against": r.points_against,
+            "result": r.result,
+        }
+
+    entry = f.ladder
+    if game.is_final:
+        ladder_label = "Final home-and-away ladder"
+    else:
+        ladder_label = "Before " + (
+            game.roundname if game.roundname.startswith("Round") else f"the {game.roundname}"
+        )
+    return {
+        "opponent": team(f.opponent_id),
+        "against": _record(f.against),
+        "ground": _record(f.ground),
+        "recent": [result(r) for r in f.recent],
+        "meetings": [result(r) for r in f.meetings],
+        "season_only": f.season_only,
+        "ladder": None
+        if entry is None
+        else {
+            "position": entry.position,
+            "of": ladder_size,
+            "played": entry.played,
+            "wins": entry.wins,
+            "losses": entry.losses,
+            "draws": entry.draws,
+            "points": entry.points,
+            "percentage": round(entry.percentage, 1) if entry.points_against else None,
+        },
+        "ladder_label": ladder_label,
+    }
+
+
+def _game(info: GameInfo, forms: dict[str, dict] | None = None) -> dict:
     game: Game = info.game
     scored = info.status != "upcoming"
     return {
+        "form": forms,
         "id": game.id,
         "status": info.status,
         "start": game.start.isoformat(),
@@ -242,6 +304,17 @@ def season_predictions(
     return predict_games(engines, [g for g in db.season_games(conn, year) if not g.is_final])
 
 
+def _forms(conn, game: Game, teams: dict[int, Team], ladder_at) -> dict[str, dict] | None:
+    """Each team's form going into `game`, keyed "home" and "away"; None until both are known."""
+    if game.hteam_id is None or game.ateam_id is None:
+        return None
+    size = len(ladder_at(game.year, game.round - 1))
+    return {
+        side: _form(form(conn, game, team_id, ladder_at), game, teams, size)
+        for side, team_id in (("home", game.hteam_id), ("away", game.ateam_id))
+    }
+
+
 def round_detail(
     conn: sqlite3.Connection,
     year: int,
@@ -269,6 +342,7 @@ def round_detail(
     needed = [g for g in rnd.games + season_games_to(season, number) if g.id not in known]
     predictions = {**known, **predict_games(engines, needed)}
     info: RoundInfo = round_info(rnd, teams, predictions, names, weights, season_games=season)
+    ladder_at = ladders(conn)
     # Each round of the running tally uses the weights in force when it started (R40).
     by_round = _round_weights(conn, season)
     score = season_score(
@@ -282,7 +356,8 @@ def round_detail(
         "span": info.span,
         "played": info.played,
         "total": info.total,
-        "games": [_game(g) for g in info.games],
+        "games": [_game(g, _forms(conn, g.game, teams, ladder_at)) for g in info.games],
+        "records_since": min(db.stored_years(conn)),
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
         "season": asdict(score) if score else None,

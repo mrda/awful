@@ -106,6 +106,28 @@ def venue_record(
     return _record(venue_games(conn, team_id, venue, before=before), team_id)
 
 
+def recent_games(
+    conn: sqlite3.Connection,
+    team_id: int,
+    *,
+    before: datetime,
+    count: int,
+    year: int | None = None,
+) -> list[Game]:
+    """`team_id`'s last `count` completed games before `before`, newest first, finals
+    included; only games in `year` if it's given."""
+    where = "? IN (hteam_id, ateam_id) AND start_unix < ?"
+    params: tuple = (team_id, int(before.timestamp()))
+    if year is not None:
+        where, params = where + " AND year = ?", (*params, year)
+    return db.games_where(
+        conn,
+        f"SELECT * FROM games WHERE complete = 100 AND {where}"
+        " ORDER BY start_unix DESC, id DESC LIMIT ?",
+        (*params, count),
+    )
+
+
 def streak(
     conn: sqlite3.Connection, team_id: int, year: int, *, through_round: int | None = None
 ) -> Streak | None:

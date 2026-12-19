@@ -189,6 +189,18 @@
       <p class="results-note muted">Home-and-away games, using the tip awful showed at the time. Draws count as correct.</p>
     </dialog>
 
+    <dialog class="ladder-dialog team-dialog" id="team-dialog" aria-labelledby="team-title" aria-describedby="team-label">
+      <div class="ladder-head team-head" id="team-head">
+        <span class="team-head-badge" id="team-badge"></span>
+        <div class="team-head-text">
+          <h2 id="team-title"></h2>
+          <p id="team-label" class="muted"></p>
+        </div>
+        <button type="button" class="ladder-close" id="team-close" aria-label="Close">✕</button>
+      </div>
+      <div class="ladder-body team-body" id="team-body"></div>
+    </dialog>
+
     <!-- An easter egg: the Konami code (up up down down left right left right B A). -->
     <dialog class="crows-dialog" id="crows-dialog" aria-labelledby="crows-cheer">
       <img class="crows-crow" id="crows-crow" alt="A cartoon crow in a red, yellow and navy scarf, waving" width="540" height="720" />

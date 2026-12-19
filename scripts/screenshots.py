@@ -68,13 +68,17 @@ SITE_VIEWS = {
     "not-found": "2031/9/",
     "results": "2021/6/#results",  # opens the Results dialog (see OPEN_DIALOG)
     "ladder": "2021/6/#ladder",
+    "team": "2021/6/#team",  # the first team's pop-up
 }
-# Added to the screenshot copy of one round's page only: #results or #ladder opens that
-# dialog once the round has loaded, so the dialogs can be captured too.
+# Added to the screenshot copy of one round's page only: #results, #ladder or #team opens
+# that dialog once the round has loaded, so the dialogs can be captured too.
 OPEN_DIALOG = """<script type="module">
 const which = location.hash.slice(1);
 // After the first-load hold (FIRST_LOAD_MS in app.js), when the buttons are enabled.
-if (which) setTimeout(() => document.getElementById(`${which}-open`)?.click(), 3000);
+const opener = () => which === "team"
+  ? document.querySelector(".team-link")
+  : document.getElementById(`${which}-open`);
+if (which) setTimeout(() => opener()?.click(), 3000);
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 

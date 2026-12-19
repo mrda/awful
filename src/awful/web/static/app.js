@@ -417,12 +417,26 @@ function badge(team) {
   return h("span", { class: "badge", style: { "--badge-bg": gradient }, "aria-hidden": "true" });
 }
 
-function teamSide(team, { winner, loser }) {
+function teamSide(team, { winner, loser, game, side }) {
+  // The name opens the team's pop-up (R46) once both teams are known.
+  const name = game?.form?.[side]
+    ? h(
+        "button",
+        {
+          type: "button",
+          class: "team-name team-link",
+          "aria-haspopup": "dialog",
+          "aria-label": `${team.display}: form going into this game`,
+        },
+        team.display,
+      )
+    : h("span", { class: "team-name" }, team.display);
+  if (name.tagName === "BUTTON") name.addEventListener("click", () => openTeam(game, side));
   return h(
     "div",
     { class: `team${winner ? " is-winner" : ""}${loser ? " is-loser" : ""}` },
     badge(team),
-    h("span", { class: "team-name" }, team.display),
+    name,
   );
 }
 
@@ -511,10 +525,14 @@ function gameCard(game) {
   const live = game.status === "live";
   const decided = (played || live) && !game.is_draw;
   const home = game.home ? teamSide(game.home, {
+    game,
+    side: "home",
     winner: decided && game.winner?.id === game.home.id,
     loser: decided && game.winner?.id !== game.home.id,
   }) : h("span", { class: "team team-tbc" }, "TBC");
   const away = game.away ? teamSide(game.away, {
+    game,
+    side: "away",
     winner: decided && game.winner?.id === game.away.id,
     loser: decided && game.winner?.id !== game.away.id,
   }) : h("span", { class: "team team-tbc" }, "TBC");
@@ -703,6 +721,124 @@ async function openLadder() {
     $("ladder-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
+
+// --- team: a team's form going into a game (R46) ------------------------------
+
+const teamDialog = $("team-dialog");
+const ordinal = (n) => {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
+  return `${n}${tail}`;
+};
+// "7–9", or "7–9–1" with a draw: wins, losses, draws.
+const wld = (r) => `${r.wins}–${r.losses}${r.draws ? `–${r.draws}` : ""}`;
+
+function recordWords(r) {
+  const parts = [plural(r.wins, "win"), `${r.losses} loss${r.losses === 1 ? "" : "es"}`];
+  if (r.draws) parts.push(plural(r.draws, "draw"));
+  return parts.join(", ");
+}
+
+// A stat: a small label, a big figure, a line of detail and, for a record, a win-rate bar.
+function statTile(label, figure, detail, { rate = null, empty = false } = {}) {
+  return h(
+    "section",
+    { class: `stat${empty ? " is-empty" : ""}` },
+    h("h3", { class: "stat-label" }, label),
+    h("p", { class: "stat-figure" }, ...figure),
+    h("p", { class: "stat-detail" }, ...[detail].flat()),
+    rate === null
+      ? null
+      : h(
+          "div",
+          { class: "stat-bar", role: "presentation" },
+          h("span", { style: { width: `${rate}%`, "--bar": `color-mix(in oklch, var(--good) ${Math.round(rate)}%, var(--fire))` } }),
+        ),
+  );
+}
+
+function recordTile(label, record, where, since, never) {
+  if (!record.played) return statTile(label, ["–"], never, { empty: true });
+  return statTile(
+    label,
+    [`${Math.round(record.win_rate)}%`, h("small", {}, ` ${wld(record)}`)],
+    `${recordWords(record)} ${where} since ${since}`,
+    { rate: record.win_rate },
+  );
+}
+
+function ladderTile(form, year) {
+  const l = form.ladder;
+  if (!l) return statTile("Ladder", ["–"], `No games yet in ${year}`, { empty: true });
+  const bits = [`${wld(l)}`, plural(l.points, "pt"), l.percentage === null ? null : `${l.percentage.toFixed(1)}%`];
+  return statTile(
+    "Ladder",
+    [ordinal(l.position), h("small", {}, ` of ${l.of}`)],
+    [bits.filter(Boolean).join(" · "), h("br"), form.ladder_label],
+  );
+}
+
+// Results from the team's side, newest first. Against one opponent the opponent's name
+// would repeat on every row, so meetings lead with the round instead.
+function resultList(results, year, { opponent = true, empty }) {
+  if (results.length === 0) return h("p", { class: "recent-empty muted" }, empty);
+  const words = { W: "Won", L: "Lost", D: "Drew" };
+  const when = (r) => `${r.round}${r.year !== year ? `, ${r.year}` : ""}`;
+  return h(
+    "ol",
+    { class: "recent" },
+    ...results.map((r) =>
+      h(
+        "li",
+        { class: `recent-row is-${r.result.toLowerCase()}${opponent ? "" : " no-badge"}` },
+        h("span", { class: "recent-result", "aria-label": words[r.result] }, r.result),
+        opponent && r.opponent ? badge(r.opponent) : null,
+        h(
+          "span",
+          { class: "recent-main" },
+          h("strong", {}, opponent ? `v ${r.opponent ? r.opponent.display : "?"}` : when(r)),
+          h("span", { class: "recent-meta" }, opponent ? `${when(r)} · ${r.venue}` : r.venue),
+        ),
+        h("span", { class: "recent-score" }, `${r.points_for}–${r.points_against}`),
+      ),
+    ),
+  );
+}
+
+function openTeam(game, side) {
+  const team = game[side];
+  const form = game.form[side];
+  const detail = state.detail;
+  const since = detail.records_since;
+  $("team-badge").replaceChildren(badge(team));
+  $("team-title").textContent = team.display;
+  $("team-label").textContent = `v ${form.opponent.display} · ${game.venue} · ${detail.name}, ${detail.year}`;
+  teamDialog.style.setProperty("--team-colour", team.colours[0]);
+  const recentTitle = form.season_only ? "This season so far" : form.recent.length > 1 ? `Last ${form.recent.length} games` : "Last game";
+  $("team-body").replaceChildren(
+    h(
+      "div",
+      { class: "stats" },
+      ladderTile(form, detail.year),
+      recordTile("v Opponent", form.against, `v ${form.opponent.display}`, since, `First meeting since ${since}`),
+      recordTile("At the ground", form.ground, `at ${game.venue}`, since, `First game here since ${since}`),
+    ),
+    h("h3", { class: "recent-title" }, form.recent.length ? recentTitle : "Recent games"),
+    resultList(form.recent, detail.year, { empty: `No games yet in ${detail.year}.` }),
+    h("h3", { class: "recent-title" }, "Head-to-Head"),
+    resultList(form.meetings, detail.year, {
+      opponent: false,
+      empty: `No meetings with ${form.opponent.display} since ${since}.`,
+    }),
+    h("p", { class: "team-note muted" }, "As things stood before this game. Finals count in every record."),
+  );
+  if (!teamDialog.open) teamDialog.showModal();
+  $("team-body").scrollTop = 0;
+}
+
+$("team-close").addEventListener("click", () => teamDialog.close());
+teamDialog.addEventListener("click", (event) => {
+  if (event.target === teamDialog) teamDialog.close(); // a click on the backdrop
+});
 
 // --- results: awful's tipping record (R44), the same whichever round is shown --------
 

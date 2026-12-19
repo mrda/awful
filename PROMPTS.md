@@ -483,3 +483,12 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 235. What if we only consider win/loss rates that were outliers? i.e. only consider teams that have >= 80% win rate or <= 30%. Does that provide a stronger signal?
 
 236. Let's put all these changes on a new branch, "new prediction models".
+
+237. Let's try a new prediction egine analogous to "Ground Advantage" but for teams. Do some clubs have an easier time winning against some other teams? Let's run that experiment, and present a similar table for best/worst teams win record.
+
+238. Let's create a new pop-up, which is available when you click on a team name for a game in a round. It should present the team's record against their opponent. And their record at this ground. And their last 3 game results (if round < 3 only display games for the current season). And their current ladder position.
+
+239. That's looking great! But let's remove the "See <other team>" button at the bottom of the popup.
+And let's include another section under "Last 3 Games" titled "Head-to-Head" for the last 3 games played between these two opponents.
+
+240. Commit these changes to the branch

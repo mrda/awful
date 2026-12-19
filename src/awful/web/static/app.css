@@ -280,6 +280,114 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ladder-loading, .ladder-error { padding: 2rem 0; text-align: center; color: var(--muted); font-family: var(--sans); }
 .ladder-error { color: var(--bad); }
 
+/* The team pop-up (R46): a team's form going into a game. */
+.team-dialog { width: min(34rem, calc(100vw - 1.5rem)); }
+.team-head { display: flex; align-items: center; gap: 0.9rem; }
+.team-head::before { background: var(--team-colour, #2f7d3a); opacity: 0.9; }
+.team-head-badge .badge { width: 3.2rem; height: 3.2rem; }
+.team-head-text { min-width: 0; }
+.team-body { padding: 1rem 1.2rem 0.4rem; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 0.85rem 0.85rem;
+  border-radius: 14px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-figure {
+  font-family: var(--sans);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-figure small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.stat-detail { margin-bottom: 0.45rem; font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.stat.is-empty .stat-figure { color: var(--muted); }
+.stat-bar { margin-top: auto; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.stat-bar span { display: block; height: 100%; border-radius: inherit; background: var(--bar); }
+
+.recent-title {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+.recent-row:last-child { border-bottom: none; }
+.recent-row.no-badge { grid-template-columns: auto 1fr auto; }
+.recent-row .badge { width: 1.8rem; height: 1.8rem; }
+.recent-result {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--surface);
+  background: var(--muted);
+}
+.is-w .recent-result { background: var(--good); }
+.is-l .recent-result { background: var(--bad); }
+.recent-main { display: flex; flex-direction: column; min-width: 0; }
+.recent-main strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-meta { font-size: 0.8rem; color: var(--muted); }
+.recent-score { font-family: var(--sans); font-weight: 700; font-variant-numeric: tabular-nums; }
+.is-l .recent-score { color: var(--muted); }
+.recent-empty { padding: 0.6rem 0; }
+.team-note { margin: 0.9rem 0 1rem; font-size: 0.8rem; }
+
+/* A team's name on a card opens its pop-up. */
+.team-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 150ms ease;
+}
+.team-link:hover, .team-link:focus-visible { text-decoration-color: currentColor; }
+.team-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+@media (max-width: 560px) {
+  .stats { grid-template-columns: 1fr; }
+  .stat { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label figure" "detail figure" "bar bar"; column-gap: 0.8rem; }
+  .stat-label { grid-area: label; }
+  .stat-figure { grid-area: figure; align-self: center; font-size: 1.5rem; text-align: right; }
+  .stat-detail { grid-area: detail; }
+  .stat-bar { grid-area: bar; }
+}
+
 .results-note { padding: 0 1.4rem 1.1rem; font-size: 0.85rem; }
 
 .ladder-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
