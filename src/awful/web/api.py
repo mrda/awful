@@ -17,13 +17,13 @@ from awful import db, teams
 from awful.engines import (
     Engine,
     Prediction,
-    consensus,
     consensus_weights,
     load_engines,
     predict_games,
     round_start,
 )
 from awful.ladder import ladder
+from awful.predicted import ladder_after
 from awful.results import SeasonResult, round_weights, season_results, total
 from awful.roundinfo import (
     GameInfo,
@@ -36,6 +36,7 @@ from awful.roundinfo import (
     round_info,
     season_games_to,
     season_score,
+    tipped_label,
 )
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game
@@ -185,28 +186,6 @@ def results(conn: sqlite3.Connection, engines: list[Engine] | None = None) -> di
     }
 
 
-def _consensus_tips(
-    conn: sqlite3.Connection,
-    games: list[Game],
-    engines: list[Engine] | None,
-    predictions: dict[int, dict[str, Prediction]] | None,
-    weights: dict[int, dict[str, float]],
-) -> dict[int, tuple[int, float | None]]:
-    """The consensus's tip for each of `games`: game id -> (winning team id, margin), each
-    with `weights[its round]`."""
-    games = [g for g in games if g.hteam_id is not None and g.ateam_id is not None]
-    known = predictions or {}
-    needed = [g for g in games if g.id not in known]
-    if needed:
-        known = {**known, **predict_games(engines or load_engines(conn), needed)}
-    winners = {}
-    for game in games:
-        tip = consensus(game.hteam_id, known.get(game.id, {}), weights[game.round])
-        if tip is not None:
-            winners[game.id] = (tip.winner_id, tip.margin)
-    return winners
-
-
 def ladder_detail(
     conn: sqlite3.Connection,
     year: int,
@@ -227,19 +206,9 @@ def ladder_detail(
     if rnd is None:
         raise ApiError(404, f"No {year} round {number} in the local data.")
     abbrevs = {t.id: t.abbrev for t in db.teams(conn)}
-    predicted = any(not g.is_complete for g in rnd.games)
-    if predicted:
-        season = db.season_games(conn, year)
-        to_play = [g for g in season if not g.is_final and g.round <= number and not g.is_complete]
-        tips = _consensus_tips(conn, to_play, engines, predictions, _round_weights(conn, season))
-        entries = ladder(conn, year, number, predicted=tips)
-        tipped = len(tips)
-        label = (
-            f"{after_label(rnd.name)} · {tipped} game{'s' if tipped != 1 else ''} tipped by awful"
-        )
-    else:
-        entries = ladder(conn, year, number)
-        label = after_label(rnd.name)
+    after = ladder_after(conn, year, number, rnd.games, engines, predictions)
+    predicted, entries = after.predicted, after.entries
+    label = after_label(rnd.name) + (tipped_label(after.tipped) if predicted else "")
     rows = []
     for e in entries:
         rows.append(

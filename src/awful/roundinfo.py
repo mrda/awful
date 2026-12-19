@@ -31,6 +31,11 @@ def games_still_to_play(games: list[Game]) -> str:
     return f" · {left} game{'s' if left != 1 else ''} still to play" if left else ""
 
 
+def tipped_label(tipped: int) -> str:
+    """For a predicted ladder: " · 18 games tipped by awful"."""
+    return f" · {tipped} game{'s' if tipped != 1 else ''} tipped by awful"
+
+
 def display_name(name: str) -> str:
     return DISPLAY_NAMES.get(name, name)
 

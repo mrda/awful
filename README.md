@@ -567,13 +567,14 @@ This repository publishes its own copy at https://mrda.github.io/awful/ with a G
 
 ### See the premiership table
 
-`awful ladder [YEAR [ROUND]]` shows the premiership ladder as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest results and how many games are still to play. Before a season starts, it shows the previous season's final table, so `awful ladder 2027` shows how 2026 finished. Finals don't change the table.
+`awful ladder [YEAR [ROUND]]` shows the premiership ladder as it stood after a round, or at the end of the home-and-away season if you leave the round out. Leave out the year too for this year's table. For a season still in progress, it shows the table after the latest round with a result. For a round with games still to play, the table is *predicted*, the same as the web page's Ladder pop-up: games without a result count as wins for the team awful's consensus tips. Before a season starts, it shows the previous season's final table, so `awful ladder 2027` shows how 2026 finished. Finals don't change the table.
 
 ```sh
 awful ladder           # this year's ladder
 awful ladder 2021      # the 2021 ladder at the end of the home-and-away season
 awful ladder 2021 6    # the 2021 ladder after round 6
 awful ladder 2026 0    # after the 2026 Opening Round
+awful ladder 2027 24   # how awful predicts the 2027 season will finish
 ```
 
 ```
@@ -602,6 +603,21 @@ $ awful ladder 2021 6
 ```
 
 Teams are ranked on premiership points (4 for a win, 2 for a draw), then percentage: points for as a percentage of points against. On narrower terminals the For and Against columns are dropped, then team names are abbreviated.
+
+A predicted table says how many games awful tipped to get there. Tipped games have no scores, so it leaves out For, Against and percentage; teams level on points are ordered by their percentage from played games, then by awful's predicted margins:
+
+```
+$ awful ladder 2027 6
+2027 · Predicted table   after Round 6 · 54 games tipped by awful
+Predicted: games still to play count as awful tips them.
+
+    Team              P  W  L  D  Pts
+ 1  Fremantle         6  5  1  0   20
+ 2  Sydney            6  5  1  0   20
+ 3  Geelong           6  4  2  0   16
+ 4  Melbourne         6  4  2  0   16
+...
+```
 
 ### See awful's tipping record
 

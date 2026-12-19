@@ -30,6 +30,7 @@ from awful.engines import (
 )
 from awful.evaluation import evaluate
 from awful.ladder import ladder
+from awful.predicted import ladder_after
 from awful.render import (
     consensus_view,
     engines_view,
@@ -42,7 +43,7 @@ from awful.render import (
     table_view,
 )
 from awful.results import season_results, total
-from awful.roundinfo import after_label, games_still_to_play
+from awful.roundinfo import after_label, tipped_label
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.sync import SyncResult, needs_sync, sync
@@ -318,16 +319,17 @@ def ladder_command(
 
     [bold]awful ladder[/] shows this year's ladder; [bold]awful ladder 2021[/] shows the ladder
     at the end of the 2021 home-and-away season; [bold]awful ladder 2021 6[/] shows it
-    after round 6.
+    after round 6. For a round with games still to play, the table is predicted,
+    the same as the web page's: those games count as wins for the team awful tips.
     """
     if year is None:
         year = season_year()
     with _open(ctx) as conn:
+        rnd = None
         if number is not None:
             rnd = get_round(conn, year, number)
             if rnd is None:
                 _report_missing_round(conn, year, number)
-            label = after_label(rnd.name) + games_still_to_play(rnd.games)
         else:
             games = [g for g in db.season_games(conn, year) if not g.is_final]
             if not games:
@@ -342,10 +344,18 @@ def ladder_command(
             elif len(played) == len(games):
                 label = "final"
             else:
+                # Under way: the ladder after the latest round with a result (R25).
                 latest = max(played, key=lambda g: (g.round, g.start))
-                label = after_label(latest.roundname) + games_still_to_play(games)
-        entries = ladder(conn, year, number)
-        console.print(table_view(year, label, entries, _teams(conn), console))
+                rnd = get_round(conn, year, latest.round)
+        if rnd is None:
+            entries, predicted = ladder(conn, year), False
+        else:
+            # Games still to play up to this round count as the consensus tips them, the
+            # same as the web page's Ladder pop-up (R36).
+            after = ladder_after(conn, year, rnd.number, rnd.games)
+            entries, predicted = after.entries, after.predicted
+            label = after_label(rnd.name) + (tipped_label(after.tipped) if predicted else "")
+        console.print(table_view(year, label, entries, _teams(conn), console, predicted))
 
 
 def _report_missing_season(conn: sqlite3.Connection, year: int) -> None:

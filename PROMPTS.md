@@ -465,3 +465,11 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 226. I know this is a bit painful, but the extra second delay is a little bit too much. Please change it to only 500ms instead. That shoukld give enough to make it visible without causing the user to wait too long.
 
 227. Let's bump the version by 0.0.1 and then commit and push.
+
+228. I've just run 'uv run awful ladder 2027 24' and that shows a different result from the web version of the predicted table at the end of the 2027 season. Why is that?
+
+229. Let's make the CLI ladder command behave the way the web version behaves. Please update all documentation accordingly too. Bump the version by 0.0.1 but don't commit yet. I'll manually check.
+
+230. Before we finish off for today, can you please make the web pop-up for ladder be resizable by the user? If they have a bigger screen, they should be able to see the complete ladder without scrolling. But also make sure there's a reasonable minimum size too.
+
+231. Commit and push.

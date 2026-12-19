@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                             |
 | ------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
+| 0.99.2  | 2026-12-19 | Predict `awful ladder` like the web Ladder pop-up, and let the pop-up be resized on wider screens.              |
 | 0.99.1  | 2026-12-19 | Hold the first-load football long enough to read its quip.                                                      |
 | 0.99.0  | 2026-12-18 | Add contributor guidelines and this changelog; stay before 1.0.0 until the 2027 season is under way.            |
 | 0.8.0   | 2026-12-18 | Polish the tipping results pop-up: graded bars, a Best Team column, and outlined team badges.                   |

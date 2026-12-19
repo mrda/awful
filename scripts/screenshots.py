@@ -73,7 +73,8 @@ SITE_VIEWS = {
 # dialog once the round has loaded, so the dialogs can be captured too.
 OPEN_DIALOG = """<script type="module">
 const which = location.hash.slice(1);
-if (which) setTimeout(() => document.getElementById(`${which}-open`)?.click(), 1500);
+// After the first-load hold (FIRST_LOAD_MS in app.js), when the buttons are enabled.
+if (which) setTimeout(() => document.getElementById(`${which}-open`)?.click(), 3000);
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 

@@ -9,6 +9,7 @@ import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 from typer.testing import CliRunner
 
+import awful.predicted
 from awful import db
 from awful.cli import app
 from awful.engines import change_weights, consensus_weights, engine_classes, round_start
@@ -180,13 +181,13 @@ def test_predicted_ladder_tips_each_game_with_its_own_rounds_weights(tmp_path, m
     games = db.season_games(conn, 2026)
     between = games[0].start.replace(hour=23)
     seen = []
-    real = api.consensus
+    real = awful.predicted.consensus
 
     def spy(home_id, predictions, weights=None):
         seen.append((home_id, weights["Ladder"]))
         return real(home_id, predictions, weights)
 
-    monkeypatch.setattr(api, "consensus", spy)
+    monkeypatch.setattr(awful.predicted, "consensus", spy)
     change_weights(conn, dict.fromkeys(defaults(), 0.0) | {"Ladder": 100.0}, now=between)
     api.ladder_detail(conn, 2026, 2)
     by_home = dict(seen)

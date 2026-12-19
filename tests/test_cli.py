@@ -11,6 +11,7 @@ from awful import __version__, db
 from awful.cli import app
 from awful.config import default_db_path
 from awful.squiggle import SquiggleClient
+from awful.web import api
 
 runner = CliRunner()
 
@@ -164,6 +165,25 @@ def test_table_before_the_season_shows_last_final_table(squiggle):
     title = result.output.splitlines()[0]
     assert "2026 · Premiership table" in title and "2027 season yet to start" in title
     assert "Fremantle" in result.output.splitlines()[3]
+
+
+def test_table_with_games_to_play_is_predicted_like_the_web(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["ladder", "2027", "3"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert "2027 · Predicted table" in lines[0] and "games tipped by awful" in lines[0]
+    assert "count as awful tips them" in result.output
+    assert "For" not in result.output and "%" not in result.output  # no scores to tip
+    rows = [line for line in lines[1:] if line[:3].strip().isdigit()]
+    conn = db.connect(default_db_path())
+    web = api.ladder_detail(conn, 2027, 3)
+    conn.close()
+    assert web["predicted"] and web["label"] in lines[0]
+    assert [row.split()[-1] for row in rows] == [str(r["points"]) for r in web["rows"]]
+    assert [r["team"]["display"] in row for r, row in zip(web["rows"], rows, strict=True)] == [
+        True
+    ] * 18
 
 
 def test_table_missing_season_and_round(squiggle):

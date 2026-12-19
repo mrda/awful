@@ -671,6 +671,19 @@ function ladderTable(rows, { predicted = false } = {}) {
   );
 }
 
+// Centre the ladder by pinning its top-left corner, so resizing it from the bottom-right
+// corner grows it towards the pointer rather than in both directions. It keeps the size
+// the user gave it until the page is reloaded.
+function placeLadder() {
+  const { width, height } = ladderDialog.getBoundingClientRect();
+  const margin = 12;
+  ladderDialog.style.setProperty("--ladder-left", `${Math.max(margin, (innerWidth - width) / 2)}px`);
+  ladderDialog.style.setProperty("--ladder-top", `${Math.max(margin, (innerHeight - height) / 2)}px`);
+}
+window.addEventListener("resize", () => {
+  if (ladderDialog.open) placeLadder();
+});
+
 async function openLadder() {
   if (!state.year || !state.number) return;
   const { year, number } = state;
@@ -679,6 +692,7 @@ async function openLadder() {
   $("ladder-banner").hidden = true;
   $("ladder-body").replaceChildren(h("p", { class: "ladder-loading" }, "Tallying the premiership…"));
   ladderDialog.showModal();
+  placeLadder();
   try {
     const data = await api(`api/ladder/${year}/${number}`);
     $("ladder-title").textContent = `${data.year} · ${data.predicted ? "Predicted table" : "Premiership table"}`;
@@ -835,7 +849,10 @@ crowsDialog.addEventListener("click", (event) => {
 $("ladder-open").addEventListener("click", openLadder);
 $("ladder-close").addEventListener("click", () => ladderDialog.close());
 ladderDialog.addEventListener("click", (event) => {
-  if (event.target === ladderDialog) ladderDialog.close(); // a click on the backdrop
+  // Only a click on the backdrop closes it: the resize corner belongs to the dialog too.
+  const box = ladderDialog.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+  if (event.target === ladderDialog && !inside) ladderDialog.close();
 });
 
 function render(detail) {

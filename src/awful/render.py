@@ -562,33 +562,66 @@ def grounds_view(fit: Fit, teams: dict[int, Team], console: Console) -> Renderab
 
 
 def table_view(
-    year: int, label: str, entries: list[LadderEntry], teams: dict[int, Team], console: Console
+    year: int,
+    label: str,
+    entries: list[LadderEntry],
+    teams: dict[int, Team],
+    console: Console,
+    predicted: bool = False,
 ) -> RenderableType:
-    """The premiership table (SPEC R25); `label` is e.g. "after Round 6" or "final"."""
-    title = Text(f"{year} · Premiership table", style=f"bold {ACCENT}")
+    """The premiership table (SPEC R25); `label` is e.g. "after Round 6" or "final".
+
+    A `predicted` table (R36) counts games still to play as awful tips them. Those carry
+    no scores, so it leaves out points for, against and percentage.
+    """
+    title = Text(
+        f"{year} · {'Predicted' if predicted else 'Premiership'} table", style=f"bold {ACCENT}"
+    )
     title.append(f"   {label}", style="dim")
-    for scores, short in ((True, False), (False, False), (False, True)):
-        table = _ladder_table(entries, teams, scores, short)
+    layouts = (
+        ((False, False), (False, True))
+        if predicted
+        else ((True, False), (False, False), (False, True))
+    )
+    for scores, short in layouts:
+        table = _ladder_table(entries, teams, scores, short, percentage=not predicted)
         if _fits(console, table):
             break
-    return Group(title, Text(), table)
+    parts: list[RenderableType] = [title]
+    if predicted:
+        parts.append(
+            Text("Predicted: games still to play count as awful tips them.", style="dim italic")
+        )
+    return Group(*parts, Text(), table)
 
 
 def _ladder_table(
-    entries: list[LadderEntry], teams: dict[int, Team], scores: bool, short: bool
+    entries: list[LadderEntry],
+    teams: dict[int, Team],
+    scores: bool,
+    short: bool,
+    percentage: bool = True,
 ) -> Table:
-    """`scores`: show points for and against; `short`: abbreviate team names."""
+    """`scores`: show points for and against; `short`: abbreviate team names;
+    `percentage`: show the percentage column."""
     table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
     table.add_column("", justify="right", style="dim", no_wrap=True)
     table.add_column("Team", no_wrap=True)
-    headers = ["P", "W", "L", "D"] + (["For", "Agst"] if scores else []) + ["%", "Pts"]
+    headers = (
+        ["P", "W", "L", "D"]
+        + (["For", "Agst"] if scores else [])
+        + (["%"] if percentage else [])
+        + ["Pts"]
+    )
     for header in headers:
         table.add_column(header, justify="right", no_wrap=True)
     for e in entries:
         team = teams.get(e.team_id)
         name = (team.abbrev if short else display_name(team.name)) if team else e.team
         for_against = [f"{e.points_for:,}", f"{e.points_against:,}"] if scores else []
-        pct = f"{e.percentage:.1f}" if e.played and e.points_against else "–"
+        pct = (
+            [f"{e.percentage:.1f}" if e.played and e.points_against else "–"] if percentage else []
+        )
         table.add_row(
             str(e.position),
             Text(name, style="bold"),
@@ -597,7 +630,7 @@ def _ladder_table(
             str(e.losses),
             str(e.draws),
             *for_against,
-            pct,
+            *pct,
             Text(str(e.points), style="bold"),
         )
     return table
