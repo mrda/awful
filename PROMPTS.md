@@ -473,3 +473,13 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 230. Before we finish off for today, can you please make the web pop-up for ladder be resizable by the user? If they have a bigger screen, they should be able to see the complete ladder without scrolling. But also make sure there's a reasonable minimum size too.
 
 231. Commit and push.
+
+232. Let's build another prediction engine - "Ground Advantage". Here we will look at the winning (or losing) percentage a team has at each ground. Some teams play well at some grounds, others have grounds they hate playing at. Let's build the engine and see if there is any strong predictions we can gain from the data. Once you've built the software, present a table for me to look at here: for each team, identify their best winning ground and the worst losgin ground. In addition to identifying the ground, provie the percentage for each.
+
+233. Don't commit the change, nor bump the version number, nor include it in the consensus... for now :)
+
+234. Let's make a change so the Walk-forward line isn't affected by 0% consensus weight engines.
+
+235. What if we only consider win/loss rates that were outliers? i.e. only consider teams that have >= 80% win rate or <= 30%. Does that provide a stronger signal?
+
+236. Let's put all these changes on a new branch, "new prediction models".

@@ -272,6 +272,7 @@ def test_default_weights(conn):
         "Margin Rating": 25,
         "Form": 6,
         "Percentage": 7,
+        "Ground Advantage": 0,
     }
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})

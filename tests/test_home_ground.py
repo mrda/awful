@@ -55,6 +55,7 @@ def test_engine_order():
         "Margin Rating",
         "Form",
         "Percentage",
+        "Ground Advantage",
     ]
 
 

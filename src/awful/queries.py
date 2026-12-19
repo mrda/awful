@@ -90,14 +90,20 @@ def head_to_head(
     return _record(head_to_head_games(conn, team_id, opponent_id, before=before), team_id)
 
 
+def venue_games(
+    conn: sqlite3.Connection, team_id: int, venue: str, *, before: datetime | None = None
+) -> list[Game]:
+    """`team_id`'s completed games at `venue`, oldest first, finals included."""
+    return _completed_games(
+        conn, "venue = ? AND ? IN (hteam_id, ateam_id)", (canonical(venue), team_id), before
+    )
+
+
 def venue_record(
     conn: sqlite3.Connection, team_id: int, venue: str, *, before: datetime | None = None
 ) -> Record:
     """`team_id`'s record at `venue` across all stored games, finals included."""
-    games = _completed_games(
-        conn, "venue = ? AND ? IN (hteam_id, ateam_id)", (canonical(venue), team_id), before
-    )
-    return _record(games, team_id)
+    return _record(venue_games(conn, team_id, venue, before=before), team_id)
 
 
 def streak(

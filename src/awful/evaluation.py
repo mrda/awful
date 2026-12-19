@@ -130,11 +130,17 @@ def _walk_forward(
     weights: dict[str, float],
     on_step: Callable[[str], None] | None,
 ) -> None:
-    """Fill in the WALK_FORWARD scores from tips already made (SPEC R39)."""
+    """Fill in the WALK_FORWARD scores from tips already made (SPEC R39).
+
+    Engines with no consensus weight are left out, so an engine kept out of the
+    consensus (such as a new one on trial) doesn't change the line.
+    """
     from awful.retune import build_cache
     from awful.walkforward import tune_by_season
 
-    tuned = tune_by_season(build_cache(engine_names, games, made_by_game), weights, on_step=on_step)
+    names = [n for n in engine_names if weights.get(n, 0.0) > 0] or engine_names
+    made_by_game = [{n: tip for n, tip in made.items() if n in names} for made in made_by_game]
+    tuned = tune_by_season(build_cache(names, games, made_by_game), weights, on_step=on_step)
     result.walk_forward_seasons = sorted(tuned, reverse=True)
     for game, made in zip(games, made_by_game, strict=True):
         season_weights = tuned.get(game.year)

@@ -144,6 +144,20 @@ def test_evaluate_adds_a_walk_forward_row(conn):
     assert result.overall[WALK_FORWARD].tips == 20
 
 
+def test_walk_forward_ignores_engines_without_weight(conn):
+    engines = [Home(conn), Away(conn)]
+    result = evaluate(conn, engines, {"Home": 100, "Away": 0}, walk_forward=True)
+    for year in (2025, 2026):
+        forward = result.by_season[year][WALK_FORWARD]
+        assert (forward.tips, forward.correct) == (10, result.by_season[year]["Home"].correct)
+
+
+def test_walk_forward_uses_every_engine_when_none_has_weight(conn):
+    engines = [Home(conn), Away(conn)]
+    result = evaluate(conn, engines, {"Home": 0, "Away": 0}, walk_forward=True)
+    assert result.overall[WALK_FORWARD].tips == 20
+
+
 def test_evaluate_leaves_walk_forward_out_unless_asked(conn):
     result = evaluate(conn, [Home(conn)], {"Home": 100})
     assert WALK_FORWARD not in result.names
