@@ -4,7 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                             |
 | ------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| 0.99.0  | 2026-12-18 | Add contributor guidelines and this changelog; stay before 1.0.0 until mid-season shows no major problems.      |
+| 0.99.0  | 2026-12-18 | Add contributor guidelines and this changelog; stay before 1.0.0 until the 2027 season is under way.            |
 | 0.8.0   | 2026-12-18 | Polish the tipping results pop-up: graded bars, a Best Team column, and outlined team badges.                   |
 | 0.7.1   | 2026-12-18 | Add a tooltip to the scoreboard linking to the Adelaide Oval.                                                   |
 | 0.7.0   | 2026-12-18 | Draw the round score as an Adelaide Oval-style scoreboard.                                                      |

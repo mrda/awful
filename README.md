@@ -4,12 +4,17 @@ A small app for predicting Australian Football League (AFL) game results.
 
 awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Ten engines are built in: **Margin Rating**, **Elo**, **Percentage**, **Form**, **Ladder**, **Home Ground**, **Travel**, **Streak**, **Head to Head** and **Break**. Replayed over 2017–2026, the consensus tips 70.1% of games correctly, better than any single engine.
 
-> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`). Hosting it on GitHub Pages and further tipping ideas are planned. See [What's coming](#whats-coming).
+> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`), live at https://mrda.github.io/awful/. Further tipping ideas and a PyPI release are planned. See [What's coming](#whats-coming).
 
 > **Contributing:** bug reports, ideas and pull requests are welcome. Report issues on [GitHub](https://github.com/mrda/awful/issues), and read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
+## News
+
+**December 2026 — version 0.99.0:** we're so close to a 1.0.0 release! Everything _seems_ to be working correctly, but the one thing we can't foresee is how awful will behave during the season. So while we'll still make small changes, the remaining major milestone is to make sure it behaves as expected once games are being played. Once the 2027 season is under way and there are no major problems, we'll cut a 1.0.0 release and publish to PyPI too.
+
 ## Contents
 
+- [News](#news)
 - [Requirements](#requirements)
 - [Install](#install)
 - [Usage](#usage)
@@ -906,12 +911,12 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`), the static site (`awful static`), walk-forward scoring, a history of consensus weights and measured ground advantage (`awful grounds`).
+All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`), the static site (`awful static`) published on GitHub Pages at https://mrda.github.io/awful/, walk-forward scoring, a history of consensus weights and measured ground advantage (`awful grounds`).
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 
 - **F1:** the web page's remaining features: engine scores and changing weights.
-- **F8:** publishing the static site on GitHub Pages at https://mrda.github.io/awful/, rebuilt by a GitHub Action on each push that changes the database or the version (`.github/workflows/pages.yml`).
+- **F9:** publishing awful to PyPI with the 1.0.0 release, so it can be installed with `pip` or `uv tool install`. The name `awful` is already taken there, so it needs another package name.
 - **F2, F3, F5, F6:** ways to tip better, such as consensus weights that change through the season and a Scoring Shots engine.
 
 ## Development

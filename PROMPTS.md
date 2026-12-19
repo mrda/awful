@@ -449,3 +449,11 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 218. Yeah, let's tag and make a GitHub Release for 0.99.0. Push as needed.
 
 219. If I ask for a commit and/or push, remind me that I need to use pull requests now that we've released a 0.99.0 version. Still let me make commits and pushes if I confirm that with you.
+
+220. Please review the News section in the README.md file
+
+221. I'll let you make those changes, please prompt me for the questions you want answered.
+
+222. Commit and push these changes
+
+223. Commit directly. I won't move to pull-requests until we hit 1.0.0. Please add that to your memory.
