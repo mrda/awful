@@ -164,7 +164,12 @@ const LOADING_LINES = [
   "Counting Streak's wins and losses…",
   "Reading the ladder upside down…",
 ];
+const LOADING_LINE_MS = 2800; // how long each line stays up: longer than FIRST_LOAD_MS
+// On the first load the tumbling ball stays up at least this long, so there's time to
+// read its line, however fast the data arrives. Later round changes aren't held up.
+const FIRST_LOAD_MS = 2500;
 let loadingTimer = null;
+let loadingSince = 0; // when the current loader appeared
 const celebrated = new Set(); // rounds that have had their confetti
 
 function stopLoading() {
@@ -219,11 +224,13 @@ for (const link of document.querySelectorAll(".brand-home")) {
 }
 
 function showLoading() {
+  if (loadingTimer) return; // already tumbling: keep the line that's showing
   $("not-found").hidden = true;
   document.title = TITLE;
   $("alert").hidden = true;
   $("games").setAttribute("aria-busy", "true");
-  const line = h("p", { class: "loader-line" }, LOADING_LINES[0]);
+  let index = Math.floor(Math.random() * LOADING_LINES.length); // a different line to start
+  const line = h("p", { class: "loader-line" }, LOADING_LINES[index]);
   $("games").replaceChildren(
     h("div", { class: "loader", role: "status", "aria-label": "Loading the round" },
       h("span", { class: "loader-ball", "aria-hidden": "true" }, "🏉"),
@@ -231,12 +238,11 @@ function showLoading() {
     ),
   );
   $("round-tally").hidden = true;
-  stopLoading();
-  let index = 0;
+  loadingSince = performance.now();
   loadingTimer = setInterval(() => {
     index = (index + 1) % LOADING_LINES.length;
     line.textContent = LOADING_LINES[index];
-  }, 1800);
+  }, LOADING_LINE_MS);
 }
 
 // One burst of confetti for a round where the consensus got every game right.
@@ -806,6 +812,26 @@ resultsDialog.addEventListener("click", (event) => {
   if (event.target === resultsDialog) resultsDialog.close(); // a click on the backdrop
 });
 
+// --- the Konami code: up up down down left right left right B A ---------------
+
+const KONAMI = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
+const crowsDialog = $("crows-dialog");
+let konamiAt = 0; // how much of the code has been typed
+
+document.addEventListener("keydown", (event) => {
+  // Arrow keys in a field change it (the season and round lists): leave those alone.
+  if (event.target.closest?.("input, select, textarea") || document.querySelector("dialog[open]")) return;
+  const key = event.key.toLowerCase();
+  konamiAt = key === KONAMI[konamiAt] ? konamiAt + 1 : key === KONAMI[0] ? 1 : 0;
+  if (konamiAt < KONAMI.length) return;
+  konamiAt = 0;
+  $("crows-crow").src ||= `${BASE}static/crow.jpg`; // fetched the first time only
+  crowsDialog.showModal();
+});
+crowsDialog.addEventListener("click", (event) => {
+  if (event.target === crowsDialog) crowsDialog.close(); // a click on the backdrop
+});
+
 $("ladder-open").addEventListener("click", openLadder);
 $("ladder-close").addEventListener("click", () => ladderDialog.close());
 ladderDialog.addEventListener("click", (event) => {
@@ -826,14 +852,20 @@ function render(detail) {
 
 // --- navigation --------------------------------------------------------------
 
-async function go(year, number, { replace = false } = {}) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// `hold`: keep the loader up until it has shown for at least this many milliseconds.
+async function go(year, number, { replace = false, hold = 0 } = {}) {
   state.year = year;
   state.number = number;
   fillControls();
   setUrl(year, number, { replace });
   showLoading();
   try {
-    state.detail = await api(`api/rounds/${year}/${number}`);
+    const detail = await api(`api/rounds/${year}/${number}`);
+    await sleep(hold - (performance.now() - loadingSince));
+    if (state.year !== year || state.number !== number) return; // moved on meanwhile
+    state.detail = detail;
     render(state.detail);
   } catch (error) {
     showAlert(error.message, () => go(year, number, { replace: true }));
@@ -882,7 +914,7 @@ async function start() {
     return;
   }
   const target = route && seasonFor(route.year) ? route : defaultRoute();
-  await go(target.year, target.number, { replace: true });
+  await go(target.year, target.number, { replace: true, hold: FIRST_LOAD_MS });
 }
 
 // The round a season opens on (R31): this season's current round; a past season's last

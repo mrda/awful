@@ -457,3 +457,11 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 222. Commit and push these changes
 
 223. Commit directly. I won't move to pull-requests until we hit 1.0.0. Please add that to your memory.
+
+224. When we're doing the initial load and we have a tumbling football, artificially increase the loading time so that users have a chance to read the whimsical comment there. Maybe wait an extra 2 seconds? Or propose something else that you think will fly.
+
+225. I still think the time is too short, add an extra second.
+
+226. I know this is a bit painful, but the extra second delay is a little bit too much. Please change it to only 500ms instead. That shoukld give enough to make it visible without causing the user to wait too long.
+
+227. Let's bump the version by 0.0.1 and then commit and push.

@@ -166,6 +166,7 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
         "app.js",
         "favicon.svg",
         "apple-touch-icon.png",
+        "crow.jpg",
         "barlow-condensed-700.woff2",  # the scoreboard's face (SIL Open Font License)
         "barlow-condensed-OFL.txt",
     ):

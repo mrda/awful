@@ -68,6 +68,7 @@ def test_builds_every_round_with_its_page_and_data(db_path, tmp_path):
         "static/app.js",
         "static/favicon.svg",
         "static/apple-touch-icon.png",
+        "static/crow.jpg",
     )
     for name in ("index.html", "404.html", *assets, MARKER):
         assert (site / name).is_file()
