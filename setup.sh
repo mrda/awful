@@ -13,7 +13,8 @@ set -euo pipefail
 src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/data/awful.db"
 dest_dir="${XDG_DATA_HOME:-$HOME/.local/share}/awful"
 dest="$dest_dir/awful.db"
-shown="${dest/#$HOME/\~}"
+tilde="~"  # in a variable: a literal ~ or \~ here prints differently across bash versions
+shown="${dest/#$HOME/$tilde}"
 
 if [[ ! -f "$src" ]]; then
     echo "✗ Bundled database not found at $src" >&2

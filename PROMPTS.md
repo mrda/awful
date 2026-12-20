@@ -533,3 +533,9 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 259. Let's build T1 - a prediction engine built on scoring shots data. I approve doing a once-off pull down of scoring shots data from Squiggle. And then I'd like the standard "Goals-Behinds (Points)" scoring to be displayed.
 
 260. Let's bump the version to 0.99.6. No let's see if trying shots in Elo and Form improves tipping accuracy.
+
+261. Can you use the data you pulled from Squiggle to update the database that's committed?
+
+262. You can blow away from personal database and just use the updated checked in version
+
+263. yes fix the setup.sh backslash
