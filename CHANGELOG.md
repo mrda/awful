@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.6  | 2026-12-20 | Show scores as goals.behinds (points), and add the Scoring Shots engine (0% weight for now).                        |
 | 0.99.5  | 2026-12-20 | Colour the Consensus Weights pop-up's Unassigned pill and reset button green.                                       |
 | 0.99.4  | 2026-12-20 | Add a rainbow Randomise! button to the Consensus Weights pop-up.                                                    |
 | 0.99.3  | 2026-12-20 | Add a team pop-up, your own consensus weights on the web, a header menu, and the Ground Advantage engine (off).     |

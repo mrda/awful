@@ -531,3 +531,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 258. How about this data source: https://www.legz.com.au/afl/players/stats/fantasy-points Could we use that?
 
 259. Let's build T1 - a prediction engine built on scoring shots data. I approve doing a once-off pull down of scoring shots data from Squiggle. And then I'd like the standard "Goals-Behinds (Points)" scoring to be displayed.
+
+260. Let's bump the version to 0.99.6. No let's see if trying shots in Elo and Form improves tipping accuracy.
