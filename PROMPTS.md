@@ -573,3 +573,11 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 280. ok, let's move forward with python 3.14 and greater. Then can you check this patch 'git am 0001-Count-recent-seasons-more-when-retuning-0.99.9.patch' to make sure it passes the tests, if it does, commit and push
 
 281. I've put the patch in ~/Downloads
+
+282. run awful retune to see the new weights. Let me know if you see an improvement
+
+274. Let's try another experiment: Tune engine constants walk-forward. See what we have discussed in PLAN.md. Let's see if using a chronology timeline assists.
+
+275. Yes please, record these results in PLAN.md and mark this experiment as done. But I think the results are significant for Form that we should tune Form on the last 3 seasons, and leave everything else as it is. How does that sound to you?
+
+276. Set Form to 12 games, commit and push.
