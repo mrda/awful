@@ -417,3 +417,15 @@ Each engine learns from a blend of the real margin and the scoring-shot margin (
 - **Each engine alone, 2018–2026, 1,773 games:** Elo gains nothing (1,239 with or without shots at its own K and margin scale, and no better with K 40–80 or scale 40–80; margin error 26.2 against 26.3). Form at its 8-game window gains 8 (1,173 with ¼ or ½ shots against 1,165; margin error 27.4 against 27.6).
 - **Walk-forward consensus, 2019–2026, 1,575 games:** baseline 1,102; Form with ½ shots 1,105; Form with ¼ shots 1,101; Elo with ½ shots 1,104; both with ½ shots 1,101. Margin error improves slightly in every case (26.0 to 25.9).
 - **Outcome:** no change. Differences of −1 to +3 games in 1,575 are noise, so Elo and Form keep learning from points. Shots help margins a little, not tips.
+
+## Results (T2: combining margins, not votes)
+
+Branch `combination-margins-engines`. Each approach tips the side its combination of the engines' margins (from the home team's side, 0 for an engine that abstains) favours, with its weights or coefficients tuned walk-forward on the seasons before each one. 2019–2026, 1,575 games, the twelve engines and the consensus weights as of 0.99.8.
+
+- **Weighted vote (today's consensus, the baseline):** 1,099 (69.8%).
+- **Sign of the weighted margin** (the consensus margin, R18), weights tuned for it: 1,094. With the current weights untuned it's much worse than the vote (1,088 against 1,120).
+- **Linear regression of the result on the engines' margins**, refitted each season: 1,083–1,092 (ridge penalty 1 to 1,000).
+- **Logistic regression of win or loss on the engines' margins**: 1,082–1,090.
+- **Margins scaled by each engine's typical margin**, weights tuned: 1,089.
+- **Soft vote** (each engine's vote times tanh(margin ÷ k)), weights tuned: 1,095–1,099 for k from 2 to 24, at best level with the vote.
+- **Outcome:** no change. Every approach that leans on margin size tips worse than the plain vote. Engines that predict big margins (Elo, Percentage, Form) then drown out the rest, and margin size carries noise the vote ignores. The weighted vote stays.
