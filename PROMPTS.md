@@ -557,3 +557,19 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 272. Ok, let's try this combination-margins-engines approach (use that as a new branch name). Let's implement that on a branch and let's see if if improves our tipping predictions.
 
 273. Let's commit the branch, but don't merge it back to main. We'll leave this as an experiment. Mark the experiment as failed in the PLAN.md and let's move on. We can commit that PLAN.md change on main. No version bump.
+
+274. Look at https:://github.com/mrda/awful do you think there's an opportunity to introduce recency bias into any of the prediction engines? Ie weight recent years' data more than earlier years. Maybe the last 5 years stronger than the previous 5 years
+
+275. Let's go with the weight halves every 3 years for retuning. Bump the version by 0.0.1 and commit and push.
+
+276. Let's run this and see if it works: uv run pytest tests/test_static.py::test_static_command_builds_the_site -v
+
+277. That was on Python 3.14, right?
+
+278. Can you try with python 3.13? I think there's a flake in the tests on the earlier python version
+
+279. Yes please, but let's just run once to see if it fails at all first
+
+280. ok, let's move forward with python 3.14 and greater. Then can you check this patch 'git am 0001-Count-recent-seasons-more-when-retuning-0.99.9.patch' to make sure it passes the tests, if it does, commit and push
+
+281. I've put the patch in ~/Downloads

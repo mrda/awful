@@ -7,6 +7,8 @@ Every engine's tip is independent of the weights, so the engines are run once ov
 stored game and their tips kept as arrays. Scoring a candidate set of weights is then a
 few matrix products, and thousands can be tried in a moment. The score is, in order:
 the number of correct tips (draws count as correct), then the smaller mean margin error.
+When searching, recent seasons count more: each game counts half as much as one played
+HALF_LIFE seasons later, so weights follow how the game is played now.
 """
 
 from __future__ import annotations
@@ -26,8 +28,12 @@ from awful.squiggle import Game
 TOTAL = 100
 # Points moved between two engines per hill-climbing step, coarse to fine.
 STEPS = (5, 2, 1)
-# Margin errors closer than this are the same score.
+# Margin errors (and recency-weighted correct tips) closer than this are the same score.
 EPSILON = 1e-9
+# While searching, a season counts half as much as one this many seasons more recent.
+# Walk-forward over 2019-2026 tipped 1,103 of 1,575 games with it, against 1,099 with
+# every season counting the same (not significant; margin error 26.0 either way).
+HALF_LIFE = 3.0
 
 
 @dataclass(frozen=True)
@@ -171,10 +177,22 @@ def collect(
 # --- scoring -------------------------------------------------------------------
 
 
-def score_many(cache: Cache, weights: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+def recency(years: np.ndarray) -> np.ndarray:
+    """Each game's weight while searching: 1 for the newest season in `years`, halving
+    for every HALF_LIFE seasons before it."""
+    if not len(years):
+        return np.ones(0)
+    return 0.5 ** ((years.max() - years) / HALF_LIFE)
+
+
+def score_many(
+    cache: Cache, weights: np.ndarray, game_weight: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray, int]:
     """Score M candidate weight sets (an (M, N) array) over every game at once.
 
     Returns (correct tips per candidate, mean margin error per candidate, games tipped).
+    With `game_weight` (one per game), correct tips and the margin error are weighted
+    sums and averages, so the correct tips are no longer whole numbers.
     This reproduces `engines.consensus` and `evaluation.evaluate` exactly: a weighted
     vote, ties going to the side whose backers predict the bigger margin and then to the
     home team, and the hybrid consensus margin.
@@ -203,7 +221,10 @@ def score_many(cache: Cache, weights: np.ndarray) -> tuple[np.ndarray, np.ndarra
 
     outcome = cache.outcome[:, None]
     right = (outcome == 0) | (home & (outcome == 1)) | (~home & (outcome == -1))
-    correct = (right & tipped).sum(axis=0)
+    gw = np.ones((cache.games, 1)) if game_weight is None else game_weight[:, None]
+    correct = ((right & tipped) * gw).sum(axis=0)
+    if game_weight is None:
+        correct = correct.round().astype(int)
 
     # The consensus margin: the weighted average of every engine's margin from the home
     # team's side, scaled and adjusted, which never changes the tip (engines.base).
@@ -218,8 +239,8 @@ def score_many(cache: Cache, weights: np.ndarray) -> tuple[np.ndarray, np.ndarra
         )
         > 0
     )
-    error = np.where(has_margin, np.abs(winner_margin - actual), 0.0).sum(axis=0)
-    count = int(has_margin.sum())
+    error = (np.where(has_margin, np.abs(winner_margin - actual), 0.0) * gw).sum(axis=0)
+    count = float((has_margin * gw).sum())
     mean_error = error / count if count else np.full(len(weights), np.nan)
     return correct, mean_error, int(tipped.sum())
 
@@ -232,9 +253,9 @@ def score(cache: Cache, weights: Mapping[str, float]) -> Result:
     return Result({n: weights.get(n, 0.0) for n in cache.names}, tipped, int(correct[0]), margin)
 
 
-def _better(correct: int, error: float, than_correct: int, than_error: float) -> bool:
+def _better(correct: float, error: float, than_correct: float, than_error: float) -> bool:
     """More correct tips wins; the same number is decided by the smaller margin error."""
-    if correct != than_correct:
+    if abs(correct - than_correct) > EPSILON:
         return correct > than_correct
     return error < than_error - EPSILON
 
@@ -276,25 +297,28 @@ def _neighbours(weights: np.ndarray, step: int, floor: int) -> np.ndarray:
     return np.array(moves) if moves else np.empty((0, len(weights)), dtype=int)
 
 
-def _climb(cache: Cache, start: np.ndarray, floor: int) -> tuple[np.ndarray, int, float]:
+def _climb(
+    cache: Cache, start: np.ndarray, floor: int, game_weight: np.ndarray
+) -> tuple[np.ndarray, float, float]:
     """Hill-climb from `start`: take the best single move until none improves, with
-    coarse steps first. Returns the weights, their correct tips and margin error."""
+    coarse steps first. Returns the weights, their (recency-weighted) correct tips and
+    margin error."""
     best = start.copy()
-    correct, error, _ = score_many(cache, best[None, :].astype(float))
-    best_correct, best_error = int(correct[0]), float(error[0])
+    correct, error, _ = score_many(cache, best[None, :].astype(float), game_weight)
+    best_correct, best_error = float(correct[0]), float(error[0])
     for step in STEPS:
         while True:
             candidates = _neighbours(best, step, floor)
             if not len(candidates):
                 break
-            correct, error, _ = score_many(cache, candidates.astype(float))
-            top = np.flatnonzero(correct == correct.max())
+            correct, error, _ = score_many(cache, candidates.astype(float), game_weight)
+            top = np.flatnonzero(correct >= correct.max() - EPSILON)
             pick = top[np.argmin(error[top])]
-            if not _better(int(correct[pick]), float(error[pick]), best_correct, best_error):
+            if not _better(float(correct[pick]), float(error[pick]), best_correct, best_error):
                 break
             best, best_correct, best_error = (
                 candidates[pick],
-                int(correct[pick]),
+                float(correct[pick]),
                 float(error[pick]),
             )
     return best, best_correct, best_error
@@ -309,16 +333,20 @@ def search(
     seed: int,
 ) -> Result:
     """The best weights found by climbing from each of `starts` and from `restarts` random
-    weight sets (generated from `seed`, so the same inputs give the same answer)."""
+    weight sets (generated from `seed`, so the same inputs give the same answer).
+
+    Recent seasons count more while searching (see `recency`); the returned Result
+    counts every game the same."""
+    game_weight = recency(cache.years)
     rng = np.random.default_rng(seed)
     n = len(cache.names)
     spare = TOTAL - floor * n
     candidates = [to_percentages(start, floor) for start in starts]
     for _ in range(restarts):
         candidates.append(to_percentages(rng.dirichlet(np.ones(n)) * max(spare, 1), floor))
-    best: tuple[np.ndarray, int, float] | None = None
+    best: tuple[np.ndarray, float, float] | None = None
     for start in candidates:
-        found = _climb(cache, start, floor)
+        found = _climb(cache, start, floor, game_weight)
         if best is None or _better(found[1], found[2], best[1], best[2]):
             best = found
     assert best is not None, "give search at least one starting point"

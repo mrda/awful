@@ -802,7 +802,7 @@ Setting every engine explicitly to something other than 100% in total is rejecte
 
 ### Retune the consensus
 
-`awful retune` looks for the consensus weights that would have tipped the most games right. It replays every engine over every stored season once, then tries thousands of weightings, keeping the one with the most correct tips. If two weightings tip the same number right, the one with the smaller margin error wins, so margin never outweighs a correct tip.
+`awful retune` looks for the consensus weights that would have tipped the most games right. It replays every engine over every stored season once, then tries thousands of weightings, keeping the one with the most correct tips. If two weightings tip the same number right, the one with the smaller margin error wins, so margin never outweighs a correct tip. Recent seasons count more in the search: each season counts half as much as one three seasons more recent, so the weights follow how the game is played now (walk-forward over 2019–2026, this tipped 1,103 games right against 1,099 with every season counting the same). The tables count every game the same, so the best weights can tip a few fewer games over every season than your current ones.
 
 ```
 $ awful retune

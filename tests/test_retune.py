@@ -13,9 +13,11 @@ from awful.cli import app
 from awful.engines import Prediction, consensus
 from awful.evaluation import Score
 from awful.retune import (
+    HALF_LIFE,
     _better,
     build_cache,
     collect,
+    recency,
     retune,
     score,
     score_many,
@@ -102,6 +104,33 @@ def test_correct_tips_come_before_margin_error():
     assert _better(10, 5.0, 10, 6.0)  # same tips: the smaller margin error wins
     assert not _better(10, 6.0, 10, 5.0)
     assert not _better(10, 5.0, 10, 5.0)
+
+
+def test_recent_seasons_count_more_while_searching():
+    weights = recency(np.array([2026, 2026 - HALF_LIFE, 2026 - 2 * HALF_LIFE]))
+    assert weights == pytest.approx([1.0, 0.5, 0.25])
+
+
+def test_game_weights_weight_correct_tips_and_margin_error():
+    games = [game(2025, 1, ANTS, BEES, 90, 80), game(2026, 1, ANTS, BEES, 80, 90)]
+    tips = [{"A": Prediction(ANTS, margin=10.0)}] * 2
+    cache = build_cache(["A"], games, tips)
+    plain = score_many(cache, np.array([[100.0]]))
+    weighted = score_many(cache, np.array([[100.0]]), np.array([0.25, 1.0]))
+    assert plain[0][0] == 1
+    assert weighted[0][0] == pytest.approx(0.25)  # only the down-weighted game was right
+    assert weighted[2] == plain[2] == 2  # games tipped are never weighted
+
+
+def test_search_favours_recent_seasons_but_reports_plain_counts():
+    # A is right in the old season, B in the recent one: recency should pick B.
+    old = [game(2020, i + 1, ANTS, BEES, 90, 80) for i in range(3)]
+    new = [game(2026, i + 1, ANTS, BEES, 80, 90) for i in range(2)]
+    tips = [{"A": Prediction(ANTS, margin=10.0), "B": Prediction(BEES, margin=10.0)}] * 5
+    cache = build_cache(["A", "B"], old + new, tips)
+    best = search(cache, [[50, 50]], floor=1, restarts=0, seed=0)
+    assert best.weights["B"] > best.weights["A"]
+    assert best.correct == 2 and isinstance(best.correct, int)
 
 
 def test_to_percentages_is_whole_percents_with_a_floor():
