@@ -74,6 +74,7 @@ SITE_VIEWS = {
     "unassigned": "2021/6/#unassigned",  # the Consensus dialog with points unassigned
     "randomised": "2021/6/#randomised",  # the Consensus dialog after Randomise!
     "explain": "2021/6/#explain",  # the Consensus dialog, hovering over an engine's name
+    "crows": "2021/6/#crows",  # the Konami code's crow, with its streamers
     "custom": "2021/6/#custom",  # the round with Home Ground's 10% moved to Ground Advantage
     "custom-results": "2021/6/#custom-results",  # then Tipping Results with those weights
     "custom-ladder": "2027/6/#custom-ladder",  # and a predicted ladder with them
@@ -81,7 +82,8 @@ SITE_VIEWS = {
 # Added to the screenshot copies of two rounds' pages: #results, #ladder, #team, #weights
 # or #menu opens that dialog (or the menu) once the round has loaded, so the dialogs can be captured
 # too; #unassigned frees some points in the Consensus dialog and #randomised presses
-# Randomise! there, and #explain hovers over its second engine's name; #custom moves Home Ground's
+# Randomise! there, #explain hovers over its second engine's name, and #crows types the
+# Konami code (shot while its streamers fall); #custom moves Home Ground's
 # weight to Ground Advantage and closes it, and #custom-results or #custom-ladder then
 # opens that dialog.
 OPEN_DIALOG = """<script type="module">
@@ -102,7 +104,22 @@ function customise() {
   move("ground-advantage", 10);
   document.getElementById("weights-close").click();
 }
-if (which === "explain") {
+if (which === "crows") {
+  setTimeout(() => {
+    const keys = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight",
+      "ArrowLeft", "ArrowRight", "b", "a"];
+    for (const key of keys) document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    // Headless Chrome doesn't run the animations here: pause them part-way down instead.
+    for (const a of document.getAnimations()) {
+      if (!a.animationName?.startsWith("streamer-")) {
+        try { a.finish(); } catch { a.pause(); } // the crow, settled (finish throws if endless)
+      } else {
+        if (a.animationName === "streamer-fall") a.currentTime = 1500 + Math.random() * 4500;
+        a.pause();
+      }
+    }
+  }, 1500);
+} else if (which === "explain") {
   setTimeout(() => {
     document.getElementById("weights-open").click();
     const title = document.querySelectorAll(".weight-title")[1];
@@ -129,6 +146,8 @@ SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 # Also shot at a laptop's screen size, to check they fit without scrolling.
 LAPTOP_VIEWS = {"weights", "unassigned", "randomised"}
 LAPTOP = (1440, 900)
+# Shot with motion on, because what they show is an animation (the rest have it off).
+MOTION_VIEWS = {"crows"}
 
 
 def capture(args: list[str], width: int, db: Path) -> Console:
@@ -256,8 +275,10 @@ document.body.append(f);
 </script>"""
 
 
-def _chrome_shot(url: str, png: Path, width: int, height: int, dark: bool) -> None:
-    """Screenshot `url` at `width` CSS pixels, with animations at rest.
+def _chrome_shot(
+    url: str, png: Path, width: int, height: int, dark: bool, motion: bool = False
+) -> None:
+    """Screenshot `url` at `width` CSS pixels, with animations at rest (unless `motion`).
 
     Below headless Chrome's minimum width the page goes in an iframe of the right width,
     and the shot is cropped to it (with macOS's sips, which crops from the centre).
@@ -274,7 +295,8 @@ def _chrome_shot(url: str, png: Path, width: int, height: int, dark: bool) -> No
             "--disable-gpu",
             "--hide-scrollbars",
             "--virtual-time-budget=8000",  # let the page fetch and render its round
-            "--force-prefers-reduced-motion",  # stamps and cards shown as they settle
+            # Stamps and cards shown as they settle.
+            *([] if motion else ["--force-prefers-reduced-motion"]),
             *(["--force-dark-mode"] if dark else []),
             f"--screenshot={png}",
             f"--window-size={max(width, HEADLESS_MIN_WIDTH)},{height}",
@@ -316,7 +338,8 @@ def site_main(out: Path) -> None:
                 for size, (width, height) in sizes.items():
                     for scheme in ("light", "dark"):
                         png = out / f"site-{name}-{size}-{scheme}.png"
-                        _chrome_shot(base + path, png, width, height, scheme == "dark")
+                        dark, motion = scheme == "dark", name in MOTION_VIEWS
+                        _chrome_shot(base + path, png, width, height, dark, motion)
                         print(png)
         finally:
             server.shutdown()

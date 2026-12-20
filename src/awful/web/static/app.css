@@ -1377,6 +1377,44 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .crows-ok { min-width: 7rem; padding: 0.65rem 1.4rem; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .crows-dialog[open] { animation: none; } }
 
+/* Red, blue and gold streamers falling past the crow, never in the way of a click. */
+.streamers {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+.streamer {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--w);
+  height: calc(var(--w) * 10);
+  animation: streamer-fall var(--t) var(--d) linear infinite both;
+}
+.streamer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+  animation: streamer-twist var(--s) ease-in-out infinite alternate;
+}
+.streamer path { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+@keyframes streamer-fall {
+  from { transform: translateY(-110%) rotate(var(--r)); }
+  to { transform: translateY(calc(100vh + 10%)) rotate(calc(var(--r) * -1)); }
+}
+@keyframes streamer-twist { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
+
 .empty { color: var(--muted); padding: 2.5rem 0; text-align: center; font-family: var(--sans); font-size: 1.05rem; }
 
 /* --- small screens ------------------------------------------------------------ */

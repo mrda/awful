@@ -1500,7 +1500,44 @@ document.addEventListener("keydown", (event) => {
   konamiAt = 0;
   $("crows-crow").src ||= `${BASE}static/crow.jpg`; // fetched the first time only
   crowsDialog.showModal();
+  startStreamers();
 });
+crowsDialog.addEventListener("close", stopStreamers);
+
+// Crows-coloured streamers flow from the top of the screen to the bottom, over and over,
+// for as long as the crow is out.
+const STREAMER_COLOURS = ["#e21937", "#002b5c", "#ffd200"]; // red, blue and gold
+const streamers = $("streamers");
+
+function startStreamers() {
+  if (!streamers.showPopover || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const count = Math.round(Math.min(48, Math.max(20, window.innerWidth / 28)));
+  const ribbons = Array.from({ length: count }, (_, i) => {
+    const ribbon = h("span", {
+      class: "streamer",
+      style: {
+        "--x": `${((i + Math.random()) / count) * 100}%`,
+        "--w": `${8 + Math.random() * 8}px`,
+        "--t": `${3.2 + Math.random() * 2.6}s`, // to fall the height of the screen
+        "--d": `${Math.random() * 3}s`, // a staggered start, all from the top
+        "--s": `${0.5 + Math.random() * 0.6}s`, // to twist one way and back
+        "--r": `${-25 + Math.random() * 50}deg`,
+        color: STREAMER_COLOURS[i % STREAMER_COLOURS.length],
+      },
+    });
+    // A curly ribbon, drawn in the streamer's colour (no user data in this markup).
+    ribbon.innerHTML =
+      '<svg viewBox="0 0 12 120" preserveAspectRatio="none"><path d="M6 0 C 12 10, 12 20, 6 30 S 0 50, 6 60 S 12 80, 6 90 S 0 110, 6 120" /></svg>';
+    return ribbon;
+  });
+  streamers.replaceChildren(...ribbons);
+  if (!streamers.matches(":popover-open")) streamers.showPopover(); // shown after the dialog, so above it
+}
+
+function stopStreamers() {
+  if (streamers.hidePopover && streamers.matches(":popover-open")) streamers.hidePopover();
+  streamers.replaceChildren();
+}
 crowsDialog.addEventListener("click", (event) => {
   if (event.target === crowsDialog) crowsDialog.close(); // a click on the backdrop
 });
