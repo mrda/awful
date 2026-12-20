@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.11 | 2026-12-21 | Ladder ranks teams by premiership points only, ignoring percentage.                                                 |
 | 0.99.10 | 2026-12-21 | Form uses its last 12 games, not 8.                                                                                 |
 | 0.99.9  | 2026-12-20 | Retuning counts recent seasons more: a season counts half as much as one 3 seasons more recent.                     |
 | 0.99.8  | 2026-12-20 | Minor web cleanups.                                                                                                 |

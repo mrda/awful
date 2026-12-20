@@ -28,11 +28,13 @@ def conn(tmp_path):
     store(
         conn,
         [
-            # 2025 final ladder: Dogs 1st, Cats 2nd, Bees 3rd, Ants 4th.
+            # 2025 final ladder: Dogs 1st (3 wins), Cats 2nd (2), Bees 3rd (1), Ants 4th.
             game(2025, 1, DOGS, ANTS, 100, 10),
             game(2025, 1, CATS, BEES, 90, 30),
             game(2025, 2, DOGS, BEES, 100, 50),
             game(2025, 2, CATS, ANTS, 80, 60),
+            game(2025, 3, DOGS, CATS, 70, 60),
+            game(2025, 3, BEES, ANTS, 70, 60),
             game(2025, 25, ANTS, DOGS, 100, 1, is_final=2),  # finals don't count
             # 2026: Ants win round 2, Bees lose it.
             game(2026, 0, ANTS, BEES, 50, 40),
@@ -64,18 +66,27 @@ def test_first_rounds_use_last_seasons_final_ladder(conn, rnd):
 
 
 def test_later_rounds_use_ladder_going_into_the_round(conn):
-    # Going into round 2 (after rounds 0-1): Ants 1-0 (125%), Cats 1-0 (116.7%),
-    # Dogs 0-1 (85.7%), Bees 0-1 (80%).
-    assert tip(conn, 2026, 2, BEES, DOGS) == DOGS
+    # Going into round 2 (after rounds 0-1): Ants and Cats 1-0, Dogs and Bees 0-1.
+    assert tip(conn, 2026, 2, BEES, CATS) == CATS
     # Going into round 3 (after rounds 0-2): Ants 2-0 top, Bees 0-2 bottom.
     assert tip(conn, 2026, 3, BEES, ANTS) == ANTS
 
 
 def test_round_two_ignores_round_two_results(conn):
-    # Going into round 2: Ants 1-0 (125%), Cats 1-0 (116.7%), Dogs 0-1, Bees 0-1.
+    # Going into round 2: Ants and Cats both 1-0, so level: the home team is tipped.
     # Ants beat Cats in round 2, but the tip must not see that.
-    assert tip(conn, 2026, 2, CATS, ANTS) == ANTS
+    assert tip(conn, 2026, 2, CATS, ANTS) == CATS
     assert tip(conn, 2026, 3, CATS, ANTS) == ANTS
+
+
+def test_positions_ignore_percentage(conn):
+    # Going into round 2: Ants 1-0 (125%) and Cats 1-0 (116.7%) share 1st; Dogs 0-1
+    # (85.7%) and Bees 0-1 (80%) share 3rd. Level teams go to the home team.
+    matchup = Matchup(2026, 2, BEES, DOGS, "M.C.G.", game(2026, 2, BEES, DOGS).start)
+    assert LadderEngine(conn).positions(matchup) == {ANTS: 1, CATS: 1, DOGS: 3, BEES: 3}
+    assert tip(conn, 2026, 2, BEES, DOGS) == BEES
+    assert tip(conn, 2026, 2, DOGS, BEES) == DOGS
+    assert margin(conn, 2026, 2, BEES, DOGS) == 1
 
 
 def test_team_without_previous_season_ranks_last(conn):

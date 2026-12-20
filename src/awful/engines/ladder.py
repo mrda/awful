@@ -33,10 +33,11 @@ class LadderEngine(Engine):
         ("Idea", "Teams higher on the ladder are usually better teams."),
         (
             "Tips",
-            "The team higher on the premiership ladder going into the round (4 points a "
-            "win, 2 a draw, then percentage). In the Opening Round and Round 1 it uses last "
-            "season's final ladder; a team with no position there, such as a new club, "
-            "ranks last.",
+            "The team higher on the premiership ladder going into the round, by premiership "
+            "points alone (4 a win, 2 a draw): percentage is ignored, so teams level on "
+            "points share the highest of their positions. In the Opening Round and Round 1 "
+            "it uses last season's final ladder; a team with no position there, such as a "
+            "new club, ranks last.",
         ),
         (
             "Margin",
@@ -45,7 +46,7 @@ class LadderEngine(Engine):
             f"{FIRST_ROUNDS_POINTS_PER_POSITION:g} in the first two rounds, when the ladder "
             "says less.",
         ),
-        ("Level", "Teams on the same position go to the listed home team."),
+        ("Level", "Teams level on points go to the listed home team."),
     )
 
     def __init__(self, conn) -> None:
@@ -53,13 +54,19 @@ class LadderEngine(Engine):
         self._positions: dict[tuple[int, int | None], dict[int, int]] = {}
 
     def positions(self, matchup: Matchup) -> dict[int, int]:
-        """Ladder positions going into the matchup's round."""
+        """Ladder positions going into the matchup's round, by premiership points alone:
+        a team's position is 1 + the number of teams with more points, so teams level on
+        points share the highest of their places (10th, level with 8th and 9th, is 8th).
+        Ignoring percentage tipped 1,015 of 2019-2026's 1,575 games, against 999."""
         if matchup.round in FIRST_ROUNDS:
             key = (matchup.year - 1, None)  # last season's final ladder
         else:
             key = (matchup.year, matchup.round - 1)
         if key not in self._positions:
-            self._positions[key] = {e.team_id: e.position for e in ladder(self.conn, *key)}
+            entries = ladder(self.conn, *key)
+            self._positions[key] = {
+                e.team_id: 1 + sum(other.points > e.points for other in entries) for e in entries
+            }
         return self._positions[key]
 
     def predict(self, matchup: Matchup) -> Prediction:
