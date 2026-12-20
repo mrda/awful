@@ -1025,6 +1025,8 @@ function customLadder(tips, weights, year, number) {
   };
 }
 
+const sum = (weights) => Object.values(weights).reduce((a, b) => a + b, 0);
+
 // Whole percentages adding up to `total`: each rounded down, then the leftover points go
 // to the largest remainders.
 function whole(exact, total) {
@@ -1048,10 +1050,27 @@ function currentWeights() {
   return whole(Object.fromEntries(Object.entries(state.saved).map(([n, w]) => [n, (w * 100) / total])), 100);
 }
 
+// Random whole-percentage weights for `names`, totalling exactly 100. Up to a third of
+// the engines (rounded down) get 0%; every other engine gets at least 1%.
+function randomWeights(names, random = Math.random) {
+  const zeros = Math.floor(random() * (Math.floor(names.length / 3) + 1));
+  const shuffled = [...names];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const live = shuffled.slice(zeros);
+  // 1% each, then the rest shared out in random proportions (exponential draws make every
+  // split equally likely).
+  const draws = Object.fromEntries(live.map((n) => [n, -Math.log(1 - random())]));
+  const total = sum(draws) || 1;
+  const rest = 100 - live.length;
+  const shares = whole(Object.fromEntries(live.map((n) => [n, (draws[n] * rest) / total])), rest);
+  return Object.fromEntries(names.map((n) => [n, live.includes(n) ? shares[n] + 1 : 0]));
+}
+
 let weightsOrder = []; // engine names, heaviest saved weight first, fixed while open
 let redraw = 0; // a pending re-render of the round
-
-const sum = (weights) => Object.values(weights).reduce((a, b) => a + b, 0);
 
 // Points not given to any engine: lowering a slider frees them, raising one uses them up.
 function unassigned(weights) {
@@ -1116,6 +1135,13 @@ function moveWeight(name, value) {
   redraw = requestAnimationFrame(() => state.detail && render(state.detail));
 }
 
+function randomiseWeights() {
+  const weights = randomWeights(Object.keys(state.saved));
+  saveWeights(weights);
+  weightRows(weights);
+  if (state.detail) render(state.detail);
+}
+
 function resetWeights() {
   saveWeights(null);
   weightRows(currentWeights());
@@ -1125,6 +1151,7 @@ function resetWeights() {
 $("weights-open").addEventListener("click", openWeights);
 $("weights-close").addEventListener("click", () => weightsDialog.close());
 $("weights-reset").addEventListener("click", resetWeights);
+$("weights-random").addEventListener("click", randomiseWeights);
 weightsDialog.addEventListener("click", (event) => {
   if (event.target === weightsDialog) weightsDialog.close(); // a click on the backdrop
 });

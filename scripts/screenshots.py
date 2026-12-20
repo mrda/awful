@@ -72,13 +72,15 @@ SITE_VIEWS = {
     "team": "2021/6/#team",  # the first team's pop-up
     "weights": "2021/6/#weights",  # the Consensus dialog
     "unassigned": "2021/6/#unassigned",  # the Consensus dialog with points unassigned
+    "randomised": "2021/6/#randomised",  # the Consensus dialog after Randomise!
     "custom": "2021/6/#custom",  # the round with Home Ground's 10% moved to Ground Advantage
     "custom-results": "2021/6/#custom-results",  # then Tipping Results with those weights
     "custom-ladder": "2027/6/#custom-ladder",  # and a predicted ladder with them
 }
 # Added to the screenshot copies of two rounds' pages: #results, #ladder, #team, #weights
 # or #menu opens that dialog (or the menu) once the round has loaded, so the dialogs can be captured
-# too; #unassigned frees some points in the Consensus dialog; #custom moves Home Ground's
+# too; #unassigned frees some points in the Consensus dialog and #randomised presses
+# Randomise! there; #custom moves Home Ground's
 # weight to Ground Advantage and closes it, and #custom-results or #custom-ladder then
 # opens that dialog.
 OPEN_DIALOG = """<script type="module">
@@ -99,7 +101,12 @@ function customise() {
   move("ground-advantage", 10);
   document.getElementById("weights-close").click();
 }
-if (which === "unassigned") {
+if (which === "randomised") {
+  setTimeout(() => {
+    document.getElementById("weights-open").click();
+    document.getElementById("weights-random").click();
+  }, 3000);
+} else if (which === "unassigned") {
   setTimeout(() => {
     document.getElementById("weights-open").click();
     move("home-ground", 0); // 10 points left unassigned
@@ -113,7 +120,7 @@ if (which === "unassigned") {
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 # Also shot at a laptop's screen size, to check they fit without scrolling.
-LAPTOP_VIEWS = {"weights", "unassigned"}
+LAPTOP_VIEWS = {"weights", "unassigned", "randomised"}
 LAPTOP = (1440, 900)
 
 

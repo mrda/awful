@@ -209,7 +209,7 @@
 
     <dialog class="ladder-dialog weights-dialog" id="weights-dialog" aria-labelledby="weights-title" aria-describedby="weights-label">
       <div class="ladder-head">
-        <h2 id="weights-title">Consensus weights</h2>
+        <h2 id="weights-title">Consensus Weights</h2>
         <p id="weights-label" class="muted">How much each engine counts. Lower one to free up points, then give them to another.</p>
         <button type="button" class="ladder-close" id="weights-close" aria-label="Close">✕</button>
       </div>
@@ -219,7 +219,10 @@
           <p class="weights-total">Unassigned <strong id="weights-unassigned">0%</strong></p>
           <p class="weights-status" id="weights-status" aria-live="polite"></p>
         </div>
-        <button type="button" class="button weights-reset" id="weights-reset">Reset to default weights</button>
+        <div class="weights-actions">
+          <button type="button" class="button weights-random" id="weights-random">Randomise!</button>
+          <button type="button" class="button weights-reset" id="weights-reset">Reset to default weights</button>
+        </div>
       </div>
       <p class="weights-note muted">Saved in this browser only. Your weights change every round's tips and scores,
         the predicted Ladder and Tipping Results.</p>

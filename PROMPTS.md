@@ -511,3 +511,9 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 248. Change "Reset to awful's weights" to "Reset to the default weights"
 
 249. Let's rename the branch to "next-version". And let's bump the version number, commit, and push all of that. Then merge back into main.
+
+250. Let's add a "Randomise!" button to the Consensus Weights popup (Please capitalise "Weights" on the popup too). When this new button is pressed it randomises the prediction engine weights, while still obeyiong the 100% in total rule. Up to a third of the engines can have a zero value, but no more. The colour of the randomise button should be a rainbow gradient, just for fun.
+
+251. What's the current version number on uncommitted changes?
+
+252. Bump to 0.99.4, commit and push main.

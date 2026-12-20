@@ -432,6 +432,20 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .weights-status { margin-top: 0.15rem; font-size: 0.78rem; color: var(--muted); }
 .weights-status:empty { display: none; }
 .weights-reset:disabled { opacity: 0.45; cursor: default; }
+.weights-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+/* Randomise!: a rainbow, just for fun. It drifts along while hovered. */
+.button.weights-random {
+  background: linear-gradient(90deg, #e8202a, #f7811d, #f4c20d, #2fb34a, #1aa6d9, #3d5bd9, #9b3fd1, #e8202a) 0 0 / 200% 100%;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  transition: transform 150ms ease, box-shadow 150ms ease, background-position 900ms ease;
+}
+.button.weights-random:hover { background-position: 100% 0; }
+.button.weights-random:active { transform: translateY(0) scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .button.weights-random { transition: none; }
+}
 .weights-note { padding: 0 1.4rem 0.9rem; font-size: 0.78rem; line-height: 1.4; }
 
 /* Custom weights in use: a dot on the masthead button, and a chip on the round. */
@@ -464,6 +478,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .weight-name { grid-column: 1 / -1; }
   .weight-slider { grid-column: 1; }
   .weights-foot { flex-wrap: wrap; }
+  .weights-actions { justify-content: flex-start; }
 }
 
 /* The team pop-up (R46): a team's form going into a game. */
