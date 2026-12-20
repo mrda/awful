@@ -115,6 +115,9 @@ def _form(f: Form, game: Game, teams: dict[int, Team], ladder_size: int) -> dict
             "opponent": team(r.opponent_id),
             "points_for": r.points_for,
             "points_against": r.points_against,
+            # Goals and behinds, each [goals, behinds] or None when unknown.
+            "shots_for": list(r.shots_for) if r.shots_for else None,
+            "shots_against": list(r.shots_against) if r.shots_against else None,
             "result": r.result,
         }
 
@@ -148,6 +151,18 @@ def _form(f: Form, game: Game, teams: dict[int, Team], ladder_size: int) -> dict
     }
 
 
+def _score(game: Game) -> dict:
+    """Each team's points, and its goals and behinds when known (None otherwise)."""
+    return {
+        "home": game.hscore,
+        "away": game.ascore,
+        "home_goals": game.hgoals,
+        "home_behinds": game.hbehinds,
+        "away_goals": game.agoals,
+        "away_behinds": game.abehinds,
+    }
+
+
 def _game(info: GameInfo, forms: dict[str, dict] | None = None) -> dict:
     game: Game = info.game
     scored = info.status != "upcoming"
@@ -161,7 +176,7 @@ def _game(info: GameInfo, forms: dict[str, dict] | None = None) -> dict:
         "venue": game.venue,
         "home": _team(info.home),
         "away": _team(info.away),
-        "score": {"home": game.hscore, "away": game.ascore} if scored else None,
+        "score": _score(game) if scored else None,
         "winner": _team(info.winner),
         "is_draw": info.is_draw,
         "margin": info.margin,

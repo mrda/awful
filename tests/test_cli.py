@@ -102,8 +102,16 @@ def test_round_with_year(squiggle):
     result = runner.invoke(app, ["round", "2026", "0"], env={"COLUMNS": "120"})
     assert result.exit_code == 0, result.output
     assert "2026 · Opening Round" in result.output
-    assert "Sydney" in result.output and "132–69" in result.output and "SYD by 63" in result.output
+    assert "Sydney" in result.output and "SYD by 63" in result.output
+    assert "20.12 (132)  –  10.9 (69)" in result.output
     assert all(name in result.output for name in ("Ladder", "Home Ground", "Streak", "Break"))
+
+
+def test_round_drops_goals_and_behinds_when_narrow(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["round", "2026", "0"], env={"COLUMNS": "60"})
+    assert result.exit_code == 0, result.output
+    assert "132–69" in result.output and "20.12" not in result.output
 
 
 def test_round_without_year_uses_season_being_shown(squiggle, monkeypatch):

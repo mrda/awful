@@ -561,8 +561,21 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .recent-main { display: flex; flex-direction: column; min-width: 0; }
 .recent-main strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-meta { font-size: 0.8rem; color: var(--muted); }
-.recent-score { font-family: var(--sans); font-weight: 700; font-variant-numeric: tabular-nums; }
-.is-l .recent-score { color: var(--muted); }
+/* The team's score, with its opponent's smaller beneath: "10.11 (71)" over "10.9 (69)". */
+.recent-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.recent-for, .recent-against { display: inline-flex; align-items: baseline; gap: 0.25rem; }
+.recent-score .score-gb { font-size: 0.85em; font-weight: 600; }
+.recent-against { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.is-l .recent-for { color: var(--muted); }
 .recent-empty { padding: 0.6rem 0; }
 .team-note { margin: 0.9rem 0 1rem; font-size: 0.8rem; }
 
@@ -1158,6 +1171,19 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 .vs { color: var(--muted); font-weight: 600; }
 .score.is-live { color: var(--accent); }
+/* "9.11 (65) – 15.14 (104)": goals and behinds smaller, then the points. */
+.score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.score-side { display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.score-gb { font-size: 0.62em; font-weight: 600; color: var(--muted); }
+.score.is-live .score-gb { color: inherit; opacity: 0.8; }
+.score-side.is-loser .score-pts { opacity: 0.5; }
+.score-dash { color: var(--muted); font-weight: 600; }
 
 .card-foot {
   display: flex;
@@ -1383,7 +1409,13 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .matchup { grid-template-columns: 1fr auto; gap: 0.5rem 0.75rem; }
   .team:first-child { grid-column: 1; grid-row: 1; }
   .team:last-child { grid-column: 1; grid-row: 2; justify-content: flex-start; text-align: left; }
-  .vs, .score { grid-column: 2; grid-row: 1 / 3; min-width: 3.5rem; font-size: 1.25rem; }
+  .vs { grid-column: 2; grid-row: 1 / 3; min-width: 3.5rem; font-size: 1.25rem; }
+  /* Each team's score on its own row, beside its name. */
+  .score { display: contents; font-size: 1.25rem; }
+  .score-dash { display: none; }
+  .score-side { grid-column: 2; justify-self: end; font-size: 1.25rem; }
+  .score-home { grid-row: 1; }
+  .score-away { grid-row: 2; }
   .badge { width: 2.2rem; height: 2.2rem; }
 }
 

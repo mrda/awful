@@ -35,6 +35,8 @@ class Result:
     points_for: int
     points_against: int
     result: Literal["W", "L", "D"]
+    shots_for: tuple[int, int] | None = None  # (goals, behinds), None when unknown
+    shots_against: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +56,11 @@ def _result(game: Game, team_id: int) -> Result:
     scored, conceded = (game.hscore, game.ascore) if home else (game.ascore, game.hscore)
     outcome = "W" if scored > conceded else "L" if scored < conceded else "D"
     opponent = game.ateam_id if home else game.hteam_id
-    return Result(game, opponent, scored, conceded, outcome)
+    shots = game.goals_behinds
+    if shots is None:
+        return Result(game, opponent, scored, conceded, outcome)
+    ours, theirs = shots if home else (shots[1], shots[0])
+    return Result(game, opponent, scored, conceded, outcome, ours, theirs)
 
 
 def _record(games: list[Game], team_id: int) -> Record:

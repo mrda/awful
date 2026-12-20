@@ -529,3 +529,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 257. One idea I had was to consider DreamTeam (DT) and SuperCoach (SC) points for players, which is available here: https://www.fanfooty.com.au/coach/statmachine.php What if you looked at the top 10 or 15 players per club and see if there is a correlation between teams with higher DT/SC points and win/loss prediction.
 
 258. How about this data source: https://www.legz.com.au/afl/players/stats/fantasy-points Could we use that?
+
+259. Let's build T1 - a prediction engine built on scoring shots data. I approve doing a once-off pull down of scoring shots data from Squiggle. And then I'd like the standard "Goals-Behinds (Points)" scoring to be displayed.

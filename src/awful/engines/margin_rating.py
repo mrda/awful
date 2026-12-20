@@ -65,6 +65,11 @@ class MarginRatingEngine(Engine):
         ("Tips", "The higher-rated team once the ground is allowed for, by the difference."),
     )
 
+    # How strongly ratings are pulled towards their prior, and how much of last season's
+    # rating carries over: the module constants, which a subclass may replace.
+    prior_games = PRIOR_GAMES
+    carry_over = CARRY_OVER
+
     def __init__(self, conn) -> None:
         super().__init__(conn)
         self._names = {t.id: t.name for t in db.teams(conn)}
@@ -86,6 +91,10 @@ class MarginRatingEngine(Engine):
 
     # --- ratings ---------------------------------------------------------------
 
+    def margin(self, game: Game) -> float:
+        """The home team's margin in a completed game, as the ratings learn from it."""
+        return game.hscore - game.ascore
+
     def _season(self, year: int) -> list[Game]:
         if self._games is None:
             self._games = {}
@@ -106,7 +115,7 @@ class MarginRatingEngine(Engine):
             return {}
         fit = self._grounds.season_start(year) if self._grounds is not None else None
         final = self._solve(year - 1, len(last), fit)
-        return {team: CARRY_OVER * r for team, r in final.items()}
+        return {team: self.carry_over * r for team, r in final.items()}
 
     def _solve(self, year: int, count: int, fit: Fit | None) -> dict[int, float]:
         """Ratings from the first `count` completed games of `year`, and the prior."""
@@ -121,15 +130,15 @@ class MarginRatingEngine(Engine):
         index = {team: i for i, team in enumerate(teams)}
         n = len(teams)
         # Normal equations of a ridge regression: margin = r_home - r_away + ground,
-        # with each rating pulled towards its prior by PRIOR_GAMES games' worth.
+        # with each rating pulled towards its prior by prior_games games' worth.
         matrix = [[0.0] * n for _ in range(n)]
         rhs = [0.0] * n
         for i, team in enumerate(teams):
-            matrix[i][i] = PRIOR_GAMES
-            rhs[i] = PRIOR_GAMES * prior.get(team, 0.0)
+            matrix[i][i] = self.prior_games
+            rhs[i] = self.prior_games * prior.get(team, 0.0)
         for g in games:
             h, a = index[g.hteam_id], index[g.ateam_id]
-            residual = g.hscore - g.ascore - self.advantage(g.hteam_id, g.ateam_id, g.venue, fit)
+            residual = self.margin(g) - self.advantage(g.hteam_id, g.ateam_id, g.venue, fit)
             matrix[h][h] += 1
             matrix[a][a] += 1
             matrix[h][a] -= 1

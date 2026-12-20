@@ -116,3 +116,18 @@ def test_needs_sync(conn):
     run(conn, OFF_SEASON)
     assert not needs_sync(conn, now=OFF_SEASON + timedelta(minutes=30))
     assert needs_sync(conn, now=OFF_SEASON + timedelta(hours=2))
+
+
+def test_update_refetches_seasons_stored_without_goals_and_behinds(conn):
+    run(conn, OFF_SEASON)
+    # As if 2026 was stored before goals and behinds were kept.
+    conn.execute("UPDATE games SET hgoals = NULL, hbehinds = NULL WHERE year = 2026")
+    conn.commit()
+    requests = []
+    run(conn, OFF_SEASON + timedelta(days=1), requests)
+    assert 2026 in requested_years(requests)
+    assert db.has_shots(conn, 2026)
+    # Once only: the next update leaves it alone.
+    requests = []
+    run(conn, OFF_SEASON + timedelta(days=2), requests)
+    assert 2026 not in requested_years(requests)

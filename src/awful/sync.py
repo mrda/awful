@@ -37,7 +37,8 @@ def sync(
 
     Fetches the current season and next season's fixture (if published), plus any of the
     last HISTORY_SEASONS completed seasons not already stored in full. Completed seasons
-    already stored are never re-fetched. Each season is committed as it arrives, so an
+    already stored are never re-fetched, except once if they were stored without goals
+    and behinds. Each season is committed as it arrives, so an
     interrupted load resumes where it left off.
 
     Network failures are reported in the result rather than raised; whatever was stored
@@ -48,7 +49,7 @@ def sync(
     result = SyncResult()
 
     def fetch(season: int) -> None:
-        if db.is_season_complete(conn, season):
+        if db.is_season_complete(conn, season) and db.has_shots(conn, season):
             return
         if on_season:
             on_season(season)

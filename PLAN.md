@@ -398,6 +398,14 @@ Every idea is judged by the walk-forward score (R39), against the H3 baseline: *
 
 ## Milestones (proposed)
 
-- **T1 — Scoring shots data.** Migration and re-fetch of history (with approval), plus tests with saved fixtures.
+- **T1 — Scoring shots (done: engine kept at 0%).** Schema 5 stores goals and behinds; the next sync re-fetches completed seasons stored without them, once (done for `data/awful.db`, with approval). The Scoring Shots engine (R50), and scores shown as goals.behinds (points) in the CLI and on the web (R49).
 - **T2 — Experiments.** Try ideas 1–6 one at a time, walk-forward, recording each result in a Results table here.
 - **T3 — Keep what wins.** Turn on only what beats the baseline; update SPEC.md, the engine explanations, README, screenshots and the changelog.
+
+## Results (T1)
+
+Scoring Shots is Margin Rating learning from a blend of the real margin and the scoring-shot margin (goals + behinds, at 3.6 points a shot, the 2017–2026 average).
+
+- **Grid search, 2018–2026, 1,773 games** (the engine on its own, as Margin Rating's constants were chosen): shots share 0, ½ or 1; prior 6, 9, 12 or 18 games; carry-over 0.4, 0.6 or 0.8; then a finer grid around the best. Best: **½ shots, prior 6, carry-over 0.8: 1,248 correct, margin error 25.9** against Margin Rating's 1,249 and 26.2. Nearby settings scored 1,244–1,249, so the result is a plateau, not a lucky point. Pure shots did worse (1,238 at best), as did shots with Margin Rating's own constants (1,230).
+- **Walk-forward consensus, 2019–2026, 1,575 games:** baseline 1,102 (70.0%); with Scoring Shots added 1,103; with Scoring Shots instead of Margin Rating 1,092.
+- **Outcome:** shots help margins slightly but not tips, and Scoring Shots mostly agrees with Margin Rating, so it adds little to the vote. It's registered with a 0% default weight, shown and scored like Ground Advantage. Re-check as seasons are added, and try shots in Elo and Form under T2.

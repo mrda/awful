@@ -18,7 +18,16 @@ def db_path(tmp_path):
     upcoming. Ants are the stronger team, so the consensus gets the played games right."""
     path = tmp_path / "awful.db"
     conn = db.connect(path)
-    live = replace(game(2026, 3, CATS, DOGS), hscore=40, ascore=30, complete=55)
+    live = replace(
+        game(2026, 3, CATS, DOGS),
+        hscore=40,
+        ascore=30,
+        complete=55,
+        hgoals=6,
+        hbehinds=4,
+        agoals=4,
+        abehinds=6,
+    )
     games = [
         game(2026, 1, ANTS, BEES, 100, 60),
         game(2026, 1, CATS, DOGS, 70, 70),  # a draw
@@ -61,7 +70,15 @@ def test_played_round_has_results_and_ticks(client):
     assert body["played"] == 2 and body["total"] == 2
     ants = next(g for g in body["games"] if g["home"]["id"] == ANTS)
     assert ants["status"] == "played"
-    assert ants["score"] == {"home": 100, "away": 60}
+    # Goals and behinds weren't stored for this game: points only.
+    assert ants["score"] == {
+        "home": 100,
+        "away": 60,
+        "home_goals": None,
+        "home_behinds": None,
+        "away_goals": None,
+        "away_behinds": None,
+    }
     assert ants["winner"]["id"] == ANTS and ants["margin"] == 40
     assert ants["consensus"]["correct"] is True
     assert [e["name"] for e in ants["engines"]][0] == "Margin Rating"  # heaviest first
@@ -77,7 +94,14 @@ def test_live_game_shows_score_without_a_verdict(client):
     body = client.get("/api/rounds/2026/3").json()
     (live,) = body["games"]
     assert live["status"] == "live"
-    assert live["score"] == {"home": 40, "away": 30}
+    assert live["score"] == {
+        "home": 40,
+        "away": 30,
+        "home_goals": 6,
+        "home_behinds": 4,
+        "away_goals": 4,
+        "away_behinds": 6,
+    }
     assert live["consensus"]["correct"] is None
     assert all(e["tip"] is None or e["tip"]["correct"] is None for e in live["engines"])
 

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+from dataclasses import replace
+
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 
@@ -55,6 +57,19 @@ def test_last_three_results_newest_first_across_seasons(conn):
         (2, CATS, 50, 100, "L"),
         (1, DOGS, 90, 60, "W"),
     ]
+
+
+def test_results_have_goals_and_behinds_from_the_teams_side(conn):
+    # Cats 12.10 (82) beat Ants 10.8 (68) at home.
+    played = replace(
+        game(2026, 1, CATS, ANTS, 82, 68), hgoals=12, hbehinds=10, agoals=10, abehinds=8
+    )
+    unknown = game(2026, 2, ANTS, DOGS, 90, 60)
+    this = game(2026, 3, ANTS, BEES)
+    store(conn, [played, unknown, this])
+    newer, older = form(conn, this, ANTS).recent
+    assert (newer.shots_for, newer.shots_against) == (None, None)
+    assert (older.shots_for, older.shots_against) == ((10, 8), (12, 10))
 
 
 @pytest.mark.parametrize("rnd", [0, 1, 2])

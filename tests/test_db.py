@@ -125,3 +125,41 @@ def test_engine_weights_persist(tmp_path):
     conn = db.connect(path)
     assert db.engine_weights(conn) == {"Ladder": 55.0, "Home Ground": 45.0}
     conn.close()
+
+
+def test_goals_and_behinds_round_trip(conn):
+    db.replace_season(conn, 2026, games(2026))
+    game = db.season_games(conn, 2026)[0]
+    assert game.has_shots
+    assert game.hgoals * 6 + game.hbehinds == game.hscore
+    assert game.agoals * 6 + game.abehinds == game.ascore
+    assert db.has_shots(conn, 2026)
+
+
+def test_has_shots_false_for_seasons_stored_without_them(conn):
+    db.replace_season(conn, 2026, [dataclasses.replace(g, hgoals=None) for g in games(2026)])
+    assert not db.has_shots(conn, 2026)
+    # Unplayed games have no goals or behinds yet, and don't count.
+    unplayed = [dataclasses.replace(g, hgoals=None) for g in games(2027)]
+    db.replace_season(conn, 2027, unplayed)
+    assert db.has_shots(conn, 2027)
+
+
+def test_migration_adds_goals_and_behinds(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    for version in range(1, 5):
+        db._MIGRATIONS[version](old)
+    old.execute("PRAGMA user_version = 4")
+    old.execute(
+        "INSERT INTO games VALUES (1, 2019, 1, 'Round 1', 0, 0, 'M.C.G.', 1, 2, 80, 70, 100, 1, '')"
+    )
+    old.commit()
+    old.close()
+    conn = db.connect(path)
+    game = db.season_games(conn, 2019)[0]
+    assert (game.hscore, game.hgoals, game.has_shots) == (80, None, False)
+    assert not db.has_shots(conn, 2019)
+    conn.close()

@@ -238,3 +238,16 @@ def test_engines_listed_by_consensus_weight():
     assert engine_lines == ["Elo", "Ladder", "Break"]
     tally = out.split("Tips this round")[1]
     assert tally.index("Elo") < tally.index("Ladder") < tally.index("Break")
+
+
+def test_scores_show_goals_and_behinds_with_the_dashes_lined_up():
+    first = replace(played(76, 64), hgoals=12, hbehinds=4, agoals=8, abehinds=16)
+    second = replace(played(102, 99), id=2, hgoals=15, hbehinds=12, agoals=16, abehinds=3)
+    out = render(Round(2026, 1, "Round 1", [first, second]), 120)
+    lines = [line for line in out.splitlines() if "(76)" in line or "(102)" in line]
+    assert "12.4 (76)  –  8.16 (64)" in lines[0]
+    assert "15.12 (102)  –  16.3 (99)" in lines[1]
+    assert lines[0].index("–") == lines[1].index("–")
+    # Too narrow for goals and behinds: points only.
+    narrow = render(Round(2026, 1, "Round 1", [first, second]), 40)
+    assert "76–64" in narrow and "12.4" not in narrow

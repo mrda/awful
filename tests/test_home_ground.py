@@ -56,6 +56,7 @@ def test_engine_order():
         "Form",
         "Percentage",
         "Ground Advantage",
+        "Scoring Shots",
     ]
 
 

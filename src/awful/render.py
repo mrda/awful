@@ -61,13 +61,34 @@ def _team(info: GameInfo, *, home: bool, short: bool) -> Text:
     return Text(name)
 
 
-def _score(info: GameInfo) -> Text:
+def _score(info: GameInfo, *, goals: bool = True) -> list[Text]:
+    """The score cells: with `goals`, three ("9.11 (65)", "–", "15.14 (104)") so the
+    dashes line up down the round; without, one ("65–104"). "v" before the game."""
     game = info.game
-    if info.status == "live":
-        return Text(f"{game.hscore}–{game.ascore}", style=ACCENT)
-    if info.status == "upcoming":
-        return Text("v", style="dim")
-    return Text(f"{game.hscore}–{game.ascore}", style="bold")
+    upcoming = info.status == "upcoming"
+    style = ACCENT if info.status == "live" else "bold"
+    if not goals:
+        if upcoming:
+            return [Text("v", style="dim")]
+        return [Text(f"{game.hscore}–{game.ascore}", style=style)]
+    if upcoming:
+        return [Text(), Text("v", style="dim"), Text()]
+    shots = game.goals_behinds
+    if shots is None:
+        return [
+            Text(str(game.hscore), style=style),
+            Text("–", style=style),
+            Text(str(game.ascore), style=style),
+        ]
+    (hg, hb), (ag, ab) = shots
+
+    def side(goals: int, behinds: int, points: int) -> Text:
+        text = Text(f"{goals}.{behinds} ", style=style)
+        text.stylize("not bold", 0, len(text) - 1)
+        text.append(f"({points})")
+        return text
+
+    return [side(hg, hb, game.hscore), Text("–", style=style), side(ag, ab, game.ascore)]
 
 
 def _result(info: GameInfo) -> Text:
@@ -105,9 +126,12 @@ def _round_table(
     show_venue: bool,
     short: bool,
     show_result: bool,
+    goals: bool = True,
 ) -> Table:
     engine_names = info.engine_names
     show_result = show_result and any(g.status != "upcoming" for g in info.games)
+    # Goals and behinds only when some game has them: older databases may have none.
+    goals = goals and any(g.game.goals_behinds is not None for g in info.games)
     table = Table(
         box=None,
         show_header=bool(engine_names),
@@ -117,7 +141,12 @@ def _round_table(
     )
     table.add_column(no_wrap=True, min_width=11)
     table.add_column(justify="right", no_wrap=True)
-    table.add_column(justify="center", no_wrap=True, min_width=7)
+    if goals:
+        table.add_column(justify="right", no_wrap=True)
+        table.add_column(justify="center", no_wrap=True)
+        table.add_column(no_wrap=True)
+    else:
+        table.add_column(justify="center", no_wrap=True, min_width=7)
     table.add_column(no_wrap=True)
     if show_result:
         table.add_column(no_wrap=True, min_width=9)
@@ -136,11 +165,11 @@ def _round_table(
     ) -> None:
         cells: list[Text] = [first]
         if game is None:
-            cells += [Text(), Text(), Text()]
+            cells += [Text()] * (5 if goals else 3)
         else:
             cells += [
                 _team(game, home=True, short=short),
-                _score(game),
+                *_score(game, goals=goals),
                 _team(game, home=False, short=short),
             ]
         if show_result:
@@ -190,8 +219,10 @@ def round_view(
 ) -> RenderableType:
     """A round's games with the engines' consensus tip, and each engine's tip beneath (R6).
 
-    The layout degrades to fit the terminal: first the venue is dropped, then team names
-    are abbreviated, then the result column goes (scores and ✓/✗ still show the outcome).
+    Played games show "G.B (P)" scores, e.g. "9.11 (65) – 15.14 (104)". The layout
+    degrades to fit the terminal: first the venue is dropped, then team names are
+    abbreviated, then scores drop their goals and behinds, then the result column goes
+    (scores and ✓/✗ still show the outcome).
     Engines are listed by consensus weight, heaviest first (ties keep their given order).
     """
     info = round_info(rnd, teams, predictions, engine_names, weights)
@@ -200,7 +231,8 @@ def round_view(
         {"show_venue": True, "short": False, "show_result": True},
         {"show_venue": False, "short": False, "show_result": True},
         {"show_venue": False, "short": True, "show_result": True},
-        {"show_venue": False, "short": True, "show_result": False},
+        {"show_venue": False, "short": True, "show_result": True, "goals": False},
+        {"show_venue": False, "short": True, "show_result": False, "goals": False},
     ]
     unbounded = console.options.update_width(10_000)
     for layout in layouts:

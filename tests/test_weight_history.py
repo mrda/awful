@@ -34,7 +34,7 @@ def defaults():
 
 
 def test_migration_adds_the_history_table(conn):
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION == 4
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
     assert db.weight_snapshots(conn) == []
 
 

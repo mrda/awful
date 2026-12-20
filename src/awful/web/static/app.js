@@ -520,6 +520,31 @@ function liveChip() {
   return h("span", { class: "chip chip-snapshot" }, `Score at ${melbourne(state.built, { hour: "numeric", minute: "2-digit" })}`);
 }
 
+// A score written the standard way, goals.behinds (points): "9.11 (65)". Points alone
+// when the goals and behinds aren't known.
+function scoreParts(goals, behinds, points) {
+  if (goals === null || goals === undefined || behinds === null || behinds === undefined) {
+    return [h("span", { class: "score-pts" }, String(points))];
+  }
+  return [h("span", { class: "score-gb" }, `${goals}.${behinds}`), h("span", { class: "score-pts" }, `(${points})`)];
+}
+
+function gameScore(game, live, decided) {
+  const { score } = game;
+  const side = (which, goals, behinds, points) => {
+    const team = game[which];
+    const outcome = !decided || !team ? "" : game.winner?.id === team.id ? " is-winner" : " is-loser";
+    return h("span", { class: `score-side score-${which}${outcome}` }, ...scoreParts(goals, behinds, points));
+  };
+  return h(
+    "div",
+    { class: `score${live ? " is-live" : ""}` },
+    side("home", score.home_goals, score.home_behinds, score.home),
+    h("span", { class: "score-dash", "aria-hidden": "true" }, "–"),
+    side("away", score.away_goals, score.away_behinds, score.away),
+  );
+}
+
 function gameCard(game) {
   const played = game.status === "played";
   const live = game.status === "live";
@@ -537,9 +562,7 @@ function gameCard(game) {
     loser: decided && game.winner?.id !== game.away.id,
   }) : h("span", { class: "team team-tbc" }, "TBC");
 
-  const centre = game.score
-    ? h("div", { class: `score${live ? " is-live" : ""}` }, `${game.score.home}–${game.score.away}`)
-    : h("div", { class: "vs" }, "v");
+  const centre = game.score ? gameScore(game, live, decided) : h("div", { class: "vs" }, "v");
 
   const tip = game.consensus;
   const pill = tip
@@ -1237,7 +1260,13 @@ function resultList(results, year, { opponent = true, empty }) {
           h("strong", {}, opponent ? `v ${r.opponent ? r.opponent.display : "?"}` : when(r)),
           h("span", { class: "recent-meta" }, opponent ? `${when(r)} · ${r.venue}` : r.venue),
         ),
-        h("span", { class: "recent-score" }, `${r.points_for}–${r.points_against}`),
+        // The team's score above its opponent's, each as goals.behinds (points).
+        h(
+          "span",
+          { class: "recent-score" },
+          h("span", { class: "recent-for" }, ...scoreParts(r.shots_for?.[0], r.shots_for?.[1], r.points_for)),
+          h("span", { class: "recent-against" }, ...scoreParts(r.shots_against?.[0], r.shots_against?.[1], r.points_against)),
+        ),
       ),
     ),
   );

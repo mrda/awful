@@ -55,6 +55,12 @@ class Game:
     complete: int  # percentage complete, 0-100
     winner_id: int | None  # None if unplayed or drawn
     updated: str
+    # Goals and behinds (scoring shots = goals + behinds); None before the game starts,
+    # or when Squiggle didn't give them.
+    hgoals: int | None = None
+    hbehinds: int | None = None
+    agoals: int | None = None
+    abehinds: int | None = None
 
     @property
     def is_complete(self) -> bool:
@@ -63,6 +69,19 @@ class Game:
     @property
     def is_draw(self) -> bool:
         return self.is_complete and self.hscore == self.ascore
+
+    @property
+    def goals_behinds(self) -> tuple[tuple[int, int], tuple[int, int]] | None:
+        """((home goals, behinds), (away goals, behinds)), or None if not known."""
+        hg, hb, ag, ab = self.hgoals, self.hbehinds, self.agoals, self.abehinds
+        if hg is None or hb is None or ag is None or ab is None:
+            return None
+        return (hg, hb), (ag, ab)
+
+    @property
+    def has_shots(self) -> bool:
+        """Whether both teams' goals and behinds are known."""
+        return self.goals_behinds is not None
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Game:
@@ -81,6 +100,10 @@ class Game:
             complete=data["complete"],
             winner_id=data["winnerteamid"],
             updated=data["updated"],
+            hgoals=data.get("hgoals"),
+            hbehinds=data.get("hbehinds"),
+            agoals=data.get("agoals"),
+            abehinds=data.get("abehinds"),
         )
 
 

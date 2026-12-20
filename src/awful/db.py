@@ -13,7 +13,7 @@ from pathlib import Path
 from awful.squiggle import Game, Team
 from awful.venues import ALIASES, canonical
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _SCHEMA_V1 = """
 CREATE TABLE teams (
@@ -80,11 +80,21 @@ CREATE TABLE weight_history (
 );
 """
 
+# Goals and behinds, for scoring shots and "G.B (P)" scores. Seasons stored before this
+# have none: the next sync re-fetches them once (see has_shots).
+_SCHEMA_V5 = """
+ALTER TABLE games ADD COLUMN hgoals INTEGER;
+ALTER TABLE games ADD COLUMN hbehinds INTEGER;
+ALTER TABLE games ADD COLUMN agoals INTEGER;
+ALTER TABLE games ADD COLUMN abehinds INTEGER;
+"""
+
 _MIGRATIONS = {
     1: lambda conn: conn.executescript(_SCHEMA_V1),
     2: _canonicalise_venues,
     3: lambda conn: conn.execute(_SCHEMA_V3),
     4: lambda conn: conn.executescript(_SCHEMA_V4),
+    5: lambda conn: conn.executescript(_SCHEMA_V5),
 }
 
 
@@ -225,6 +235,10 @@ _GAME_COLUMNS = (
     "complete",
     "winner_id",
     "updated",
+    "hgoals",
+    "hbehinds",
+    "agoals",
+    "abehinds",
 )
 
 
@@ -244,6 +258,10 @@ def _game_params(g: Game) -> dict:
         "complete": g.complete,
         "winner_id": g.winner_id,
         "updated": g.updated,
+        "hgoals": g.hgoals,
+        "hbehinds": g.hbehinds,
+        "agoals": g.agoals,
+        "abehinds": g.abehinds,
     }
 
 
@@ -285,6 +303,10 @@ def _row_to_game(row: sqlite3.Row) -> Game:
         complete=row["complete"],
         winner_id=row["winner_id"],
         updated=row["updated"],
+        hgoals=row["hgoals"],
+        hbehinds=row["hbehinds"],
+        agoals=row["agoals"],
+        abehinds=row["abehinds"],
     )
 
 
@@ -309,6 +331,16 @@ def is_season_complete(conn: sqlite3.Connection, year: int) -> bool:
         (year,),
     ).fetchone()
     return total > 0 and unplayed == 0
+
+
+def has_shots(conn: sqlite3.Connection, year: int) -> bool:
+    """True if every played game of `year` has its goals and behinds stored."""
+    missing = conn.execute(
+        "SELECT COUNT(*) FROM games WHERE year = ? AND complete = 100"
+        " AND (hgoals IS NULL OR hbehinds IS NULL OR agoals IS NULL OR abehinds IS NULL)",
+        (year,),
+    ).fetchone()[0]
+    return missing == 0
 
 
 def stored_years(conn: sqlite3.Connection) -> list[int]:
