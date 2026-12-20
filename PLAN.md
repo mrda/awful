@@ -370,3 +370,34 @@ Walk-forward, 2019–2026, 1,575 games. Correct tips:
 - **Significance:** on games where the two versions tipped differently, the fixed bonuses were right 64 to 47 times for Margin Rating (p = 0.13) and 70 to 61 for Elo (p = 0.49). Consistent, but not conclusive.
 - **Caveat:** the fixed bonuses were chosen by grid search over the same seasons, so this comparison slightly favours them.
 - **Outcome:** each engine has a `LEARNED_GROUND` switch, off. `awful grounds` reports the learned edges, which follow the data. Re-run the comparison as seasons are added (switch an engine on, then compare the Walk-forward line in `awful engines`).
+
+---
+
+# awful — Build Plan (tipping accuracy)
+
+Ideas for tipping more games right, best first. Nothing here is specified yet: each idea becomes a SPEC.md requirement only once it has earned its place.
+
+## How each idea is judged
+
+Every idea is judged by the walk-forward score (R39), against the H3 baseline: **1,102 of 1,575 (70.0%), margin error 26.0 points, 2019–2026**. An idea stays in only if it beats that, with a sign test on the games where the two versions tip differently, as in the H6 results. An idea that doesn't help is recorded here with its numbers and left off, like `LEARNED_GROUND`.
+
+## Ideas, best first
+
+1. **Rate teams on scoring shots, not just points.** Squiggle also gives each team's goals and behinds. Accuracy in front of goal is largely luck from week to week, so ratings built on scoring shots (or a blend, such as shots plus 0.3 × points) usually forecast better than ratings built on the final score. This needs a schema migration (goals and behinds for each team) and one re-fetch of the stored history from Squiggle, which needs approval first. Margin Rating, Elo and Form each get a "shots" variant to compare.
+2. **Combine margins, not votes.** The consensus winner (R18) comes from a weighted vote, so an engine that barely leans counts as much as one that is sure. Two alternatives: tip the sign of the weighted margin, or fit a logistic model on the engines' predicted margins, refitted walk-forward each season. Either uses how strongly each engine leans, not just which way.
+3. **Tune engine constants walk-forward.** The honest-evaluation plan kept engine constants fixed (Decision 2) and chose them using every stored season. Tuning them on earlier seasons only gives a truer score and may lift Elo and Margin Rating: Elo's K and season carry-over, the home and travel bonuses, and the Form window.
+4. **Early-season handling.** In the first few rounds the ratings rest on only a few games. Pull each team towards its previous season's rating by a share that shrinks round by round, rather than a fixed carry-over.
+5. **Weights that change through the season.** Ladder and Percentage mean little in the first few rounds of the season and a lot by July. Retune separate weight sets for early, middle and late season (each found walk-forward) and use the one for the game's round.
+6. **Big wins count for less.** Cap or squash large margins in Elo and Margin Rating, so a 100-point thrashing of a weak side doesn't move a rating five times as much as a 20-point win.
+7. **A benchmark, not an input.** Squiggle's public leaderboard of computer models is the yardstick for how well awful tips. Feeding those models' tips into the consensus would mean awful no longer tips on its own, so they're used only for comparison.
+
+## Considered and left out
+
+- **Betting odds:** the strongest single predictor, but there's no source whose terms allow awful to use them (see ALT-DATASOURCES.md).
+- **Team selections, injuries and weather:** no reliable, free source with terms that allow their use.
+
+## Milestones (proposed)
+
+- **T1 — Scoring shots data.** Migration and re-fetch of history (with approval), plus tests with saved fixtures.
+- **T2 — Experiments.** Try ideas 1–6 one at a time, walk-forward, recording each result in a Results table here.
+- **T3 — Keep what wins.** Turn on only what beats the baseline; update SPEC.md, the engine explanations, README, screenshots and the changelog.

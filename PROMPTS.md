@@ -521,3 +521,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 253. On the consensus weights pop-up, change the coour of the unassigned pill and the reset to default weights button to greem rather than red
 
 254. Bump the version number by 0.0.1 and commit.
+
+255. Plan: What other ideas do you have for improving tipping accuracy? Write up the best options and add them to PLAN.md
+
+256. Add those ideas to PLAN.md please
