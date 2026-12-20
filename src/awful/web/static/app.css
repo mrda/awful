@@ -428,9 +428,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   font-variant-numeric: tabular-nums;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.has-unassigned .weights-total strong { background: var(--accent); color: #fff; }
+.has-unassigned .weights-total strong { background: var(--good); color: var(--bg); }
 .weights-status { margin-top: 0.15rem; font-size: 0.78rem; color: var(--muted); }
 .weights-status:empty { display: none; }
+/* Green, with --bg text so it reads in both themes. */
+.button.weights-reset { background: var(--good); color: var(--bg); }
+.button.weights-reset:focus-visible { outline-color: var(--good); }
 .weights-reset:disabled { opacity: 0.45; cursor: default; }
 .weights-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
 /* Randomise!: a rainbow, just for fun. It drifts along while hovered. */

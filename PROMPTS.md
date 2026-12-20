@@ -517,3 +517,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 251. What's the current version number on uncommitted changes?
 
 252. Bump to 0.99.4, commit and push main.
+
+253. On the consensus weights pop-up, change the coour of the unassigned pill and the reset to default weights button to greem rather than red
+
+254. Bump the version number by 0.0.1 and commit.
