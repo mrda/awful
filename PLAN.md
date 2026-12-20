@@ -409,3 +409,11 @@ Scoring Shots is Margin Rating learning from a blend of the real margin and the 
 - **Grid search, 2018–2026, 1,773 games** (the engine on its own, as Margin Rating's constants were chosen): shots share 0, ½ or 1; prior 6, 9, 12 or 18 games; carry-over 0.4, 0.6 or 0.8; then a finer grid around the best. Best: **½ shots, prior 6, carry-over 0.8: 1,248 correct, margin error 25.9** against Margin Rating's 1,249 and 26.2. Nearby settings scored 1,244–1,249, so the result is a plateau, not a lucky point. Pure shots did worse (1,238 at best), as did shots with Margin Rating's own constants (1,230).
 - **Walk-forward consensus, 2019–2026, 1,575 games:** baseline 1,102 (70.0%); with Scoring Shots added 1,103; with Scoring Shots instead of Margin Rating 1,092.
 - **Outcome:** shots help margins slightly but not tips, and Scoring Shots mostly agrees with Margin Rating, so it adds little to the vote. It's registered with a 0% default weight, shown and scored like Ground Advantage. Re-check as seasons are added, and try shots in Elo and Form under T2.
+
+## Results (T2: shots in Elo and Form)
+
+Each engine learns from a blend of the real margin and the scoring-shot margin (3.6 points a shot), as Scoring Shots does.
+
+- **Each engine alone, 2018–2026, 1,773 games:** Elo gains nothing (1,239 with or without shots at its own K and margin scale, and no better with K 40–80 or scale 40–80; margin error 26.2 against 26.3). Form at its 8-game window gains 8 (1,173 with ¼ or ½ shots against 1,165; margin error 27.4 against 27.6).
+- **Walk-forward consensus, 2019–2026, 1,575 games:** baseline 1,102; Form with ½ shots 1,105; Form with ¼ shots 1,101; Elo with ½ shots 1,104; both with ½ shots 1,101. Margin error improves slightly in every case (26.0 to 25.9).
+- **Outcome:** no change. Differences of −1 to +3 games in 1,575 are noise, so Elo and Form keep learning from points. Shots help margins a little, not tips.
