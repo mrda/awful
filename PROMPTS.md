@@ -502,3 +502,12 @@ And let's include another section under "Last 3 Games" titled "Head-to-Head" for
 244. (Approved the plan to use custom consensus weights for Tipping Results, the season tally and the predicted Ladder.)
 
 245. Ok, let's commit all outstanding changes to the branch
+
+246. I'd like to change the way the web edits consesus weights. Instead of reducing other sliders to accommodate for an increase in what the user changes, I'd like to maintain an "unassigned percentage" field which the user can "use up". That would allow me to reduce "Hopme Ground" to 0% and increase "Ground Advantage" to 10% without impacting the other percentages.
+While we're here, can we increase the width of the dialog on a desktop browser (maybe by another 50%?) so all consensus weights fit on the screen simultaneously? Tell me if that isn't a good idea and propose an alternative if that is so.
+
+247. The header is becoming crowded. Let's change it to a hamburger on the right side with Ladder, Tipping Results, and Consensus as items inside. What should the order be with the theme selector? Should the hamburger be far right, or the theme selector?
+
+248. Change "Reset to awful's weights" to "Reset to the default weights"
+
+249. Let's rename the branch to "next-version". And let's bump the version number, commit, and push all of that. Then merge back into main.

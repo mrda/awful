@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.3  | 2026-12-20 | Add a team pop-up, your own consensus weights on the web, a header menu, and the Ground Advantage engine (off).     |
 | 0.99.2  | 2026-12-19 | Predict `awful ladder` like the web Ladder pop-up, and let the pop-up be resized on wider screens.                  |
 | 0.99.1  | 2026-12-19 | Hold the first-load football long enough to read its quip, and hide a little something for those who know the code. |
 | 0.99.0  | 2026-12-18 | Add contributor guidelines and this changelog; stay before 1.0.0 until the 2027 season is under way.                |

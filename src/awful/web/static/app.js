@@ -748,7 +748,7 @@ function loadWeights() {
       const value = Number(stored[name] ?? 0);
       weights[name] = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
     }
-    return Object.values(weights).some((v) => v > 0) ? weights : null;
+    return weights; // all at 0% is allowed: then every engine counts equally
   } catch {
     return null; // unreadable, or storage is off (private browsing)
   }
@@ -774,6 +774,7 @@ function showWeightsButton() {
   const button = $("weights-open");
   button.disabled = !state.saved;
   button.classList.toggle("is-custom", Boolean(state.weights));
+  $("menu-open").classList.toggle("is-custom", Boolean(state.weights)); // seen while closed
 }
 
 // The consensus of a game's engine tips, worked out exactly as awful.engines.base.consensus
@@ -1039,17 +1040,6 @@ function whole(exact, total) {
   return result;
 }
 
-// Set `name` to `value` and scale the others in proportion so the total stays 100%.
-// `base` is the weights when the drag began, so rounding never builds up as a slider moves.
-function rebalance(base, name, value) {
-  const others = Object.keys(base).filter((n) => n !== name);
-  const rest = 100 - value;
-  const sum = others.reduce((total, n) => total + base[n], 0);
-  const exact = Object.fromEntries(others.map((n) => [n, sum > 0 ? (base[n] * rest) / sum : rest / others.length]));
-  const result = { ...whole(exact, rest), [name]: value };
-  return Object.fromEntries(Object.keys(base).map((n) => [n, result[n]]));
-}
-
 // The weights the sliders show: the reader's, else awful's saved weights as whole
 // percentages totalling 100.
 function currentWeights() {
@@ -1059,20 +1049,33 @@ function currentWeights() {
 }
 
 let weightsOrder = []; // engine names, heaviest saved weight first, fixed while open
-let dragBase = null; // the weights when the current slider drag began
 let redraw = 0; // a pending re-render of the round
 
+const sum = (weights) => Object.values(weights).reduce((a, b) => a + b, 0);
+
+// Points not given to any engine: lowering a slider frees them, raising one uses them up.
+function unassigned(weights) {
+  return Math.max(0, 100 - Math.round(sum(weights)));
+}
+
 function weightRows(weights) {
-  const total = Object.values(weights).reduce((a, b) => a + b, 0);
-  $("weights-total").textContent = `${Math.round(total)}%`;
+  const left = unassigned(weights);
+  $("weights-unassigned").textContent = `${left}%`;
+  $("weights-foot").classList.toggle("has-unassigned", left > 0);
+  $("weights-status").textContent = sum(weights) === 0
+    ? "Every engine is at 0%, so they all count equally."
+    : left > 0
+      ? "Engines count in proportion to their share; unassigned points count for nothing."
+      : "";
   $("weights-reset").disabled = !state.weights;
   for (const name of weightsOrder) {
     const row = weightsDialog.querySelector(`[data-engine="${CSS.escape(name)}"]`);
     const value = Math.round(weights[name] ?? 0);
     const slider = row.querySelector("input");
-    if (document.activeElement !== slider || dragBase === null) slider.value = value;
+    slider.value = value;
     slider.style.setProperty("--fill", `${value}%`);
-    slider.setAttribute("aria-valuetext", `${value}%`);
+    slider.style.setProperty("--cap", `${value + left}%`); // how far it can go
+    slider.setAttribute("aria-valuetext", `${value}%, ${left}% unassigned`);
     row.querySelector("output").textContent = `${value}%`;
     row.classList.toggle("is-zero", value === 0);
   }
@@ -1087,13 +1090,7 @@ function openWeights() {
       const id = `weight-${name.replace(/\W+/g, "-").toLowerCase()}`;
       const idea = explain[name]?.find(([heading]) => heading === "Idea")?.[1];
       const slider = h("input", { type: "range", min: "0", max: "100", step: "1", id, class: "weight-slider" });
-      slider.addEventListener("pointerdown", () => (dragBase = { ...currentWeights() }));
-      slider.addEventListener("keydown", () => (dragBase ??= { ...currentWeights() }));
-      slider.addEventListener("input", () => {
-        dragBase ??= { ...currentWeights() };
-        moveWeight(name, Number(slider.value));
-      });
-      slider.addEventListener("change", () => (dragBase = null));
+      slider.addEventListener("input", () => moveWeight(name, Number(slider.value)));
       return h(
         "div",
         { class: "weight-row", "data-engine": name },
@@ -1107,17 +1104,20 @@ function openWeights() {
   weightsDialog.showModal();
 }
 
+// Set one engine's weight, no higher than its own plus the unassigned points; the other
+// engines keep theirs.
 function moveWeight(name, value) {
-  const weights = rebalance(dragBase, name, value);
+  const weights = { ...currentWeights() };
+  const cap = (weights[name] ?? 0) + unassigned(weights);
+  weights[name] = Math.min(value, cap);
   saveWeights(weights);
-  weightRows(weights);
+  weightRows(weights); // also pulls the thumb back to the cap
   cancelAnimationFrame(redraw);
   redraw = requestAnimationFrame(() => state.detail && render(state.detail));
 }
 
 function resetWeights() {
   saveWeights(null);
-  dragBase = null;
   weightRows(currentWeights());
   if (state.detail) render(state.detail);
 }
@@ -1384,6 +1384,43 @@ resultsDialog.addEventListener("click", (event) => {
   if (event.target === resultsDialog) resultsDialog.close(); // a click on the backdrop
 });
 
+// --- the menu (R48): Ladder, Tipping Results and Consensus ------------------------
+
+const menu = $("site-menu");
+const menuButton = $("menu-open");
+const menuItems = () => [...menu.querySelectorAll(".menu-item:not(:disabled)")];
+
+function setMenu(open) {
+  menu.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+  if (open) menuItems()[0]?.focus();
+}
+
+menuButton.addEventListener("click", () => setMenu(menu.hidden));
+// Choosing an item closes the menu; the item's own handler opens its pop-up.
+menu.addEventListener("click", (event) => {
+  if (event.target.closest(".menu-item")) setMenu(false);
+});
+document.addEventListener("click", (event) => {
+  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
+});
+menu.addEventListener("keydown", (event) => {
+  const items = menuItems();
+  const at = items.indexOf(document.activeElement);
+  const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+  if (go !== undefined) {
+    event.preventDefault();
+    items[(go + items.length) % items.length]?.focus();
+  } else if (event.key === "Tab") {
+    setMenu(false);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || menu.hidden) return;
+  setMenu(false);
+  menuButton.focus();
+});
+
 // --- the Konami code: up up down down left right left right B A ---------------
 
 const KONAMI = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
@@ -1392,7 +1429,7 @@ let konamiAt = 0; // how much of the code has been typed
 
 document.addEventListener("keydown", (event) => {
   // Arrow keys in a field change it (the season and round lists): leave those alone.
-  if (event.target.closest?.("input, select, textarea") || document.querySelector("dialog[open]")) return;
+  if (event.target.closest?.("input, select, textarea") || document.querySelector("dialog[open]") || !menu.hidden) return;
   const key = event.key.toLowerCase();
   konamiAt = key === KONAMI[konamiAt] ? konamiAt + 1 : key === KONAMI[0] ? 1 : 0;
   if (konamiAt < KONAMI.length) return;
@@ -1522,7 +1559,7 @@ window.addEventListener("scroll", followEngine, { passive: true });
 window.addEventListener("resize", followEngine);
 
 document.addEventListener("keydown", (event) => {
-  if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey) return;
+  if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey || !menu.hidden) return;
   if (event.key === "ArrowLeft") step(-1);
   if (event.key === "ArrowRight") step(1);
 });

@@ -194,10 +194,14 @@ def test_static_site_saves_the_results(conn, tmp_path):
     assert saved == json.loads(json.dumps(api.results(conn)))
 
 
-def test_page_has_a_results_button_before_the_ladder(tmp_path):
+def test_the_menu_has_ladder_results_and_consensus_in_that_order(tmp_path):
     page = TestClient(create_app(tmp_path / "awful.db")).get("/").text
     assert 'id="results-open"' in page and 'id="results-dialog"' in page
-    assert page.index('id="results-open"') < page.index('id="ladder-open"')
+    menu = page[page.index('id="site-menu"') :]
+    menu = menu[: menu.index("</div>")]
+    order = [menu.index(f'id="{item}-open"') for item in ("ladder", "results", "weights")]
+    assert order == sorted(order)
+    assert page.index('id="theme-toggle"') < page.index('id="menu-open"')  # menu at far right
 
 
 # --- a season under way -------------------------------------------------------------

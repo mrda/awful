@@ -68,38 +68,53 @@ SITE_VIEWS = {
     "not-found": "2031/9/",
     "results": "2021/6/#results",  # opens the Results dialog (see OPEN_DIALOG)
     "ladder": "2021/6/#ladder",
+    "menu": "2021/6/#menu",  # the masthead menu, open
     "team": "2021/6/#team",  # the first team's pop-up
     "weights": "2021/6/#weights",  # the Consensus dialog
-    "custom": "2021/6/#custom",  # the round with Ladder moved to 60% in that dialog
+    "unassigned": "2021/6/#unassigned",  # the Consensus dialog with points unassigned
+    "custom": "2021/6/#custom",  # the round with Home Ground's 10% moved to Ground Advantage
     "custom-results": "2021/6/#custom-results",  # then Tipping Results with those weights
     "custom-ladder": "2027/6/#custom-ladder",  # and a predicted ladder with them
 }
-# Added to the screenshot copies of two rounds' pages: #results, #ladder, #team or
-# #weights opens that dialog once the round has loaded, so the dialogs can be captured
-# too; #custom moves a weight in the Consensus dialog and closes it, and #custom-results
-# or #custom-ladder then opens that dialog.
+# Added to the screenshot copies of two rounds' pages: #results, #ladder, #team, #weights
+# or #menu opens that dialog (or the menu) once the round has loaded, so the dialogs can be captured
+# too; #unassigned frees some points in the Consensus dialog; #custom moves Home Ground's
+# weight to Ground Advantage and closes it, and #custom-results or #custom-ladder then
+# opens that dialog.
 OPEN_DIALOG = """<script type="module">
 const which = location.hash.slice(1);
 // After the first-load hold (FIRST_LOAD_MS in app.js), when the buttons are enabled.
 const opener = () => which === "team"
   ? document.querySelector(".team-link")
   : document.getElementById(`${which}-open`);
+function move(engine, value) {
+  const slider = document.getElementById(`weight-${engine}`);
+  slider.value = value;
+  slider.dispatchEvent(new Event("input"));
+}
+// Home Ground down to 0% and Ground Advantage up to 10%: the other engines keep theirs.
 function customise() {
   document.getElementById("weights-open").click();
-  const slider = document.getElementById("weight-ladder");
-  slider.dispatchEvent(new Event("pointerdown"));
-  slider.value = 60;
-  slider.dispatchEvent(new Event("input"));
-  slider.dispatchEvent(new Event("change"));
+  move("home-ground", 0);
+  move("ground-advantage", 10);
   document.getElementById("weights-close").click();
 }
-if (which.startsWith("custom")) {
+if (which === "unassigned") {
+  setTimeout(() => {
+    document.getElementById("weights-open").click();
+    move("home-ground", 0); // 10 points left unassigned
+    move("break", 2);
+  }, 3000);
+} else if (which.startsWith("custom")) {
   setTimeout(customise, 3000);
   const then = which.split("-")[1]; // results or ladder: open it with the new weights
   if (then) setTimeout(() => document.getElementById(`${then}-open`).click(), 3500);
 } else if (which) setTimeout(() => opener()?.click(), 3000);
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
+# Also shot at a laptop's screen size, to check they fit without scrolling.
+LAPTOP_VIEWS = {"weights", "unassigned"}
+LAPTOP = (1440, 900)
 
 
 def capture(args: list[str], width: int, db: Path) -> Console:
@@ -283,7 +298,8 @@ def site_main(out: Path) -> None:
         try:
             print(f"checked {check_links(base)} addresses: all load")
             for name, path in SITE_VIEWS.items():
-                for size, (width, height) in SITE_SIZES.items():
+                sizes = dict(SITE_SIZES) | ({"laptop": LAPTOP} if name in LAPTOP_VIEWS else {})
+                for size, (width, height) in sizes.items():
                     for scheme in ("light", "dark"):
                         png = out / f"site-{name}-{size}-{scheme}.png"
                         _chrome_shot(base + path, png, width, height, scheme == "dark")

@@ -268,9 +268,12 @@ def test_every_page_has_the_theme_button_and_tooltips(db_path, tmp_path):
         assert 'id="theme-toggle"' in html
         for icon in ("icon-auto", "icon-light", "icon-dark"):
             assert f"theme-icon {icon}" in html
-        for button in ("results-open", "ladder-open", "theme-toggle"):
+        for button in ("theme-toggle", "menu-open"):
             tag = re.search(rf'<button[^>]*id="{button}"[^>]*>', html).group(0)
             assert "has-tip" in tag and 'data-tip="' in tag
+        for item in ("ladder-open", "results-open", "weights-open"):
+            tag = re.search(rf'<button[^>]*id="{item}"[^>]*>', html).group(0)
+            assert 'role="menuitem"' in tag
 
 
 def test_the_scoreboard_and_its_font_are_published(db_path, tmp_path):

@@ -37,22 +37,6 @@
           </div>
         </div>
         <div class="masthead-actions">
-          <button type="button" class="header-action has-tip" id="weights-open" aria-haspopup="dialog" disabled
-                  aria-label="Consensus weights" data-tip="Choose how much each engine counts towards the consensus">
-            <span class="wide-only">Consensus</span>
-            <svg class="weights-icon narrow-only" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-              <circle cx="15" cy="7" r="2" />
-              <circle cx="9" cy="17" r="2" />
-            </svg>
-          </button>
-          <span class="header-divider" aria-hidden="true"></span>
-          <button type="button" class="header-action has-tip" id="results-open" aria-haspopup="dialog"
-                  data-tip="awful's tipping record: tips right in each season"><span class="wide-only">Tipping&nbsp;</span>Results</button>
-          <span class="header-divider" aria-hidden="true"></span>
-          <button type="button" class="header-action has-tip" id="ladder-open" aria-haspopup="dialog" disabled
-                  data-tip="The premiership table after this round, or as predicted if awful's tips come true">Ladder</button>
-          <span class="header-divider" aria-hidden="true"></span>
           <!-- Cycles Auto → Light → Dark; app.js fills in the label and tooltip. -->
           <button type="button" class="header-action theme-button has-tip tip-end" id="theme-toggle"
                   aria-label="Theme: Auto" data-tip="Theme: Auto">
@@ -68,6 +52,30 @@
               <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
             </svg>
           </button>
+          <!-- The menu (R48): Ladder, Tipping Results and Consensus. -->
+          <button type="button" class="header-action menu-button has-tip tip-end" id="menu-open"
+                  aria-haspopup="menu" aria-expanded="false" aria-controls="site-menu"
+                  aria-label="Menu" data-tip="Ladder, Tipping Results and Consensus">
+            <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="menu-line menu-line-1" d="M4 7h16" />
+              <path class="menu-line menu-line-2" d="M4 12h16" />
+              <path class="menu-line menu-line-3" d="M4 17h16" />
+            </svg>
+          </button>
+          <div class="site-menu" id="site-menu" role="menu" aria-labelledby="menu-open" hidden>
+            <button type="button" class="menu-item" id="ladder-open" role="menuitem" aria-haspopup="dialog" disabled>
+              <span class="menu-item-name">Ladder</span>
+              <span class="menu-item-hint">The premiership table after this round, or as awful predicts it</span>
+            </button>
+            <button type="button" class="menu-item" id="results-open" role="menuitem" aria-haspopup="dialog">
+              <span class="menu-item-name">Tipping Results</span>
+              <span class="menu-item-hint">awful's tipping record, season by season</span>
+            </button>
+            <button type="button" class="menu-item" id="weights-open" role="menuitem" aria-haspopup="dialog" disabled>
+              <span class="menu-item-name">Consensus</span>
+              <span class="menu-item-hint">Choose how much each engine counts</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -202,13 +210,16 @@
     <dialog class="ladder-dialog weights-dialog" id="weights-dialog" aria-labelledby="weights-title" aria-describedby="weights-label">
       <div class="ladder-head">
         <h2 id="weights-title">Consensus weights</h2>
-        <p id="weights-label" class="muted">How much each engine counts. Move one and the others make room.</p>
+        <p id="weights-label" class="muted">How much each engine counts. Lower one to free up points, then give them to another.</p>
         <button type="button" class="ladder-close" id="weights-close" aria-label="Close">✕</button>
       </div>
       <div class="ladder-body weights-body" id="weights-body"></div>
-      <div class="weights-foot">
-        <p class="weights-total">Total <strong id="weights-total">100%</strong></p>
-        <button type="button" class="button weights-reset" id="weights-reset">Reset to awful's weights</button>
+      <div class="weights-foot" id="weights-foot">
+        <div class="weights-pool">
+          <p class="weights-total">Unassigned <strong id="weights-unassigned">0%</strong></p>
+          <p class="weights-status" id="weights-status" aria-live="polite"></p>
+        </div>
+        <button type="button" class="button weights-reset" id="weights-reset">Reset to default weights</button>
       </div>
       <p class="weights-note muted">Saved in this browser only. Your weights change every round's tips and scores,
         the predicted Ladder and Tipping Results.</p>
