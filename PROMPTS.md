@@ -525,3 +525,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 255. Plan: What other ideas do you have for improving tipping accuracy? Write up the best options and add them to PLAN.md
 
 256. Add those ideas to PLAN.md please
+
+257. One idea I had was to consider DreamTeam (DT) and SuperCoach (SC) points for players, which is available here: https://www.fanfooty.com.au/coach/statmachine.php What if you looked at the top 10 or 15 players per club and see if there is a correlation between teams with higher DT/SC points and win/loss prediction.
+
+258. How about this data source: https://www.legz.com.au/afl/players/stats/fantasy-points Could we use that?

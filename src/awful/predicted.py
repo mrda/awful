@@ -34,13 +34,14 @@ def consensus_tips(
 ) -> dict[int, tuple[int, float | None]]:
     """The consensus's tip for each of `games`: game id -> (winning team id, margin), each
     with `weights[its round]`."""
-    games = [g for g in games if g.hteam_id is not None and g.ateam_id is not None]
     known = predictions or {}
     needed = [g for g in games if g.id not in known]
     if needed:
         known = {**known, **predict_games(engines or load_engines(conn), needed)}
     winners = {}
     for game in games:
+        if game.hteam_id is None or game.ateam_id is None:
+            continue  # a final whose teams aren't known yet
         tip = consensus(game.hteam_id, known.get(game.id, {}), weights[game.round])
         if tip is not None:
             winners[game.id] = (tip.winner_id, tip.margin)
