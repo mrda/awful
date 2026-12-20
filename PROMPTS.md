@@ -539,3 +539,11 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 262. You can blow away from personal database and just use the updated checked in version
 
 263. yes fix the setup.sh backslash
+
+264. I don't like the change in differences in font in the web interface for goals.behinds and (points). Make them all the same size.
+
+265. I'd like the goal.behinds part to follow the points part. Winning teams stands out, losing team is muted, draw stands out.
+
+266. Let's move the tooltips for the ratings engine from the per round game card in the "Why did we predict this?" section to the Consensus pop-up.
+
+267. Take the consensus ratings from my local database and apply them to the repo's database. Then bump the version by 0.0.1 and commit and push.

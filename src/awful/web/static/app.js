@@ -456,20 +456,23 @@ function placePopover(row) {
   popover.style.top = `${top}px`;
 }
 
-function showEngine(row, name, share) {
+function showEngine(row, name) {
   const rows = state.detail?.explanations?.[name];
   if (!rows) return;
   activeRow = row;
   popover.replaceChildren(
-    h("h4", { class: "engine-pop-title" }, name, share ? h("span", { class: "engine-pop-share" }, `  ·  ${share} of the consensus`) : null),
+    h("h4", { class: "engine-pop-title" }, name),
     h("dl", { class: "engine-pop-rows" }, ...rows.flatMap(([heading, text]) => [h("dt", {}, heading), h("dd", {}, text)])),
   );
   popover.hidden = false;
+  // In the top layer, so it shows above the Consensus Weights dialog (a modal).
+  if (popover.showPopover && !popover.matches(":popover-open")) popover.showPopover();
   placePopover(row);
 }
 
 function hideEngine() {
   activeRow = null;
+  if (popover.hidePopover && popover.matches(":popover-open")) popover.hidePopover();
   popover.hidden = true;
 }
 
@@ -494,12 +497,7 @@ function engineRow(engine, total, played) {
         tip.correct ? "✓" : "✗",
       )
     : h("span", { class: "engine-mark", "aria-hidden": "true" });
-  const share = total > 0 ? pct(engine.weight / total) : null;
-  const name = h("span", { class: "engine-name", tabindex: "0" }, engine.name);
-  name.addEventListener("mouseenter", () => showEngine(name, engine.name, share));
-  name.addEventListener("mouseleave", hideEngine);
-  name.addEventListener("focus", () => showEngine(name, engine.name, share));
-  name.addEventListener("blur", hideEngine);
+  const name = h("span", { class: "engine-name" }, engine.name);
   return h("li", { class: `engine-row${abstained ? " is-abstain" : ""}` }, name, text, mark);
 }
 
@@ -1133,10 +1131,17 @@ function openWeights() {
       const idea = explain[name]?.find(([heading]) => heading === "Idea")?.[1];
       const slider = h("input", { type: "range", min: "0", max: "100", step: "1", id, class: "weight-slider" });
       slider.addEventListener("input", () => moveWeight(name, Number(slider.value)));
+      // Hovering over the engine's name, or reaching its slider from the keyboard, shows
+      // how it works (its `awful engines explain` text).
+      const title = h("span", { class: "weight-title" }, name);
+      title.addEventListener("mouseenter", () => showEngine(title, name));
+      title.addEventListener("mouseleave", hideEngine);
+      slider.addEventListener("focus", () => slider.matches(":focus-visible") && showEngine(title, name));
+      slider.addEventListener("blur", hideEngine);
       return h(
         "div",
         { class: "weight-row", "data-engine": name },
-        h("label", { class: "weight-name", for: id }, name, idea ? h("span", { class: "weight-idea" }, idea) : null),
+        h("label", { class: "weight-name", for: id }, title, idea ? h("span", { class: "weight-idea" }, idea) : null),
         slider,
         h("output", { class: "weight-value", for: id }),
       );
@@ -1173,6 +1178,9 @@ function resetWeights() {
 
 $("weights-open").addEventListener("click", openWeights);
 $("weights-close").addEventListener("click", () => weightsDialog.close());
+weightsDialog.addEventListener("close", hideEngine);
+// Keep the explanation beside its engine as the dialog's list scrolls.
+$("weights-body").addEventListener("scroll", () => activeRow && placePopover(activeRow), { passive: true });
 $("weights-reset").addEventListener("click", resetWeights);
 $("weights-random").addEventListener("click", randomiseWeights);
 weightsDialog.addEventListener("click", (event) => {

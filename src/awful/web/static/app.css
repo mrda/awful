@@ -573,7 +573,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   white-space: nowrap;
 }
 .recent-for, .recent-against { display: inline-flex; align-items: baseline; gap: 0.25rem; }
-.recent-score .score-gb { font-size: 0.85em; font-weight: 600; }
 .recent-against { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .is-l .recent-for { color: var(--muted); }
 .recent-empty { padding: 0.6rem 0; }
@@ -1171,7 +1170,7 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 .vs { color: var(--muted); font-weight: 600; }
 .score.is-live { color: var(--accent); }
-/* "9.11 (65) – 15.14 (104)": goals and behinds smaller, then the points. */
+/* "9.11 (65) – 15.14 (104)": each side styled as a whole, the loser muted like its name. */
 .score {
   display: flex;
   align-items: baseline;
@@ -1180,9 +1179,7 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
   white-space: nowrap;
 }
 .score-side { display: inline-flex; align-items: baseline; gap: 0.3rem; }
-.score-gb { font-size: 0.62em; font-weight: 600; color: var(--muted); }
-.score.is-live .score-gb { color: inherit; opacity: 0.8; }
-.score-side.is-loser .score-pts { opacity: 0.5; }
+.score-side.is-loser { opacity: 0.5; }
 .score-dash { color: var(--muted); font-weight: 600; }
 
 .card-foot {
@@ -1194,10 +1191,13 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
   border-top: 1px dashed var(--line);
 }
 
-/* --- engine explanations on hover ------------------------------------------ */
+/* --- engine explanations on hover, in the Consensus Weights dialog ---------- */
 
 .engine-pop {
   position: fixed;
+  inset: auto; /* undo the browser's centring of popovers */
+  margin: 0;
+  border: 0;
   z-index: 50;
   width: min(24rem, calc(100vw - 1.5rem));
   padding: 0.9rem 1rem;
@@ -1218,8 +1218,7 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .engine-pop-rows dd { margin: 0; }
 @keyframes pop-in { from { transform: translateY(-4px); } to { transform: none; } }
 
-.engine-name { cursor: help; text-decoration: underline dotted var(--line); text-underline-offset: 3px; }
-.engine-name:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.weight-title { align-self: flex-start; cursor: help; text-decoration: underline dotted var(--line); text-underline-offset: 3px; }
 
 /* --- what the engines think ------------------------------------------------ */
 
