@@ -297,6 +297,7 @@ def _bar(share: float, width: int = 20) -> Text:
 
 
 def percent(value: float) -> str:
+    """A weight, e.g. "25%" or "12.5%". Accuracies use one decimal place always."""
     return f"{value:.1f}%".replace(".0%", "%")
 
 
@@ -882,7 +883,7 @@ def _results_table(
         season = Text(str(r.year), style="bold")
         if r.in_progress:
             season.append(" so far", style="dim")
-        pct = Text(percent(r.percentage), style=f"bold {GOOD}" if r.percentage == best else "")
+        pct = Text(f"{r.percentage:.1f}%", style=f"bold {GOOD}" if r.percentage == best else "")
         table.add_row(
             season,
             str(r.correct),
@@ -895,7 +896,7 @@ def _results_table(
         Text("All", style="bold"),
         Text(f"{overall.correct:,}", style="bold"),
         Text(f"{overall.games:,}", style="bold"),
-        Text(percent(overall.percentage), style="bold"),
+        Text(f"{overall.percentage:.1f}%", style="bold"),
         *([_bar(overall.percentage / 100)] if bars else []),
     )
     return table

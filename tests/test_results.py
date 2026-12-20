@@ -128,8 +128,8 @@ def test_awful_results(conn, tmp_path, home_then_away, monkeypatch):
     lines = result.output.splitlines()
     assert "awful's tipping record" in lines[0]
     assert any(line.split()[:5] == ["2026", "so", "far", "1", "1"] for line in lines)
-    assert any(line.split()[:4] == ["2025", "4", "4", "100%"] for line in lines)
-    assert any(line.split()[:4] == ["All", "5", "5", "100%"] for line in lines)
+    assert any(line.split()[:4] == ["2025", "4", "4", "100.0%"] for line in lines)
+    assert any(line.split()[:4] == ["All", "5", "5", "100.0%"] for line in lines)
     assert "Draws count as correct" in result.output
 
 
