@@ -547,3 +547,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 266. Let's move the tooltips for the ratings engine from the per round game card in the "Why did we predict this?" section to the Consensus pop-up.
 
 267. Take the consensus ratings from my local database and apply them to the repo's database. Then bump the version by 0.0.1 and commit and push.
+
+268. I'm sorry, the consensus ratings odn't apply for past rounds? Why not? Can you make it so?
