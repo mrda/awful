@@ -576,8 +576,10 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 
 282. run awful retune to see the new weights. Let me know if you see an improvement
 
-274. Let's try another experiment: Tune engine constants walk-forward. See what we have discussed in PLAN.md. Let's see if using a chronology timeline assists.
+283. Let's try another experiment: Tune engine constants walk-forward. See what we have discussed in PLAN.md. Let's see if using a chronology timeline assists.
 
-275. Yes please, record these results in PLAN.md and mark this experiment as done. But I think the results are significant for Form that we should tune Form on the last 3 seasons, and leave everything else as it is. How does that sound to you?
+284. Yes please, record these results in PLAN.md and mark this experiment as done. But I think the results are significant for Form that we should tune Form on the last 3 seasons, and leave everything else as it is. How does that sound to you?
 
-276. Set Form to 12 games, commit and push.
+285. Set Form to 12 games, commit and push.
+
+286. Ok, let's bump the version by 0.0.1, commit and push. (Aside: the other commit was made by Claude in the cloud via my phone when I was sitting around watching TV and I had an idea, just so you know how that changed happened :-)
