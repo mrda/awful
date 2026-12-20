@@ -431,3 +431,13 @@ Each engine's constants that change its tips were searched on a grid: Elo (K, ma
 - **Fixed constants are flattered:** they were chosen with every season's results, so tuned honestly the consensus would have tipped about 14–21 fewer games right (about 1%). The last three seasons follow change slightly better than all earlier seasons, but neither beats the fixed constants overall.
 - **Form is the exception:** a longer window tips better than its 8 games. On the games where the two differ, last-3 tuning beat 8 games 119 to 94 (p = 0.10), and 12 games beat 8 games 115 to 97 (p = 0.24): consistent but not conclusive. Last-3 tuning chose 8, 12, 12, 12, 10, 20, 20 and 20 games for 2019–2026.
 - **Outcome:** Form now uses 12 games, with its margin factor refitted to 0.74. Every other engine keeps its fixed constants.
+
+## Investigation: a harder weight search
+
+Would `awful retune` find better consensus weights with more random starting points? Run with 0.99.10's engines and weights (Form at 12 games), 2017–2026 for the fit and 2019–2026 walk-forward:
+
+- **0 random starts:** best fit 1,385 of 1,971; walk-forward 1,106 of 1,575 (under a second).
+- **20 (today):** 1,387; walk-forward **1,111** (4 seconds).
+- **40:** 1,389; walk-forward 1,105 (8 seconds).
+- **80:** 1,389; walk-forward 1,103 (17 seconds).
+- **Outcome:** keep 20. A harder search fits past games slightly better, but the honest walk-forward score only wobbles (1,103–1,111), lowest with the most search. Weights near the top all tip within a few games of each other, so more search picks between them on noise and makes the chosen weights less stable, not better. Gains will come from better engines and more seasons, not more search.

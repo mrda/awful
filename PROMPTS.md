@@ -583,3 +583,9 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 285. Set Form to 12 games, commit and push.
 
 286. Ok, let's bump the version by 0.0.1, commit and push. (Aside: the other commit was made by Claude in the cloud via my phone when I was sitting around watching TV and I had an idea, just so you know how that changed happened :-)
+
+287. Explain to me how retune is implemented.
+
+288. What would be the downsides to doing more runs and more combinations to try and find a better consensus weighting? retune doesn't take long, what if we ran twice as many combinatorial examinations?
+
+289. Let's record this result in PLAN.md as an investigation as well. commit and push too.
