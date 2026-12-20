@@ -143,9 +143,11 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
     write("data/engines.json", _json(api.explanations(engines)))
     write("data/results.json", _json(api.results(conn, engines)))
     rounds = 0
+    by_year = {}
     for season in seasons["seasons"]:
         year = season["year"]
         predictions = api.season_predictions(conn, year, engines)  # once, for every round
+        by_year[year] = predictions
         for rnd in season["rounds"]:
             number = rnd["number"]
             if on_round:
@@ -157,6 +159,7 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
             write(f"data/ladder/{year}/{number}.json", _json(ladder))
             write(f"{year}/{number}/index.html", html)
             rounds += 1
+    write("data/tips.json", _json(api.tips(conn, engines, by_year)))
     write("index.html", html)
     write("404.html", html)  # the page opens on the current round for an unknown address
     static = files("awful.web").joinpath("static")

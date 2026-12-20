@@ -69,16 +69,35 @@ SITE_VIEWS = {
     "results": "2021/6/#results",  # opens the Results dialog (see OPEN_DIALOG)
     "ladder": "2021/6/#ladder",
     "team": "2021/6/#team",  # the first team's pop-up
+    "weights": "2021/6/#weights",  # the Consensus dialog
+    "custom": "2021/6/#custom",  # the round with Ladder moved to 60% in that dialog
+    "custom-results": "2021/6/#custom-results",  # then Tipping Results with those weights
+    "custom-ladder": "2027/6/#custom-ladder",  # and a predicted ladder with them
 }
-# Added to the screenshot copy of one round's page only: #results, #ladder or #team opens
-# that dialog once the round has loaded, so the dialogs can be captured too.
+# Added to the screenshot copies of two rounds' pages: #results, #ladder, #team or
+# #weights opens that dialog once the round has loaded, so the dialogs can be captured
+# too; #custom moves a weight in the Consensus dialog and closes it, and #custom-results
+# or #custom-ladder then opens that dialog.
 OPEN_DIALOG = """<script type="module">
 const which = location.hash.slice(1);
 // After the first-load hold (FIRST_LOAD_MS in app.js), when the buttons are enabled.
 const opener = () => which === "team"
   ? document.querySelector(".team-link")
   : document.getElementById(`${which}-open`);
-if (which) setTimeout(() => opener()?.click(), 3000);
+function customise() {
+  document.getElementById("weights-open").click();
+  const slider = document.getElementById("weight-ladder");
+  slider.dispatchEvent(new Event("pointerdown"));
+  slider.value = 60;
+  slider.dispatchEvent(new Event("input"));
+  slider.dispatchEvent(new Event("change"));
+  document.getElementById("weights-close").click();
+}
+if (which.startsWith("custom")) {
+  setTimeout(customise, 3000);
+  const then = which.split("-")[1]; // results or ladder: open it with the new weights
+  if (then) setTimeout(() => document.getElementById(`${then}-open`).click(), 3500);
+} else if (which) setTimeout(() => opener()?.click(), 3000);
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 
@@ -257,8 +276,8 @@ def site_main(out: Path) -> None:
         site = root / SITE_BASE.strip("/")
         result = awful.static.build(db, site, SITE_BASE)
         print(f"built {result.rounds} rounds, {result.bytes / 1_000_000:.1f} MB")
-        page = site / "2021" / "6" / "index.html"
-        page.write_text(page.read_text().replace("</body>", OPEN_DIALOG + "</body>"))
+        for page in (site / "2021" / "6" / "index.html", site / "2027" / "6" / "index.html"):
+            page.write_text(page.read_text().replace("</body>", OPEN_DIALOG + "</body>"))
         (root / "frame.html").write_text(FRAME)
         server, base = _serve(root, site)
         try:

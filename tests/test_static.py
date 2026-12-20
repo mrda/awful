@@ -84,6 +84,7 @@ def test_saved_json_matches_the_live_api(db_path, tmp_path):
     conn = api.open_readonly(db_path)
     try:
         assert read(site / "data/seasons.json") == api.seasons(conn)
+        assert read(site / "data/tips.json") == api.tips(conn)
         explanations = read(site / "data/engines.json")
         for year, number in [(2025, 1), (2026, 2), (2026, 3), (2026, 4)]:
             live = api.round_detail(conn, year, number)

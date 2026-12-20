@@ -403,7 +403,7 @@ function renderRoundHead(detail) {
         : "";
   const parts = [plural(detail.total, "game"), detail.span, status].filter(Boolean);
   $("round-title").textContent = `${detail.year} · ${detail.name}`;
-  $("round-summary").textContent = parts.join(" · ");
+  $("round-summary").replaceChildren(parts.join(" · "), detail.custom_weights ? weightsChip() : "");
   $("round-head").hidden = false;
 }
 
@@ -712,15 +712,427 @@ async function openLadder() {
   ladderDialog.showModal();
   placeLadder();
   try {
-    const data = await api(`api/ladder/${year}/${number}`);
+    let data = await api(`api/ladder/${year}/${number}`);
+    // A predicted table depends on the weights: with the reader's, tip it in the browser.
+    const custom = data.predicted && state.weights;
+    if (custom) {
+      const tipped = customLadder(await allTips(), state.weights, year, number);
+      const games = `${tipped.tipped} game${tipped.tipped === 1 ? "" : "s"}`;
+      data = { ...data, rows: tipped.rows, label: `${data.after} · ${games} tipped with your weights` };
+    }
+    if (!ladderDialog.open || state.year !== year || state.number !== number) return;
     $("ladder-title").textContent = `${data.year} · ${data.predicted ? "Predicted table" : "Premiership table"}`;
-    $("ladder-label").textContent = data.label;
+    $("ladder-label").replaceChildren(data.label, custom ? weightsChip() : "");
+    $("ladder-banner-text").textContent = custom ? "If every game goes as your weights tip" : "If every game goes as awful tips";
     $("ladder-banner").hidden = !data.predicted;
     $("ladder-body").replaceChildren(ladderTable(data.rows, { predicted: data.predicted }));
   } catch (error) {
     $("ladder-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
+
+// --- consensus weights: the reader's own, kept in this browser (R47) -----------------
+
+const WEIGHTS_KEY = "awful-weights";
+const weightsDialog = $("weights-dialog");
+
+// The reader's weights, or null to use awful's (each round's, as the server sends them).
+// Engines added since they were saved count for nothing; engines since retired are dropped.
+function loadWeights() {
+  if (!state.saved) return null;
+  try {
+    const stored = JSON.parse(localStorage.getItem(WEIGHTS_KEY) || "null");
+    if (!stored || typeof stored !== "object") return null;
+    const weights = {};
+    for (const name of Object.keys(state.saved)) {
+      const value = Number(stored[name] ?? 0);
+      weights[name] = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+    }
+    return Object.values(weights).some((v) => v > 0) ? weights : null;
+  } catch {
+    return null; // unreadable, or storage is off (private browsing)
+  }
+}
+
+function saveWeights(weights) {
+  state.weights = weights;
+  try {
+    if (weights) localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights));
+    else localStorage.removeItem(WEIGHTS_KEY);
+  } catch {
+    // storage is off: the weights last until the page is closed
+  }
+  showWeightsButton();
+}
+
+// "Your weights": shown wherever the reader's weights are in use; a click opens the dialog.
+function weightsChip() {
+  return h("button", { type: "button", class: "chip chip-custom", "data-weights-open": "" }, "Your weights");
+}
+
+function showWeightsButton() {
+  const button = $("weights-open");
+  button.disabled = !state.saved;
+  button.classList.toggle("is-custom", Boolean(state.weights));
+}
+
+// The consensus of a game's engine tips, worked out exactly as awful.engines.base.consensus
+// does: a weighted vote, ties to the side whose backers predict the bigger average margin,
+// then to the home team; the margin blends every engine's margin from the home side.
+function combine(game, weights) {
+  const homeId = game.home?.id;
+  const tips = (game.engines || []).filter((e) => !e.abstained && e.tip?.winner);
+  if (!tips.length || homeId === undefined) return null;
+  let weight = Object.fromEntries(tips.map((e) => [e.name, weights[e.name] ?? 0]));
+  if (!Object.values(weight).some((w) => w)) weight = Object.fromEntries(tips.map((e) => [e.name, 1]));
+  const votes = new Map(); // team id -> weight behind it, in the engines' order
+  const sums = new Map(); // team id -> [weighted margin sum, weight sum]
+  for (const e of tips) {
+    const id = e.tip.winner.id;
+    votes.set(id, (votes.get(id) ?? 0) + weight[e.name]);
+    if (e.tip.margin !== null && weight[e.name] > 0) {
+      const sum = sums.get(id) ?? [0, 0];
+      sum[0] += e.tip.margin * weight[e.name];
+      sum[1] += weight[e.name];
+      sums.set(id, sum);
+    }
+  }
+  const rank = (id) => {
+    const sum = sums.get(id);
+    return [Math.round(votes.get(id) * 1e9) / 1e9, sum ? sum[0] / sum[1] : 0, id === homeId ? 1 : 0];
+  };
+  const ahead = (a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+    return false;
+  };
+  let winner = null;
+  for (const id of votes.keys()) if (winner === null || ahead(rank(id), rank(winner))) winner = id;
+  const all = [...votes.values()].reduce((a, b) => a + b, 0);
+
+  let margin = null;
+  if (tips.some((e) => e.tip.margin !== null)) {
+    const given = Object.values(weights);
+    const total = given.some((w) => w) ? given.reduce((a, b) => a + b, 0) : Object.values(weight).reduce((a, b) => a + b, 0);
+    const signed = tips
+      .filter((e) => e.tip.margin !== null)
+      .reduce((sum, e) => sum + weight[e.name] * e.tip.margin * (e.tip.winner.id === homeId ? 1 : -1), 0);
+    const home = state.rules.home_adjustment + (state.rules.margin_scale * signed) / total;
+    margin = Math.max(state.rules.close_margin, winner === homeId ? home : -home);
+  }
+  const team = tips.find((e) => e.tip.winner.id === winner).tip.winner;
+  const share = tips.length > 1 ? votes.get(winner) / all : null;
+  const correct = game.status === "played" ? game.is_draw || game.winner?.id === winner : null;
+  return { winner: team, margin, correct, share };
+}
+
+// Correct and tipped counts for the consensus and each engine over played games, as
+// awful.roundinfo._tally works them out.
+function tallyOf(games) {
+  const names = ["Consensus", ...(games.find((g) => g.engines?.length)?.engines.map((e) => e.name) ?? [])];
+  if (names.length === 1) return [];
+  const counts = new Map(names.map((name) => [name, [0, 0]]));
+  for (const game of games) {
+    if (game.status !== "played" || !game.engines?.length) continue;
+    const tips = [["Consensus", game.consensus], ...game.engines.map((e) => [e.name, e.abstained ? null : e.tip])];
+    for (const [name, tip] of tips) {
+      if (!tip || !counts.has(name)) continue;
+      counts.get(name)[0] += tip.correct ? 1 : 0;
+      counts.get(name)[1] += 1;
+    }
+  }
+  const used = [...counts].filter(([, [, tipped]]) => tipped);
+  if (!used.length) return [];
+  const best = Math.max(...used.map(([, [correct, tipped]]) => correct / tipped));
+  return used.map(([name, [correct, tipped]]) => ({ name, correct, tipped, best: correct / tipped >= best }));
+}
+
+// A round as it would look with `weights`: every game's consensus and engine weightings,
+// and the round tally. The season tally stays as awful tipped it.
+function withWeights(detail, weights) {
+  const games = detail.games.map((game) => {
+    if (!game.engines?.length) return game;
+    // Heaviest first; ties in awful's own engine order (the saved weights come in it).
+    const order = Object.keys(state.saved ?? weights);
+    const engines = game.engines
+      .map((e) => ({ ...e, weight: weights[e.name] ?? 0 }))
+      .sort((a, b) => b.weight - a.weight || order.indexOf(a.name) - order.indexOf(b.name));
+    const view = { ...game, engines };
+    const tip = combine(view, weights);
+    return { ...view, consensus: tip, consensus_support: tip?.share ?? null };
+  });
+  const season = tipsData ? seasonTally(tipsData, weights, detail.year, detail.number) : detail.season;
+  if (!tipsData) loadTipsThenRender();
+  return { ...detail, games, tally: tallyOf(games), season, custom_weights: true };
+}
+
+// --- every game's engine tips, for views that span many rounds (R47) ---------
+
+let tipsData = null; // api/tips, shaped like round games so combine() can use them
+let tipsLoading = null;
+
+function allTips() {
+  tipsLoading ??= api("api/tips")
+    .then((body) => (tipsData = shapeTips(body)))
+    .catch((error) => {
+      tipsLoading = null;
+      throw error;
+    });
+  return tipsLoading;
+}
+
+// The season tally needs every game, so the round shows awful's figure until they arrive.
+function loadTipsThenRender() {
+  allTips()
+    .then(() => state.weights && state.detail && render(state.detail))
+    .catch(() => {}); // keep awful's season tally if the tips can't be fetched
+}
+
+function shapeTips(body) {
+  const games = body.games.map(([id, year, round, homeId, awayId, hscore, ascore, played, tips]) => {
+    const draw = played && hscore === ascore;
+    const winnerId = !played || draw ? null : hscore > ascore ? homeId : awayId;
+    return {
+      id,
+      year,
+      round,
+      homeId,
+      awayId,
+      hscore,
+      ascore,
+      played,
+      status: played ? "played" : "upcoming",
+      is_draw: draw,
+      home: { id: homeId },
+      winner: winnerId === null ? null : { id: winnerId },
+      engines: body.engines.map((name, i) => ({
+        name,
+        abstained: tips[i] === null,
+        tip: tips[i] === null ? null : { winner: { id: tips[i][0] ? homeId : awayId }, margin: tips[i][1] },
+      })),
+    };
+  });
+  const byYear = new Map();
+  for (const game of games) {
+    if (!byYear.has(game.year)) byYear.set(game.year, []);
+    byYear.get(game.year).push(game);
+  }
+  return { ...body, byYear };
+}
+
+// Python's round(x, 1): halves go to the even digit.
+function round1(x) {
+  const scaled = x * 10;
+  const floor = Math.floor(scaled);
+  const diff = scaled - floor;
+  const n = diff > 0.5 || (diff === 0.5 && floor % 2 === 1) ? floor + 1 : floor;
+  return n / 10;
+}
+
+// The consensus's season tally through round `number`, as awful.roundinfo.season_score.
+function seasonTally(tips, weights, year, number) {
+  let correct = 0;
+  let tipped = 0;
+  for (const game of tips.byYear.get(year) ?? []) {
+    if (!game.played || game.round > number) continue;
+    const tip = combine(game, weights);
+    if (!tip) continue;
+    tipped += 1;
+    if (tip.correct) correct += 1;
+  }
+  if (!tipped) return null;
+  const season = tips.seasons[String(year)];
+  return { correct, tipped, so_far: season.in_progress || season.last_round > number };
+}
+
+// awful's tipping record with `weights` (as awful.results.season_results): the same
+// seasons as `server`, whose Best Team column doesn't depend on the weights.
+function customResults(tips, weights, server) {
+  const seasons = server.seasons.map((s) => {
+    let correct = 0;
+    let games = 0;
+    for (const game of tips.byYear.get(s.year) ?? []) {
+      if (!game.played) continue;
+      const tip = combine(game, weights);
+      if (!tip) continue;
+      games += 1;
+      if (tip.correct) correct += 1;
+    }
+    return { ...s, correct, games, percentage: games ? round1((100 * correct) / games) : 0 };
+  });
+  const correct = seasons.reduce((sum, s) => sum + s.correct, 0);
+  const games = seasons.reduce((sum, s) => sum + s.games, 0);
+  const total = server.total && { ...server.total, correct, games, percentage: games ? round1((100 * correct) / games) : 0 };
+  return { ...server, seasons, total };
+}
+
+// The predicted ladder after round `number` with `weights`, as awful.predicted.ladder_after:
+// played games count as they happened, games still to play as the consensus tips them.
+function customLadder(tips, weights, year, number) {
+  const rows = new Map();
+  const row = (id) => {
+    if (!rows.has(id)) rows.set(id, { id, wins: 0, losses: 0, draws: 0, pf: 0, pa: 0, margin: 0 });
+    return rows.get(id);
+  };
+  let tipped = 0;
+  for (const game of tips.byYear.get(year) ?? []) {
+    const home = row(game.homeId);
+    const away = row(game.awayId);
+    if (game.round > number) continue;
+    if (!game.played) {
+      const tip = combine(game, weights);
+      if (!tip) continue;
+      tipped += 1;
+      const winner = tip.winner.id === game.homeId ? home : away;
+      const loser = winner === home ? away : home;
+      winner.wins += 1;
+      loser.losses += 1;
+      winner.margin += tip.margin ?? 0;
+      loser.margin -= tip.margin ?? 0;
+      continue;
+    }
+    for (const [side, scored, conceded] of [[home, game.hscore, game.ascore], [away, game.ascore, game.hscore]]) {
+      if (scored > conceded) side.wins += 1;
+      else if (scored < conceded) side.losses += 1;
+      else side.draws += 1;
+      side.pf += scored;
+      side.pa += conceded;
+    }
+  }
+  const { win, draw } = tips.points;
+  const entries = [...rows.values()].map((r) => ({
+    ...r,
+    points: r.wins * win + r.draws * draw,
+    pct: r.pa === 0 ? (r.pf ? Infinity : 0) : (100 * r.pf) / r.pa,
+    name: tips.teams[String(r.id)].name,
+  }));
+  // Points, percentage, net predicted margin, then name (compared as Python compares str).
+  entries.sort((a, b) => b.points - a.points || b.pct - a.pct || b.margin - a.margin || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return {
+    tipped,
+    rows: entries.map((e, i) => ({
+      position: i + 1,
+      team: tips.teams[String(e.id)],
+      played: e.wins + e.losses + e.draws,
+      wins: e.wins,
+      losses: e.losses,
+      draws: e.draws,
+      points_for: null,
+      points_against: null,
+      percentage: null,
+      points: e.points,
+    })),
+  };
+}
+
+// Whole percentages adding up to `total`: each rounded down, then the leftover points go
+// to the largest remainders.
+function whole(exact, total) {
+  const names = Object.keys(exact);
+  const result = Object.fromEntries(names.map((n) => [n, Math.floor(exact[n])]));
+  let left = total - names.reduce((sum, n) => sum + result[n], 0);
+  const remainder = (n) => exact[n] - Math.floor(exact[n]);
+  for (const n of [...names].sort((a, b) => remainder(b) - remainder(a))) {
+    if (left <= 0) break;
+    result[n] += 1;
+    left -= 1;
+  }
+  return result;
+}
+
+// Set `name` to `value` and scale the others in proportion so the total stays 100%.
+// `base` is the weights when the drag began, so rounding never builds up as a slider moves.
+function rebalance(base, name, value) {
+  const others = Object.keys(base).filter((n) => n !== name);
+  const rest = 100 - value;
+  const sum = others.reduce((total, n) => total + base[n], 0);
+  const exact = Object.fromEntries(others.map((n) => [n, sum > 0 ? (base[n] * rest) / sum : rest / others.length]));
+  const result = { ...whole(exact, rest), [name]: value };
+  return Object.fromEntries(Object.keys(base).map((n) => [n, result[n]]));
+}
+
+// The weights the sliders show: the reader's, else awful's saved weights as whole
+// percentages totalling 100.
+function currentWeights() {
+  if (state.weights) return state.weights;
+  const total = Object.values(state.saved).reduce((a, b) => a + b, 0) || 1;
+  return whole(Object.fromEntries(Object.entries(state.saved).map(([n, w]) => [n, (w * 100) / total])), 100);
+}
+
+let weightsOrder = []; // engine names, heaviest saved weight first, fixed while open
+let dragBase = null; // the weights when the current slider drag began
+let redraw = 0; // a pending re-render of the round
+
+function weightRows(weights) {
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  $("weights-total").textContent = `${Math.round(total)}%`;
+  $("weights-reset").disabled = !state.weights;
+  for (const name of weightsOrder) {
+    const row = weightsDialog.querySelector(`[data-engine="${CSS.escape(name)}"]`);
+    const value = Math.round(weights[name] ?? 0);
+    const slider = row.querySelector("input");
+    if (document.activeElement !== slider || dragBase === null) slider.value = value;
+    slider.style.setProperty("--fill", `${value}%`);
+    slider.setAttribute("aria-valuetext", `${value}%`);
+    row.querySelector("output").textContent = `${value}%`;
+    row.classList.toggle("is-zero", value === 0);
+  }
+}
+
+function openWeights() {
+  if (!state.saved) return;
+  weightsOrder = Object.keys(state.saved).sort((a, b) => state.saved[b] - state.saved[a]);
+  const explain = state.detail?.explanations ?? {};
+  $("weights-body").replaceChildren(
+    ...weightsOrder.map((name) => {
+      const id = `weight-${name.replace(/\W+/g, "-").toLowerCase()}`;
+      const idea = explain[name]?.find(([heading]) => heading === "Idea")?.[1];
+      const slider = h("input", { type: "range", min: "0", max: "100", step: "1", id, class: "weight-slider" });
+      slider.addEventListener("pointerdown", () => (dragBase = { ...currentWeights() }));
+      slider.addEventListener("keydown", () => (dragBase ??= { ...currentWeights() }));
+      slider.addEventListener("input", () => {
+        dragBase ??= { ...currentWeights() };
+        moveWeight(name, Number(slider.value));
+      });
+      slider.addEventListener("change", () => (dragBase = null));
+      return h(
+        "div",
+        { class: "weight-row", "data-engine": name },
+        h("label", { class: "weight-name", for: id }, name, idea ? h("span", { class: "weight-idea" }, idea) : null),
+        slider,
+        h("output", { class: "weight-value", for: id }),
+      );
+    }),
+  );
+  weightRows(currentWeights());
+  weightsDialog.showModal();
+}
+
+function moveWeight(name, value) {
+  const weights = rebalance(dragBase, name, value);
+  saveWeights(weights);
+  weightRows(weights);
+  cancelAnimationFrame(redraw);
+  redraw = requestAnimationFrame(() => state.detail && render(state.detail));
+}
+
+function resetWeights() {
+  saveWeights(null);
+  dragBase = null;
+  weightRows(currentWeights());
+  if (state.detail) render(state.detail);
+}
+
+$("weights-open").addEventListener("click", openWeights);
+$("weights-close").addEventListener("click", () => weightsDialog.close());
+$("weights-reset").addEventListener("click", resetWeights);
+weightsDialog.addEventListener("click", (event) => {
+  if (event.target === weightsDialog) weightsDialog.close(); // a click on the backdrop
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest?.("[data-weights-open]")) return;
+  for (const open of document.querySelectorAll("dialog[open]")) open.close(); // one at a time
+  openWeights();
+});
 
 // --- team: a team's form going into a game (R46) ------------------------------
 
@@ -904,18 +1316,28 @@ function resultsTable(data) {
   );
 }
 
+const RESULTS_LABEL = $("results-label").textContent;
+const RESULTS_NOTE = $("results-note").textContent;
+
 async function openResults() {
   resultsDialog.showModal();
-  if (resultsData) return;
-  $("results-body").replaceChildren(h("p", { class: "ladder-loading" }, "Counting the ticks…"));
+  const custom = Boolean(state.weights);
+  $("results-label").replaceChildren(RESULTS_LABEL, custom ? weightsChip() : "");
+  $("results-note").textContent = custom
+    ? "Home-and-away games, tipped with your weights. Draws count as correct."
+    : RESULTS_NOTE;
+  if (!resultsData || custom) {
+    $("results-body").replaceChildren(h("p", { class: "ladder-loading" }, "Counting the ticks…"));
+  }
   try {
-    const data = await api("api/results");
+    resultsData ??= await api("api/results");
+    // With the reader's weights, score every season again in the browser (R47).
+    const data = custom ? customResults(await allTips(), state.weights, resultsData) : resultsData;
     $("results-body").replaceChildren(
       data.seasons.length
         ? resultsTable(data)
         : h("p", { class: "ladder-loading" }, "No played games to score yet."),
     );
-    resultsData = data;
   } catch (error) {
     $("results-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
@@ -991,7 +1413,8 @@ ladderDialog.addEventListener("click", (event) => {
   if (event.target === ladderDialog && !inside) ladderDialog.close();
 });
 
-function render(detail) {
+function render(source) {
+  const detail = state.weights ? withWeights(source, state.weights) : source;
   stopLoading();
   $("ladder-open").disabled = false;
   $("alert").hidden = true;
@@ -1040,6 +1463,10 @@ async function start() {
     const body = await api("api/seasons");
     state.seasons = body.seasons;
     state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
+    state.saved = body.weights ?? null;
+    state.rules = body.consensus ?? null;
+    state.weights = loadWeights();
+    showWeightsButton();
     if (STATIC) {
       const build = await api("api/build").catch(() => null); // only a nicety
       state.built = build?.built ? new Date(build.built) : null;

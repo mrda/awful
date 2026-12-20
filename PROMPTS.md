@@ -492,3 +492,13 @@ Let's consider the header now. The text "Results" should be renamed "Tipping Res
 And let's include another section under "Last 3 Games" titled "Head-to-Head" for the last 3 games played between these two opponents.
 
 240. Commit these changes to the branch
+
+241. Let's add a new feature: Editing consensus in the web app. Let there be a new item to the left of "Tipping Results" that opens up a dialog where the user can edit consesus percentages. Each engine should be in the left column, with a horizontal slider set to the current rating. The total of all sliders should not exceed 100%. If a tipping engine percentage is reduced, another one can be increased. At the bottom there will be a reset button to reset the consensus percentages to the saved default values. As the sliders move, update the consensuses saved. When this is done for the CLI, the database stores the user's changes. But in the static and hopsted web apps, the consensus percentages will need to be stored in the browser, right? Ask me any clarifying questions, or present to me different options for me to consider.
+
+242. (Answers) Storage: Browser everywhere. Sliders: Auto-rebalance. Rounds: Every round. Scope: Cards + round score.
+
+243. How much effort would be to use the custom consensus weights in the web versions for Tipping Results and the historical views of games?
+
+244. (Approved the plan to use custom consensus weights for Tipping Results, the season tally and the predicted Ladder.)
+
+245. Ok, let's commit all outstanding changes to the branch

@@ -302,3 +302,58 @@ def test_form_in_early_rounds_is_this_season_only(client):
     assert g["form"]["home"]["season_only"] is True
     assert g["form"]["home"]["recent"] == []
     assert g["form"]["home"]["ladder"] is None
+
+
+def test_seasons_carry_the_saved_weights_and_consensus_constants(db_path, client):
+    from awful.engines import change_weights, engine_classes
+    from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE
+
+    body = client.get("/api/seasons").json()
+    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    assert body["weights"] == defaults
+    assert list(body["weights"]) == list(defaults)  # awful's engine order breaks ties
+    assert body["consensus"] == {
+        "margin_scale": MARGIN_SCALE,
+        "home_adjustment": HOME_ADJUSTMENT,
+        "close_margin": CLOSE_MARGIN,
+    }
+    conn = db.connect(db_path)
+    with conn:
+        change_weights(conn, {"Ladder": 70, "Home Ground": 30})
+    conn.close()
+    assert client.get("/api/seasons").json()["weights"]["Ladder"] == 70
+
+
+def test_tips_carry_every_engines_tip_for_every_home_and_away_game(db_path, client):
+    from awful.engines import load_engines
+
+    body = client.get("/api/tips").json()
+    conn = api.open_readonly(db_path)
+    try:
+        engines = load_engines(conn)
+        predictions = api.season_predictions(conn, 2026, engines)
+    finally:
+        conn.close()
+    assert body["engines"] == [e.name for e in engines]
+    assert body["points"] == {"win": 4, "draw": 2}
+    assert body["seasons"]["2026"] == {"in_progress": True, "last_round": 4}
+    assert body["teams"][str(ANTS)]["name"] == "Ants"
+    rows = {row[0]: row for row in body["games"]}
+    assert len(rows) == 6  # home-and-away games only: no final
+    for game_id, made in predictions.items():
+        _, year, rnd, home, away, hs, as_, played, tips = rows[game_id]
+        for name, tip in zip(body["engines"], tips, strict=True):
+            p = made.get(name)
+            if p is None:
+                assert tip is None  # abstained
+            else:
+                margin = None if p.margin is None else round(p.margin, 2)
+                assert tip == [int(p.winner_id == home), margin]
+    first = next(row for row in body["games"] if row[2] == 1 and row[3] == ANTS)
+    assert first[5:8] == [100, 60, True]
+
+
+def test_ladder_says_what_round_it_is_after(client):
+    body = client.get("/api/ladder/2026/4").json()
+    assert body["after"] == "after Round 4"
+    assert body["label"].startswith(body["after"])

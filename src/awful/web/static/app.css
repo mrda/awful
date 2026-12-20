@@ -280,6 +280,117 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ladder-loading, .ladder-error { padding: 2rem 0; text-align: center; color: var(--muted); font-family: var(--sans); }
 .ladder-error { color: var(--bad); }
 
+/* The Consensus dialog (R47): a slider per engine, totalling 100%. */
+.weights-dialog { width: min(38rem, calc(100vw - 1.5rem)); }
+.weights-body { padding: 0.6rem 1.4rem 0.4rem; }
+.weight-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 13rem) 1fr 3.2rem;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px dashed var(--line);
+  transition: opacity 150ms ease;
+}
+.weight-row:last-child { border-bottom: none; }
+.weight-row.is-zero .weight-name, .weight-row.is-zero .weight-value { color: var(--muted); }
+.weight-name { display: flex; flex-direction: column; font-weight: 650; cursor: pointer; }
+.weight-idea { font-size: 0.78rem; font-weight: 400; color: var(--muted); line-height: 1.3; }
+.weight-value { font-family: var(--sans); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+
+.weight-slider {
+  --fill: 0%;
+  width: 100%;
+  height: 1.6rem;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.weight-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), var(--line) var(--fill));
+}
+.weight-slider::-moz-range-track { height: 6px; border-radius: 999px; background: var(--line); }
+.weight-slider::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent); }
+.weight-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: calc(3px - 0.575rem);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: transform 120ms ease;
+}
+.weight-slider::-moz-range-thumb {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.weight-slider:active::-webkit-slider-thumb { transform: scale(1.15); }
+.weight-slider:focus-visible { outline: none; }
+.weight-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.weight-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.weights-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1.4rem;
+  border-top: 1px solid var(--line);
+}
+.weights-total { font-size: 0.9rem; color: var(--muted); }
+.weights-total strong { margin-left: 0.35rem; font-family: var(--sans); font-size: 1.1rem; color: var(--ink); }
+.weights-reset:disabled { opacity: 0.45; cursor: default; }
+.weights-note { padding: 0 1.4rem 1.1rem; font-size: 0.8rem; line-height: 1.4; }
+
+/* Custom weights in use: a dot on the masthead button, and a chip on the round. */
+#weights-open { position: relative; }
+.narrow-only { display: none; }
+.weights-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#weights-open.is-custom::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  right: 0.1rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.chip-custom {
+  margin-left: 0.5rem;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  vertical-align: 0.1em;
+}
+
+@media (max-width: 560px) {
+  .narrow-only { display: block; }
+  .weight-row { grid-template-columns: 1fr 3rem; }
+  .weight-name { grid-column: 1 / -1; }
+  .weight-slider { grid-column: 1; }
+  .weights-foot { flex-wrap: wrap; }
+}
+
 /* The team pop-up (R46): a team's form going into a game. */
 .team-dialog { width: min(34rem, calc(100vw - 1.5rem)); }
 .team-head { display: flex; align-items: center; gap: 0.9rem; }

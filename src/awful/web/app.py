@@ -54,21 +54,29 @@ def _ladder(request: Request) -> JSONResponse:
         return JSONResponse(api.ladder_detail(conn, year, number))
 
 
-def _results(request: Request) -> JSONResponse:
-    # Replaying every season takes a second or two, so keep the answer until the database
-    # changes (awful update, or a new committed copy).
+def _cached(request: Request, name: str, answer) -> JSONResponse:
+    """`answer(conn)`, kept until the database changes (awful update, or a new committed
+    copy): replaying every season takes a second or two."""
     db_path: Path = request.app.state.db_path
     try:
         stat = db_path.stat()
         key = (stat.st_mtime_ns, stat.st_size)
     except OSError:
         key = None
-    cached = request.app.state.results
+    cached = request.app.state.cache.get(name)
     if key is None or cached is None or cached[0] != key:
         with _connection(request) as conn:
-            cached = (key, api.results(conn))
-        request.app.state.results = cached
+            cached = (key, answer(conn))
+        request.app.state.cache[name] = cached
     return JSONResponse(cached[1])
+
+
+def _results(request: Request) -> JSONResponse:
+    return _cached(request, "results", api.results)
+
+
+def _tips(request: Request) -> JSONResponse:
+    return _cached(request, "tips", api.tips)
 
 
 def _connection(request: Request):
@@ -97,10 +105,11 @@ def create_app(db_path: Path) -> Starlette:
             Route("/api/rounds/{year:int}/{number:int}", _round),
             Route("/api/ladder/{year:int}/{number:int}", _ladder),
             Route("/api/results", _results),
+            Route("/api/tips", _tips),
             Mount("/static", StaticFiles(directory=_static_dir()), name="static"),
         ],
         exception_handlers={ApiError: _api_error},
     )
     app.state.db_path = db_path
-    app.state.results = None  # (database stat, answer) for /api/results
+    app.state.cache = {}  # name -> (database stat, answer), for /api/results and /api/tips
     return app

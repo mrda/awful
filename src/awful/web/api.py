@@ -22,7 +22,8 @@ from awful.engines import (
     predict_games,
     round_start,
 )
-from awful.ladder import ladder
+from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE
+from awful.ladder import DRAW_POINTS, WIN_POINTS, ladder
 from awful.matchup import Form, Result, form, ladders
 from awful.predicted import ladder_after
 from awful.queries import Record
@@ -206,6 +207,14 @@ def seasons(conn: sqlite3.Connection) -> dict:
     return {
         "seasons": years,
         "default": {"year": opening.year, "number": opening.number} if opening else None,
+        # For the Consensus dialog (R47): the saved weights, and the constants the page
+        # needs to work out the consensus as awful.engines.base.consensus does.
+        "weights": consensus_weights(conn),
+        "consensus": {
+            "margin_scale": MARGIN_SCALE,
+            "home_adjustment": HOME_ADJUSTMENT,
+            "close_margin": CLOSE_MARGIN,
+        },
     }
 
 
@@ -289,7 +298,72 @@ def ladder_detail(
                 "points": e.points,
             }
         )
-    return {"year": year, "number": number, "label": label, "predicted": predicted, "rows": rows}
+    return {
+        "year": year,
+        "number": number,
+        "label": label,
+        "after": after_label(rnd.name),  # the label without the tipped count (R47)
+        "predicted": predicted,
+        "rows": rows,
+    }
+
+
+def tips(
+    conn: sqlite3.Connection,
+    engines: list[Engine] | None = None,
+    predictions: dict[int, dict[int, dict[str, Prediction]]] | None = None,
+) -> dict:
+    """Every engine's tip for every stored home-and-away game, compactly (SPEC R47).
+
+    The page works out the consensus from these with the reader's own weights, for the
+    season tally, the predicted ladder and Tipping Results. Each game is
+    [id, year, round, home id, away id, home score, away score, played, tips], with a tip
+    per engine (in `engines` order): null if it abstained, else [1 if it tips the home
+    team else 0, margin (to 0.01 point) or null]. `predictions` (year -> season_predictions) saves
+    predicting again.
+    """
+    if engines is None:
+        engines = load_engines(conn)
+    names = [e.name for e in engines]
+    games, seasons = [], {}
+    for year in db.stored_years(conn):
+        season = [g for g in db.season_games(conn, year) if not g.is_final]
+        if not season:
+            continue
+        seasons[str(year)] = {
+            "in_progress": any(not g.is_complete for g in season),
+            "last_round": max(g.round for g in season),
+        }
+        known = (predictions or {}).get(year) or season_predictions(conn, year, engines)
+        for g in season:
+            if g.hteam_id is None or g.ateam_id is None:
+                continue
+            made = known.get(g.id, {})
+            row = []
+            for name in names:
+                p = made.get(name)
+                margin = None if p is None or p.margin is None else round(p.margin, 2)
+                row.append(None if p is None else [int(p.winner_id == g.hteam_id), margin])
+            games.append(
+                [
+                    g.id,
+                    g.year,
+                    g.round,
+                    g.hteam_id,
+                    g.ateam_id,
+                    g.hscore,
+                    g.ascore,
+                    g.is_complete,
+                    row,
+                ]
+            )
+    return {
+        "engines": names,
+        "points": {"win": WIN_POINTS, "draw": DRAW_POINTS},  # for the predicted ladder
+        "seasons": seasons,
+        "teams": {str(t.id): _team(TeamInfo(t.id, t.name, t.abbrev)) for t in db.teams(conn)},
+        "games": games,
+    }
 
 
 def explanations(engines: list[Engine]) -> dict:
