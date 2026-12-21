@@ -69,6 +69,15 @@ def conn(game_db):
 
 @pytest.fixture
 def odds_conn(game_db):
+    """odds-historical.db: AusSportsBetting's past odds."""
+    conn = odds.connect(odds.historical_db_path(game_db))
+    yield conn
+    conn.close()
+
+
+@pytest.fixture
+def live_conn(game_db):
+    """odds.db: The Odds API's snapshots."""
     conn = odds.connect(odds.odds_db_path(game_db))
     yield conn
     conn.close()
@@ -177,14 +186,14 @@ def event(g, home="Ants", away="Bees", books=((1.5, 2.6, -10.5),), start=None):
     }
 
 
-def test_live_snapshots_are_added_and_compared(conn, odds_conn, game_db):
+def test_live_snapshots_are_added_and_compared(conn, live_conn, game_db):
     upcoming = game(2026, 5, ANTS, BEES)
     store(conn, [upcoming])
     conn.commit()
     early = upcoming.start - timedelta(days=4)
     with odds.read_games(game_db) as games:
         first = odds.store_live(
-            odds_conn,
+            live_conn,
             games,
             [event(upcoming, books=((1.5, 2.6, -10.5), (1.6, 2.4, -8.5)))],
             now=early,
@@ -192,19 +201,19 @@ def test_live_snapshots_are_added_and_compared(conn, odds_conn, game_db):
         assert (first.games, first.moved, first.tips_changed) == (1, 0, 0)
         assert first.rounds == [(2026, 5)]
         later = odds.store_live(
-            odds_conn,
+            live_conn,
             games,
             [event(upcoming, books=((2.4, 1.6, 6.5),))],
             now=early + timedelta(days=2),
         )
     assert (later.games, later.moved, later.tips_changed) == (1, 1, 1)
-    assert odds.snapshots(odds_conn) == 2
-    average = odds.latest_live(odds_conn, upcoming.id, before=int(early.timestamp()) + 1)
+    assert odds.snapshots(live_conn) == 2
+    average = odds.latest_live(live_conn, upcoming.id, before=int(early.timestamp()) + 1)
     assert average.home_price == pytest.approx(1.55)
     assert average.home_line == pytest.approx(-9.5)
 
 
-def test_live_ignores_started_and_unknown_games(conn, odds_conn, game_db):
+def test_live_ignores_started_and_unknown_games(conn, live_conn, game_db):
     upcoming = game(2026, 5, ANTS, BEES)
     store(conn, [upcoming])
     conn.commit()
@@ -212,7 +221,7 @@ def test_live_ignores_started_and_unknown_games(conn, odds_conn, game_db):
     started = event(upcoming, start=now - timedelta(minutes=5))
     unknown = event(upcoming, home="Cats", away="Dogs")
     with odds.read_games(game_db) as games:
-        result = odds.store_live(odds_conn, games, [started, unknown], now=now)
+        result = odds.store_live(live_conn, games, [started, unknown], now=now)
     assert result.games == 0
     assert result.unmatched == [f"{upcoming.start.date()} Cats v Dogs"]
 
@@ -272,25 +281,41 @@ def test_engine_margin_from_prices_without_a_line(conn, odds_conn, game_db):
     assert p.margin == pytest.approx(PRICE_MARGIN_SCALE * 1.3862944, rel=1e-6)  # log(0.8/0.2)
 
 
-def test_engine_prefers_the_latest_snapshot_before_the_bounce(conn, odds_conn, game_db):
+def test_engine_prefers_the_latest_snapshot_before_the_bounce(conn, live_conn, game_db):
     g = game(2026, 1, ANTS, BEES)
     store(conn, [g])
     conn.commit()
     with odds.read_games(game_db) as read:
         for days, books in ((4, ((1.5, 2.6, -10.5),)), (1, ((2.2, 1.7, 4.5),))):
             odds.store_live(
-                odds_conn, read, [event(g, books=books)], now=g.start - timedelta(days=days)
+                live_conn, read, [event(g, books=books)], now=g.start - timedelta(days=days)
             )
         # A snapshot after the bounce (stored directly) must never be used.
-        odds_conn.execute(
+        live_conn.execute(
             "UPDATE odds SET fetched_unix = ? WHERE fetched_unix = ?",
             (
                 int((g.start + timedelta(hours=1)).timestamp()),
                 int((g.start - timedelta(days=1)).timestamp()),
             ),
         )
-        odds_conn.commit()
+        live_conn.commit()
     assert TippingOddsEngine(conn).predict(matchup(g)).winner_id == ANTS
+
+
+def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
+    past = game(2026, 1, ANTS, BEES, 60, 90)
+    upcoming = game(2026, 2, ANTS, BEES)
+    _history(conn, odds_conn, game_db, [past, upcoming], [sheet_row(past, "Ants", "Bees")])
+    with odds.read_games(game_db) as read:
+        odds.store_live(
+            live_conn,
+            read,
+            [event(upcoming, books=((2.4, 1.6, 6.5),))],
+            now=upcoming.start - timedelta(days=1),
+        )
+    engine = TippingOddsEngine(conn)
+    assert engine.predict(matchup(past)).winner_id == ANTS  # odds-historical.db
+    assert engine.predict(matchup(upcoming)).winner_id == BEES  # odds.db
 
 
 def test_engine_abstains_without_odds(conn):
@@ -325,6 +350,7 @@ def test_update_odds_needs_game_data(tmp_path):
 
 
 def test_update_odds_imports_history_once(monkeypatch, game_db, stored):
+    assert not odds.historical_db_path(game_db).exists()
     downloads = []
 
     def download():
@@ -341,6 +367,8 @@ def test_update_odds_imports_history_once(monkeypatch, game_db, stored):
     assert second.exit_code == 0
     assert len(downloads) == 1
     assert "Past odds" not in second.output
+    assert odds.historical_db_path(game_db).exists()
+    assert not odds.odds_db_path(game_db).exists()  # no key: no current odds
 
 
 def test_update_odds_fetches_current_odds(monkeypatch, conn, game_db, stored):
@@ -353,6 +381,10 @@ def test_update_odds_fetches_current_odds(monkeypatch, conn, game_db, stored):
     result = runner.invoke(app, ["--db", str(game_db), "update-odds"])
     assert result.exit_code == 0, result.output
     assert "Current odds · 2099 Round 1 · 1 game · 497 credits left" in result.output
+    with closing(odds.connect(odds.odds_db_path(game_db))) as live:
+        assert odds.snapshots(live) == 1
+    with closing(odds.connect(odds.historical_db_path(game_db))) as past:
+        assert past.execute("SELECT COUNT(*) FROM odds WHERE kind = 'live'").fetchone()[0] == 0
 
 
 def test_update_odds_reports_a_failure(monkeypatch, game_db, stored):

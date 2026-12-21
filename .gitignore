@@ -21,3 +21,4 @@ site/
 
 # Betting odds: AusSportsBetting data is for personal use only (never commit)
 odds.db
+odds-historical.db

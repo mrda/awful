@@ -265,7 +265,8 @@ def update_odds(ctx: typer.Context) -> None:
 
     The first run imports past seasons' odds once, from AusSportsBetting. Every run then
     takes a new snapshot of the odds for games not yet started, from The Odds API, which
-    needs a free key in [bold]AWFUL_ODDS_API_KEY[/]. Odds are kept in [bold]odds.db[/]
+    needs a free key in [bold]AWFUL_ODDS_API_KEY[/]. Past odds are kept in
+    [bold]odds-historical.db[/] and current odds in [bold]odds.db[/],
     beside the game data, which this never changes. They're for your own use only.
     """
     state: State = ctx.obj
@@ -274,12 +275,12 @@ def update_odds(ctx: typer.Context) -> None:
         err_console.print(f"[bold red]✗[/] No database at {_home_relative(game_db)}.")
         err_console.print("[dim]  Run [bold]awful update[/bold] first.[/dim]")
         raise typer.Exit(1)
-    path = odds.odds_db_path(game_db)
+    path = odds.historical_db_path(game_db)
     try:
-        with closing(odds.connect(path)) as odds_conn, odds.read_games(game_db) as games:
-            if not odds.history_imported(odds_conn):
+        with closing(odds.connect(path)) as past, odds.read_games(game_db) as games:
+            if not odds.history_imported(past):
                 with console.status("Importing past seasons' odds (once)…"):
-                    history = odds.import_history(odds_conn, games, odds.download_history())
+                    history = odds.import_history(past, games, odds.download_history())
                 console.print(
                     f"[green]✓[/] Past odds · {_format_years(history.years)} · "
                     f"{history.games:,} games"
@@ -296,9 +297,10 @@ def update_odds(ctx: typer.Context) -> None:
                     f"(free key from the-odds-api.com)"
                 )
                 return
-            with console.status("Fetching current odds…"):
+            path = odds.odds_db_path(game_db)
+            with console.status("Fetching current odds…"), closing(odds.connect(path)) as current:
                 events, credits = odds.fetch_live(key)
-                live = odds.store_live(odds_conn, games, events)
+                live = odds.store_live(current, games, events)
     except odds.OddsError as exc:
         err_console.print(f"[bold red]✗[/] {exc}.")
         raise typer.Exit(1) from None

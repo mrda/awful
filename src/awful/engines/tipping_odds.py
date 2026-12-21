@@ -49,8 +49,9 @@ class TippingOddsEngine(Engine):
         (
             "Odds",
             "The latest odds fetched with awful update-odds before the bounce, averaged "
-            "across bookmakers. Running it again later in the round can change the tip. "
-            "Past seasons use each game's closing odds.",
+            "across bookmakers (kept in odds.db). Running it again later in the round can "
+            "change the tip. Past seasons use each game's closing odds (kept in "
+            "odds-historical.db).",
         ),
         (
             "Tips",
@@ -67,20 +68,27 @@ class TippingOddsEngine(Engine):
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         super().__init__(conn)
-        # (year, round, home, away) -> rows; loaded once from odds.db beside the games.
+        # (year, round, home, away) -> rows; loaded once from both odds databases beside
+        # the games: odds-historical.db (past seasons) and odds.db (live snapshots).
         self._rows: dict[tuple[int, int, int, int], list[sqlite3.Row]] = {}
         game_db = _database_file(conn)
-        path = odds.odds_db_path(game_db) if game_db else None
-        if path is None or not path.exists():
+        if game_db is None:
+            return
+        for path in (odds.historical_db_path(game_db), odds.odds_db_path(game_db)):
+            self._load(path)
+
+    def _load(self, path: Path) -> None:
+        if not path.exists():
             return
         try:
             with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as o:
                 o.row_factory = sqlite3.Row
-                for row in o.execute("SELECT * FROM odds"):
-                    key = (row["year"], row["round"], row["home_id"], row["away_id"])
-                    self._rows.setdefault(key, []).append(row)
+                rows = o.execute("SELECT * FROM odds").fetchall()
         except sqlite3.Error:
-            self._rows = {}  # an unreadable odds database: no tips, rather than no awful
+            return  # an unreadable odds database: its odds are skipped, rather than no awful
+        for row in rows:
+            key = (row["year"], row["round"], row["home_id"], row["away_id"])
+            self._rows.setdefault(key, []).append(row)
 
     def odds_for(self, matchup: Matchup) -> odds.GameOdds | None:
         """The odds this engine uses for a game: the bookmakers' average in the latest

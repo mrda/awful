@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
-"""Betting odds, kept in their own database beside the game data (SPEC R52).
+"""Betting odds, kept in two databases of their own beside the game data (SPEC R52).
 
-Two sources:
+One database per source:
 
-- History: AusSportsBetting's AFL spreadsheet (opening and closing head-to-head prices
-  and line, 2013 onwards). Imported once. Its terms allow personal use only, so the odds
-  database must never be committed or published.
-- Upcoming games: The Odds API (free plan, needs a key in AWFUL_ODDS_API_KEY). Each run
-  adds a snapshot per bookmaker for games not yet started, so odds taken early in a round
-  and later in it are both kept.
+- odds-historical.db: AusSportsBetting's AFL spreadsheet (opening and closing
+  head-to-head prices and line, 2013 onwards). Imported once. Its terms allow personal use
+  only, so this database must never be committed or published.
+- odds.db: The Odds API (free plan, needs a key in AWFUL_ODDS_API_KEY). Each run adds a
+  snapshot per bookmaker for games not yet started, so odds taken early in a round and
+  later in it are both kept.
 
 The game database is only ever read.
 """
@@ -33,7 +33,8 @@ from awful import __version__
 from awful.config import MELBOURNE
 from awful.squiggle import Game, Team
 
-ODDS_DB_NAME = "odds.db"
+ODDS_DB_NAME = "odds.db"  # The Odds API snapshots
+HISTORICAL_DB_NAME = "odds-historical.db"  # AusSportsBetting
 SCHEMA_VERSION = 1
 
 HISTORY_URL = "https://www.aussportsbetting.com/historical_data/afl.xlsx"
@@ -75,8 +76,13 @@ class OddsError(Exception):
 
 
 def odds_db_path(game_db: Path) -> Path:
-    """The odds database that goes with a game database: odds.db beside it."""
+    """Where The Odds API's snapshots go for a game database: odds.db beside it."""
     return game_db.with_name(ODDS_DB_NAME)
+
+
+def historical_db_path(game_db: Path) -> Path:
+    """Where AusSportsBetting's history goes for a game database: odds-historical.db."""
+    return game_db.with_name(HISTORICAL_DB_NAME)
 
 
 def connect(path: Path) -> sqlite3.Connection:

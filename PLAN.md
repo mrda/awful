@@ -445,7 +445,7 @@ Would `awful retune` find better consensus weights with more random starting poi
 ## Investigation: tipping odds (branch `investigate-tipping-odds`)
 
 - **Sources:** AusSportsBetting's AFL spreadsheet for history (opening and closing head-to-head and line from 2013; personal use only, so kept local), and The Odds API's free plan for upcoming games (500 credits a month; its terms allow storing and modelling). Betfair's free CSVs (2021 on, restrictive terms) and Footywire (stopped collecting, bans robots) were ruled out.
-- **Built:** `awful update-odds`, a separate `odds.db`, and the Tipping Odds engine (R52, R53), at 0% weight.
+- **Built:** `awful update-odds`, two odds databases (`odds-historical.db` for AusSportsBetting, `odds.db` for The Odds API), and the Tipping Odds engine (R52, R53), which reads both, at 0% weight.
 - **Coverage:** all 2,063 completed games in 2017–2026 matched, none missed.
 - **On its own,** home-and-away 2019–2026 (1,575 games): 1,104 right with closing odds (70.1%), 1,099 with opening odds (69.8%). Its margins are the best of any engine (25.9 points off on average with closing odds).
 - **In the consensus:** current weights get 1,123. Giving Tipping Odds 10–100% of the weight gets 1,102–1,114, and walk-forward retuning with it gets 1,101, so it doesn't help. Walk-forward tuning gave it only 3–18%.
