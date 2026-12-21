@@ -265,7 +265,8 @@ def update_odds(ctx: typer.Context) -> None:
 
     The first run imports past seasons' odds once, from AusSportsBetting. Every run then
     takes a new snapshot of the odds for games not yet started, from The Odds API, which
-    needs a free key in [bold]AWFUL_ODDS_API_KEY[/]. Past odds are kept in
+    needs a free key in [bold]AWFUL_ODDS_API_KEY[/] (or a [bold].the-odds-api-key.txt[/]
+    file in this folder). Past odds are kept in
     [bold]odds-historical.db[/] and current odds in [bold]odds.db[/],
     beside the game data, which this never changes. They're for your own use only.
     """
@@ -293,8 +294,8 @@ def update_odds(ctx: typer.Context) -> None:
             key = odds.api_key()
             if key is None:
                 console.print(
-                    f"[yellow]⚠[/] No current odds: set [bold]{odds.API_KEY_ENV_VAR}[/] "
-                    f"(free key from the-odds-api.com)"
+                    f"[yellow]⚠[/] No current odds: put a free key from the-odds-api.com in "
+                    f"[bold]{odds.API_KEY_ENV_VAR}[/] or [bold]{odds.API_KEY_FILE}[/]"
                 )
                 return
             path = odds.odds_db_path(game_db)

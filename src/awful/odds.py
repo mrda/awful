@@ -29,7 +29,7 @@ from typing import Any
 
 import httpx
 
-from awful import __version__
+from awful import __version__, config
 from awful.config import MELBOURNE
 from awful.squiggle import Game, Team
 
@@ -40,6 +40,8 @@ SCHEMA_VERSION = 1
 HISTORY_URL = "https://www.aussportsbetting.com/historical_data/afl.xlsx"
 ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/aussierules_afl/odds"
 API_KEY_ENV_VAR = "AWFUL_ODDS_API_KEY"
+# Or a file in the current folder holding just the key (git-ignored).
+API_KEY_FILE = ".the-odds-api-key.txt"
 # Head-to-head and line, Australian bookmakers: 2 of the free plan's 500 monthly credits.
 API_PARAMS = {"regions": "au", "markets": "h2h,spreads", "oddsFormat": "decimal"}
 TIMEOUT = 30.0
@@ -350,8 +352,16 @@ class LiveResult:
 
 
 def api_key() -> str | None:
+    """The Odds API key: AWFUL_ODDS_API_KEY, else the first line of a
+    .the-odds-api-key.txt file in the current folder, else None."""
     value = os.environ.get(API_KEY_ENV_VAR, "").strip()
-    return value or None
+    if value:
+        return value
+    try:
+        lines = (config.user_file_folder() / API_KEY_FILE).read_text("utf-8").splitlines()
+    except OSError, UnicodeDecodeError:
+        return None
+    return (lines[0].strip() or None) if lines else None
 
 
 def fetch_live(key: str, transport: httpx.BaseTransport | None = None) -> tuple[list, str | None]:

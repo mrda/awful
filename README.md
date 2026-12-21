@@ -930,7 +930,7 @@ $ awful update-odds
 ```
 
 - **Past seasons:** the first run downloads [AusSportsBetting](https://www.aussportsbetting.com/data/)'s AFL spreadsheet once and keeps each game's opening and closing odds. Later runs never download it again.
-- **Upcoming games:** every run takes a new snapshot of the odds for games not yet started from [The Odds API](https://the-odds-api.com/), averaged across Australian bookmakers. Running it again later in the round adds another snapshot, which can change the engine's tip and the consensus. This needs a free key from The Odds API in `AWFUL_ODDS_API_KEY`; each run uses 2 of its 500 free monthly credits. Without a key, only past seasons are imported.
+- **Upcoming games:** every run takes a new snapshot of the odds for games not yet started from [The Odds API](https://the-odds-api.com/), averaged across Australian bookmakers. Running it again later in the round adds another snapshot, which can change the engine's tip and the consensus. This needs a free key from The Odds API, in `AWFUL_ODDS_API_KEY` or a `.the-odds-api-key.txt` file in the current folder (git-ignored); each run uses 2 of its 500 free monthly credits. Without a key, only past seasons are imported.
 - **Where it's kept:** two databases beside the game database, one per source: `odds-historical.db` for AusSportsBetting's past odds and `odds.db` for The Odds API's snapshots (in `~/.local/share/awful/` by default). The Tipping Odds engine reads both. `awful update-odds` only reads the game database and never changes it.
 - **Personal use only:** AusSportsBetting's data is for personal use and mustn't be shared, so neither odds database is ever committed or published. The published site has no odds, so Tipping Odds makes no tips there.
 

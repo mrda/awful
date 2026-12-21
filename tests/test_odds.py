@@ -240,6 +240,17 @@ def test_fetch_live_sends_the_key_and_no_email():
     assert seen[0].url.params["markets"] == "h2h,spreads"
 
 
+def test_api_key_from_environment_or_file(monkeypatch, tmp_path):
+    monkeypatch.delenv(odds.API_KEY_ENV_VAR, raising=False)
+    assert odds.api_key() is None
+    folder = tmp_path / "cwd"
+    folder.mkdir()
+    (folder / odds.API_KEY_FILE).write_text("from-file\n")
+    assert odds.api_key() == "from-file"
+    monkeypatch.setenv(odds.API_KEY_ENV_VAR, "from-env")
+    assert odds.api_key() == "from-env"
+
+
 def test_fetch_live_explains_a_bad_key():
     transport = httpx.MockTransport(lambda request: httpx.Response(401))
     with pytest.raises(odds.OddsError, match="AWFUL_ODDS_API_KEY"):

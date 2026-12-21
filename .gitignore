@@ -22,3 +22,6 @@ site/
 # Betting odds: AusSportsBetting data is for personal use only (never commit)
 odds.db
 odds-historical.db
+
+# Your key for The Odds API (never commit)
+.the-odds-api-key.txt
