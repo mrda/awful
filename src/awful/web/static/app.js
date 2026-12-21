@@ -1448,7 +1448,260 @@ resultsDialog.addEventListener("click", (event) => {
   if (event.target === resultsDialog) resultsDialog.close(); // a click on the backdrop
 });
 
-// --- the menu (R48): Ladder, Tipping Results and Consensus ------------------------
+// --- Team Results (R51): one team's season, round by round -----------------------
+
+const teamResultsDialog = $("team-results-dialog");
+const TEAM_KEY = "awful-team";
+const teamResultsData = new Map(); // year -> api/teams/{year}, or the promise of it
+const teamPick = { year: null, team: null };
+
+function teamSeason(year) {
+  if (!teamResultsData.has(year)) {
+    const loading = api(`api/teams/${year}`).catch((error) => {
+      teamResultsData.delete(year);
+      throw error;
+    });
+    teamResultsData.set(year, loading);
+  }
+  return teamResultsData.get(year);
+}
+
+function rememberedTeam() {
+  try {
+    return Number(localStorage.getItem(TEAM_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function openTeamResults() {
+  if (!state.seasons.length) return;
+  teamPick.year ??= state.year ?? state.seasons.at(-1).year;
+  teamPick.team ??= rememberedTeam();
+  $("team-results-year").replaceChildren(
+    ...[...state.seasons].reverse().map((s) => h("option", { value: s.year, selected: s.year === teamPick.year }, s.year)),
+  );
+  teamResultsDialog.showModal();
+  await showTeamResults();
+}
+
+// With the reader's weights, tip unplayed games and predict the ladder in the browser.
+async function teamRows(data, teamId) {
+  const rows = data.rows[String(teamId)] ?? [];
+  if (!state.weights) return rows;
+  const tips = await allTips();
+  const games = new Map((tips.byYear.get(data.year) ?? []).map((g) => [g.id, g]));
+  const ladders = new Map();
+  const positionAfter = (number) => {
+    if (!ladders.has(number)) {
+      const table = customLadder(tips, state.weights, data.year, number);
+      ladders.set(number, new Map(table.rows.map((r) => [r.team.id, r.position])));
+    }
+    return ladders.get(number).get(teamId) ?? null;
+  };
+  return rows.map((row) => {
+    let { game } = row;
+    if (game && games.has(game.id)) {
+      const tip = combine(games.get(game.id), state.weights);
+      const winner = tip && (tip.winner.id === game.home?.id ? game.home : game.away);
+      game = { ...game, consensus: tip && { winner, margin: tip.margin, correct: tip.correct } };
+    }
+    return { ...row, game, position: row.predicted ? positionAfter(row.number) : row.position };
+  });
+}
+
+async function showTeamResults() {
+  const year = teamPick.year;
+  const body = $("team-results-body");
+  const custom = Boolean(state.weights);
+  $("team-results-label").replaceChildren(
+    "Each round's game, awful's tip and the ladder after it",
+    custom ? weightsChip() : "",
+  );
+  if (!(teamResultsData.get(year)?.rows)) {
+    body.replaceChildren(h("p", { class: "ladder-loading" }, "Turning back the fixture…"));
+  }
+  try {
+    const data = await teamSeason(year);
+    teamResultsData.set(year, data);
+    if (!teamResultsDialog.open || teamPick.year !== year) return;
+    if (!data.teams.some((t) => t.id === teamPick.team)) teamPick.team = data.teams[0]?.id ?? null;
+    $("team-results-team").replaceChildren(
+      ...data.teams.map((t) => h("option", { value: t.id, selected: t.id === teamPick.team }, t.display)),
+    );
+    if (teamPick.team === null) {
+      $("team-results-stat").hidden = true;
+      body.replaceChildren(h("p", { class: "ladder-loading" }, "No games stored for this season."));
+      return;
+    }
+    const team = data.teams.find((t) => t.id === teamPick.team);
+    const rows = await teamRows(data, team.id);
+    if (!teamResultsDialog.open || teamPick.year !== year || teamPick.team !== team.id) return;
+    body.replaceChildren(teamResultsTable(team, rows));
+    showTeamTipping(team, rows);
+    const predicted = rows.some((r) => r.predicted);
+    $("team-results-note").textContent = [
+      "Home-and-away rounds.",
+      custom ? "Tips use your weights." : "Tips are awful's consensus at the time.",
+      predicted ? `Ladder positions in italics are predicted: games still to play count as ${custom ? "your weights tip" : "awful tips"} them.` : "",
+    ].filter(Boolean).join(" ");
+  } catch (error) {
+    body.replaceChildren(h("p", { class: "ladder-error" }, error.message));
+  }
+}
+
+// How often awful tipped this team's played games right, e.g. "76% · 17 of 22".
+function showTeamTipping(team, rows) {
+  const stat = $("team-results-stat");
+  const tipped = rows.filter((r) => r.game?.consensus && r.game.consensus.correct !== null);
+  if (!tipped.length) {
+    stat.hidden = true;
+    return;
+  }
+  const correct = tipped.filter((r) => r.game.consensus.correct).length;
+  const share = Math.round((100 * correct) / tipped.length);
+  stat.replaceChildren(
+    h("strong", {}, `${share}%`),
+    h("span", {}, `awful tipped ${team.display} correctly`, h("span", { class: "muted" }, `${correct} of ${plural(tipped.length, "game")}`)),
+  );
+  stat.hidden = false;
+}
+
+function teamResultsTable(team, rows) {
+  const teamCell = (side) =>
+    h(
+      "td",
+      { class: `tr-team${side.id === team.id ? " is-picked" : ""}` },
+      h(
+        "span",
+        { class: "team-cell" },
+        badge(side),
+        h("span", { class: "team-name-full" }, side.display),
+        h("span", { class: "team-name-short" }, side.abbrev),
+      ),
+    );
+  const scoreCell = (game) => {
+    if (!game.score) return h("td", { class: "tr-score muted" }, "–");
+    const s = game.score;
+    // goals.behinds (points); just the points on a phone.
+    const side = (goals, behinds, points) =>
+      h(
+        "span",
+        { class: "tr-score-side" },
+        h("span", { class: "tr-long" }, ...scoreParts(goals, behinds, points)),
+        h("span", { class: "tr-short" }, String(points)),
+      );
+    return h(
+      "td",
+      { class: `tr-score${game.status === "live" ? " is-live" : ""}` },
+      side(s.home_goals, s.home_behinds, s.home),
+      h("span", { class: "tr-dash", "aria-hidden": "true" }, "–"),
+      side(s.away_goals, s.away_behinds, s.away),
+    );
+  };
+  const tipCell = (game) => {
+    const tip = game.consensus;
+    if (!tip) return h("td", { class: "tr-tip muted" }, "–");
+    const by = tip.margin === null ? "" : ` by ${Math.round(tip.margin)}`;
+    const mark =
+      tip.correct === null
+        ? null
+        : h("span", { class: `tr-mark ${tip.correct ? "is-right" : "is-wrong"}`, "aria-label": tip.correct ? "correct" : "wrong" }, tip.correct ? "✓" : "✗");
+    return h(
+      "td",
+      { class: "tr-tip" },
+      h("span", { class: "tr-tip-inner" }, badge(tip.winner), h("span", {}, tip.winner.abbrev, h("span", { class: "tr-by" }, by)), mark),
+    );
+  };
+  const resultCell = (game) => {
+    if (game.status === "upcoming") return h("td", { class: "tr-result muted" }, "–");
+    if (game.status === "live") return h("td", { class: "tr-result" }, h("span", { class: "tr-pill is-live" }, "Live"));
+    const ours = game.home.id === team.id ? game.score.home : game.score.away;
+    const theirs = game.home.id === team.id ? game.score.away : game.score.home;
+    const [label, short, cls] = ours > theirs ? ["Won", "W", "is-won"] : ours < theirs ? ["Lost", "L", "is-lost"] : ["Drew", "D", "is-drew"];
+    const by = ours === theirs ? "" : ` by ${Math.abs(ours - theirs)}`;
+    return h(
+      "td",
+      { class: "tr-result" },
+      h("span", { class: `tr-pill ${cls}`, title: `${label}${by}` }, h("span", { class: "tr-long" }, `${label}${by}`), h("span", { class: "tr-short" }, short)),
+    );
+  };
+  let previous = null;
+  const positionCell = (row) => {
+    const at = row.position;
+    const move = previous !== null && at !== null && at !== previous ? (at < previous ? "up" : "down") : null;
+    const moved = move ? Math.abs(at - previous) : 0;
+    previous = at ?? previous;
+    return h(
+      "td",
+      { class: `tr-pos${row.predicted ? " is-predicted" : ""}`, title: row.predicted ? "Predicted" : null },
+      at === null ? "–" : ordinal(at),
+      // Always there, so the positions line up whether or not the team moved.
+      h("span", move ? { class: `tr-move is-${move}`, "aria-label": `${move} ${moved}` } : { class: "tr-move", "aria-hidden": "true" }, move === "up" ? "▲" : move ? "▼" : ""),
+    );
+  };
+  // "Round 7" is 7; the Opening Round is OR.
+  const roundLabel = (row) => (row.name === "Opening Round" ? "OR" : row.name.replace(/^Round /, ""));
+  // [heading, shorter heading for a phone]
+  const labels = [["Rd"], ["Home"], ["Away"], ["Score"], ["Tip"], ["Result", "W/L"], ["Ladder", "Pos"]];
+  const heading = ([long, short]) =>
+    h(
+      "th",
+      { scope: "col", "aria-label": long },
+      short ? [h("span", { class: "tr-long" }, long), h("span", { class: "tr-short" }, short)] : long,
+    );
+  return h(
+    "table",
+    { class: "ladder-table team-results-table" },
+    h("thead", {}, h("tr", {}, ...labels.map(heading))),
+    h(
+      "tbody",
+      {},
+      ...rows.map((row) =>
+        row.game
+          ? h(
+              "tr",
+              { class: row.game.status === "upcoming" ? "is-upcoming" : "" },
+              h("td", { class: "tr-round", title: row.name }, roundLabel(row)),
+              teamCell(row.game.home),
+              teamCell(row.game.away),
+              scoreCell(row.game),
+              tipCell(row.game),
+              resultCell(row.game),
+              positionCell(row),
+            )
+          : h(
+              "tr",
+              { class: "is-bye" },
+              h("td", { class: "tr-round", title: row.name }, roundLabel(row)),
+              h("td", { class: "tr-bye", colspan: "5" }, "Bye"),
+              positionCell(row),
+            ),
+      ),
+    ),
+  );
+}
+
+$("team-results-open").addEventListener("click", openTeamResults);
+$("team-results-close").addEventListener("click", () => teamResultsDialog.close());
+teamResultsDialog.addEventListener("click", (event) => {
+  if (event.target === teamResultsDialog) teamResultsDialog.close(); // a click on the backdrop
+});
+$("team-results-year").addEventListener("change", (event) => {
+  teamPick.year = Number(event.target.value);
+  showTeamResults();
+});
+$("team-results-team").addEventListener("change", (event) => {
+  teamPick.team = Number(event.target.value);
+  try {
+    localStorage.setItem(TEAM_KEY, String(teamPick.team));
+  } catch {
+    // private browsing: the choice lasts for this page only
+  }
+  showTeamResults();
+});
+
+// --- the menu (R48): Ladder, Team Results, Tipping Results and Consensus ------------------------
 
 const menu = $("site-menu");
 const menuButton = $("menu-open");
@@ -1600,6 +1853,7 @@ async function start() {
   try {
     const body = await api("api/seasons");
     state.seasons = body.seasons;
+    $("team-results-open").disabled = !state.seasons.length;
     state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
     state.saved = body.weights ?? null;
     state.rules = body.consensus ?? null;

@@ -52,7 +52,7 @@
               <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
             </svg>
           </button>
-          <!-- The menu (R48): Ladder, Tipping Results and Consensus. -->
+          <!-- The menu (R48): Ladder, Team Results, Tipping Results and Consensus. -->
           <button type="button" class="header-action menu-button has-tip tip-end" id="menu-open"
                   aria-haspopup="menu" aria-expanded="false" aria-controls="site-menu"
                   aria-label="Menu" data-tip="Ladder, Tipping Results and Consensus">
@@ -66,6 +66,10 @@
             <button type="button" class="menu-item" id="ladder-open" role="menuitem" aria-haspopup="dialog" disabled>
               <span class="menu-item-name">Ladder</span>
               <span class="menu-item-hint">The premiership table after this round, or as awful predicts it</span>
+            </button>
+            <button type="button" class="menu-item" id="team-results-open" role="menuitem" aria-haspopup="dialog" disabled>
+              <span class="menu-item-name">Team Results</span>
+              <span class="menu-item-hint">One team's season, round by round</span>
             </button>
             <button type="button" class="menu-item" id="results-open" role="menuitem" aria-haspopup="dialog">
               <span class="menu-item-name">Tipping Results</span>
@@ -205,6 +209,27 @@
       </div>
       <div class="ladder-body" id="results-body"></div>
       <p class="results-note muted" id="results-note">Home-and-away games, using the tip awful showed at the time. Draws count as correct.</p>
+    </dialog>
+
+    <dialog class="ladder-dialog team-results-dialog" id="team-results-dialog" aria-labelledby="team-results-title" aria-describedby="team-results-label">
+      <div class="ladder-head team-results-head">
+        <h2 id="team-results-title">Team Results</h2>
+        <p id="team-results-label" class="muted">Each round's game, awful's tip and the ladder after it</p>
+        <button type="button" class="ladder-close" id="team-results-close" aria-label="Close">✕</button>
+        <div class="team-results-pick">
+          <div class="field field-team">
+            <label for="team-results-team">Team</label>
+            <select id="team-results-team"></select>
+          </div>
+          <div class="field">
+            <label for="team-results-year">Season</label>
+            <select id="team-results-year"></select>
+          </div>
+          <p class="team-results-stat" id="team-results-stat" aria-live="polite" hidden></p>
+        </div>
+      </div>
+      <div class="ladder-body team-results-body" id="team-results-body"></div>
+      <p class="results-note muted" id="team-results-note"></p>
     </dialog>
 
     <dialog class="ladder-dialog weights-dialog" id="weights-dialog" aria-labelledby="weights-title" aria-describedby="weights-label">

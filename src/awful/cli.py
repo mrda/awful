@@ -41,6 +41,7 @@ from awful.render import (
     retune_view,
     round_view,
     table_view,
+    team_results_view,
 )
 from awful.results import season_results, total
 from awful.roundinfo import after_label, tipped_label
@@ -615,6 +616,46 @@ def _find_team(teams: list[Team], text: str) -> Team | None:
             return team
     matches = [t for t in teams if t.name.casefold().startswith(wanted)]
     return matches[0] if len(matches) == 1 else None
+
+
+class _TeamCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["TEAM [YEAR]"]
+
+
+@app.command("team", cls=_TeamCommand)
+def team_command(
+    ctx: typer.Context,
+    team: Annotated[str, typer.Argument(metavar="TEAM", show_default=False)],
+    year: Annotated[int | None, typer.Argument(metavar="YEAR", show_default=False, min=0)] = None,
+) -> None:
+    """Show one team's season, round by round.
+
+    Each round's game and score, awful's tip (ticked or crossed once played), the result
+    and the team's ladder position after the round. Positions for rounds with games still
+    to play are predicted, as [bold]awful ladder[/] predicts them.
+
+    [bold]awful team adelaide[/] shows this season; [bold]awful team GEE 2021[/] shows
+    Geelong's 2021. A team is a name, its start or an abbreviation.
+    """
+    from awful.team_results import team_results
+
+    if year is None:
+        year = season_year()
+    with _open(ctx) as conn:
+        if year not in db.stored_years(conn):
+            _report_missing_season(conn, year)
+        with console.status(f"Following {year}…"):
+            seasons = team_results(conn, year)
+        found = _find_team(seasons.teams, team)
+        if found is None:
+            err_console.print(f"[bold red]✗[/] No team called {team!r} played in {year}.")
+            names = ", ".join(t.name for t in seasons.teams)
+            if names:
+                err_console.print(f"[dim]  Teams: {names}.[/dim]")
+            raise typer.Exit(1)
+        view = team_results_view(year, found, seasons.rounds[found.id], _teams(conn), console)
+        console.print(view)
 
 
 @app.command("grounds", cls=_GroundsCommand)

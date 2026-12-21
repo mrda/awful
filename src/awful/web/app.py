@@ -54,6 +54,11 @@ def _ladder(request: Request) -> JSONResponse:
         return JSONResponse(api.ladder_detail(conn, year, number))
 
 
+def _team_results(request: Request) -> JSONResponse:
+    year = request.path_params["year"]
+    return _cached(request, f"teams/{year}", lambda conn: api.team_results(conn, year))
+
+
 def _cached(request: Request, name: str, answer) -> JSONResponse:
     """`answer(conn)`, kept until the database changes (awful update, or a new committed
     copy): replaying every season takes a second or two."""
@@ -106,6 +111,7 @@ def create_app(db_path: Path) -> Starlette:
             Route("/api/ladder/{year:int}/{number:int}", _ladder),
             Route("/api/results", _results),
             Route("/api/tips", _tips),
+            Route("/api/teams/{year:int}", _team_results),
             Mount("/static", StaticFiles(directory=_static_dir()), name="static"),
         ],
         exception_handlers={ApiError: _api_error},

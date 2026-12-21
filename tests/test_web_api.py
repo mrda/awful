@@ -381,3 +381,47 @@ def test_ladder_says_what_round_it_is_after(client):
     body = client.get("/api/ladder/2026/4").json()
     assert body["after"] == "after Round 4"
     assert body["label"].startswith(body["after"])
+
+
+def test_team_results_follow_one_team_round_by_round(client):
+    body = client.get("/api/teams/2026").json()
+    assert body["year"] == 2026
+    assert [t["id"] for t in body["teams"]] == [ANTS, BEES, CATS, DOGS]  # by name
+    ants = body["rows"][str(ANTS)]
+    assert [r["number"] for r in ants] == [1, 2, 3, 4]
+    first = ants[0]
+    assert first["name"] == "Round 1"
+    assert first["game"]["status"] == "played"
+    assert first["game"]["home"]["id"] == ANTS and first["game"]["away"]["id"] == BEES
+    assert first["game"]["score"]["home"] == 100 and first["game"]["score"]["away"] == 60
+    assert first["game"]["consensus"]["winner"]["id"] == ANTS
+    assert first["game"]["consensus"]["correct"] is True
+    assert first["position"] == 1 and first["predicted"] is False
+    # Round 3: Ants have a bye; the ladder after it is predicted, since Cats v Dogs is live.
+    # Cats (a win and a draw) are tipped to win it, which takes them past Ants (two wins).
+    bye = ants[2]
+    assert bye["game"] is None and bye["predicted"] is True and bye["position"] == 2
+
+
+def test_team_results_show_live_and_upcoming_games(client):
+    rows = client.get("/api/teams/2026").json()["rows"]
+    live = rows[str(CATS)][2]["game"]
+    assert live["status"] == "live"
+    assert live["score"]["home"] == 40
+    assert live["consensus"]["correct"] is None
+    upcoming = rows[str(ANTS)][3]["game"]
+    assert upcoming["status"] == "upcoming"
+    assert upcoming["score"] is None
+    assert upcoming["consensus"]["correct"] is None
+
+
+def test_team_results_draw_counts_as_correct(client):
+    drawn = client.get("/api/teams/2026").json()["rows"][str(CATS)][0]["game"]
+    assert drawn["score"]["home"] == drawn["score"]["away"]
+    assert drawn["consensus"]["correct"] is True
+
+
+def test_team_results_unknown_season_is_a_friendly_404(client):
+    response = client.get("/api/teams/1999")
+    assert response.status_code == 404
+    assert "1999" in response.json()["error"]

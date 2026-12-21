@@ -30,6 +30,7 @@ from awful.roundinfo import (
 )
 from awful.rounds import Round
 from awful.squiggle import Game, Team
+from awful.team_results import TeamRound
 
 if TYPE_CHECKING:  # numpy is only loaded when `awful retune` runs
     from awful.retune import Outcome
@@ -665,6 +666,166 @@ def _ladder_table(
             *for_against,
             *pct,
             Text(str(e.points), style="bold"),
+        )
+    return table
+
+
+def _ordinal(n: int) -> str:
+    tail = "th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{tail}"
+
+
+def team_results_view(
+    year: int,
+    team: Team,
+    rounds: list[TeamRound],
+    teams: dict[int, Team],
+    console: Console,
+) -> RenderableType:
+    """One team's season, round by round (`awful team`, SPEC R51)."""
+    title = Text(f"{year} · {display_name(team.name)}", style=f"bold {ACCENT}")
+    played = [r for r in rounds if r.status == "played" and r.game is not None]
+    wins = sum(1 for r in played if r.game and r.game.winner_id == team.id)
+    draws = sum(1 for r in played if r.game and r.game.is_draw)
+    losses = len(played) - wins - draws
+    if played:
+        title.append(f"   {wins}–{losses}" + (f"–{draws}" if draws else ""), style="dim")
+    # Full names and goals.behinds; then abbreviations; then points only.
+    for short, goals in ((False, True), (True, True), (True, False)):
+        table = _team_results_table(team, rounds, teams, short=short, goals=goals)
+        if _fits(console, table):
+            break
+    parts: list[RenderableType] = [title]
+    tipped = [r for r in rounds if r.correct is not None]
+    if tipped:
+        right = sum(1 for r in tipped if r.correct)
+        share = round(100 * right / len(tipped))
+        line = Text(f"awful tipped {display_name(team.name)} correctly ")
+        line.append(f"{share}%", style=f"bold {GOOD}")
+        line.append(" of the time")
+        games = f"{len(tipped)} game{'s' if len(tipped) != 1 else ''}"
+        line.append(f"   {right} of {games}", style="dim")
+        parts.append(line)
+    parts += [Text(), table]
+    if any(r.predicted for r in rounds):
+        parts += [
+            Text(),
+            Text(
+                "Ladder positions in italics are predicted: games still to play count as "
+                "awful tips them.",
+                style="dim italic",
+            ),
+        ]
+    return Group(*parts)
+
+
+def _team_results_table(
+    team: Team,
+    rounds: list[TeamRound],
+    teams: dict[int, Team],
+    *,
+    short: bool,
+    goals: bool,
+) -> Table:
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("Rd", justify="right", style="dim", no_wrap=True)
+    table.add_column("Home", no_wrap=True)
+    table.add_column("Away", no_wrap=True)
+    if goals:  # three columns, so the dashes line up
+        table.add_column("Score", justify="right", no_wrap=True)
+        table.add_column("", justify="center", no_wrap=True)
+        table.add_column("", no_wrap=True)
+    else:
+        table.add_column("Score", justify="center", no_wrap=True)
+    table.add_column("Tip", no_wrap=True)
+    table.add_column("Result", no_wrap=True)
+    table.add_column("Ladder", justify="right", no_wrap=True)
+    table.add_column("", no_wrap=True)  # ▲ or ▼ when the team moved
+
+    def name(team_id: int | None) -> Text:
+        club = teams.get(team_id) if team_id is not None else None
+        if club is None:
+            return Text("?", style="dim")
+        text = club.abbrev if short else display_name(club.name)
+        return Text(text, style="bold" if club.id == team.id else "dim")
+
+    def score(r: TeamRound) -> list[Text]:
+        g = r.game
+        assert g is not None
+        if r.status == "upcoming":
+            return [Text(), Text("v", style="dim"), Text()] if goals else [Text("v", style="dim")]
+        style = ACCENT if r.status == "live" else ""
+        if not goals:
+            return [Text(f"{g.hscore}–{g.ascore}", style=style)]
+        shots = g.goals_behinds
+        if shots is None:
+            home, away = str(g.hscore), str(g.ascore)
+        else:
+            (hg, hb), (ag, ab) = shots
+            home, away = f"{hg}.{hb} ({g.hscore})", f"{ag}.{ab} ({g.ascore})"
+        return [Text(home, style=style), Text("–", style="dim"), Text(away, style=style)]
+
+    def tip(r: TeamRound) -> Text:
+        if r.tip is None:
+            return Text("–", style="dim")
+        club = teams.get(r.tip.winner_id)
+        text = Text(club.abbrev if club else "?")
+        if r.tip.margin is not None:
+            text.append(f" by {round(r.tip.margin)}", style="dim")
+        if r.correct is not None:
+            text.append(" ")
+            text.append(*(("✓", GOOD) if r.correct else ("✗", BAD)))
+        return text
+
+    def result(r: TeamRound) -> Text:
+        g = r.game
+        assert g is not None
+        if r.status == "upcoming":
+            return Text("–", style="dim")
+        if r.status == "live":
+            return Text("Live", style=ACCENT)
+        ours, theirs = (g.hscore, g.ascore) if g.hteam_id == team.id else (g.ascore, g.hscore)
+        if ours == theirs:
+            return Text("Drew", style="bold")
+        won = ours > theirs
+        return Text(
+            f"{'Won' if won else 'Lost'} by {abs(ours - theirs)}", style=GOOD if won else BAD
+        )
+
+    previous: int | None = None
+
+    def position(r: TeamRound) -> list[Text]:
+        """The position, and an arrow if it moved since the round before."""
+        nonlocal previous
+        if r.position is None:
+            return [Text("–", style="dim"), Text()]
+        at = Text(_ordinal(r.position), style="italic dim" if r.predicted else "bold")
+        move = Text()
+        if previous is not None and r.position != previous:
+            up = r.position < previous
+            move = Text("▲" if up else "▼", style=GOOD if up else BAD)
+        previous = r.position
+        return [at, move]
+
+    blank = 6 if goals else 4  # Away, the score's columns, Tip and Result
+    for r in rounds:
+        label = "OR" if r.name == "Opening Round" else r.name.removeprefix("Round ")
+        if r.game is None:
+            table.add_row(
+                label,
+                Text("Bye", style="dim italic"),
+                *[Text() for _ in range(blank)],
+                *position(r),
+            )
+            continue
+        table.add_row(
+            label,
+            name(r.game.hteam_id),
+            name(r.game.ateam_id),
+            *score(r),
+            tip(r),
+            result(r),
+            *position(r),
         )
     return table
 

@@ -564,7 +564,8 @@ For each round you'll see:
 - **Round score:** how many tips the consensus got right, e.g. "awful got 6 of 9 right!" A round still in play says "so far". Underneath, a running tally for the season up to that round, e.g. "40 of 45 tips right this season so far", for past seasons as well as this one. It's drawn as a scoreboard in the style of the Adelaide Oval's, with number tiles, a lamp for each game (gold for a right tip, dark red for a wrong one) and a clock set to the start of the round's next game.
 - **Game cards:** the teams in their club colours (as stripes, with no logos), the score written the standard way, goals.behinds (points), e.g. `9.11 (65)`, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right.
-- **Menu:** the menu button at the top right (☰) holds Ladder, Tipping Results and Consensus; the theme switch sits beside it.
+- **Menu:** the menu button at the top right (☰) holds Ladder, Team Results, Tipping Results and Consensus; the theme switch sits beside it.
+- **Team Results:** Team Results in the menu shows one team's season round by round: each game and its score, awful's tip (ticked or crossed once played), the result and the team's ladder position after the round (in italics while predicted), plus how often awful tipped the team's games correctly. Choose the team and season from the drop-downs.
 - **Team pop-up:** click a team's name on a card to see its form going into the game: its place on the ladder before the round, its record against the opponent and at the ground, its last three results (in the first rounds of a season, only this season's), and its last three games against the opponent. Records count every stored game since the first stored season, finals included.
 - **Consensus:** Consensus in the menu lets you set how much each engine counts, and hovering over an engine's name there shows how it works. Lower a slider to free up points into the Unassigned pool, then give them to another engine; the rest stay put, and the total never passes 100%. Cards, the round and season tallies, the predicted Ladder and Tipping Results all follow your weights, for every round, and a "Your weights" chip shows they're in use. Your weights are kept in your browser only: `awful consensus` and the CLI aren't affected. "Randomise!" picks random weights for fun (still 100% in all, with no more than a third of the engines at 0%), and "Reset to default weights" puts things back.
 - **Round tally:** how many tips each engine got right in the round.
@@ -656,6 +657,31 @@ Predicted: games still to play count as awful tips them.
  3  Geelong           6  4  2  0   16
  4  Melbourne         6  4  2  0   16
 ...
+```
+
+### Follow one team's season
+
+`awful team TEAM [YEAR]` shows one team's home-and-away season round by round: each game and its score, awful's tip (ticked or crossed once played), the result, and the team's ladder position after the round, with ▲ or ▼ when it moved, and how often awful tipped the team's games correctly. Leave out the year for this season. Name the team by its name, the start of it, or its abbreviation. Positions for rounds with games still to play are predicted, as `awful ladder` predicts them, and shown in italics. The web page's Team Results pop-up shows the same.
+
+```
+awful team adelaide        # Adelaide's season this year
+awful team GEE 2021        # Geelong's 2021
+```
+
+```
+$ awful team adelaide 2021
+2021 · Adelaide   7–15
+awful tipped Adelaide correctly 64% of the time   14 of 22 games
+
+Rd  Home              Away                   Score                  Tip          Result      Ladder
+ 1  Adelaide          Geelong          15.13 (103)  –  13.13 (91)   GEE by 22 ✗  Won by 12      7th
+ 2  Sydney            Adelaide         18.13 (121)  –  11.22 (88)   SYD by 20 ✓  Lost by 33    12th  ▼
+ 3  Adelaide          Gold Coast        14.11 (95)  –  12.13 (85)   ADE by 6 ✓   Won by 10      8th  ▲
+ 4  North Melbourne   Adelaide           10.8 (68)  –  16.13 (109)  NOR by 1 ✗   Won by 41      5th  ▲
+ 5  Adelaide          Fremantle          11.6 (72)  –  12.12 (84)   ADE by 6 ✗   Lost by 12     7th  ▼
+ 6  Hawthorn          Adelaide         15.12 (102)  –  16.3 (99)    HAW by 1 ✓   Lost by 3      9th  ▼
+ 7  Adelaide          GWS Giants         4.15 (39)  –  15.16 (106)  ADE by 7 ✗   Lost by 67    13th  ▼
+…
 ```
 
 ### See awful's tipping record

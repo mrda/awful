@@ -597,3 +597,9 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 292. Now, let's retune to see if there's any improvement.
 
 293. Let's add a tooltip to the Randomise! button. It should say something like randomise all consensus weighting, no guarantees it will improve your tipping, but also no guiarrantees that it won't!
+
+294. Let's add a new feature, "Team Results" which goes in the humburger menu. We should have a pop-up that allows the user to choose from a team drop-down list, and a year drop-down, which displays the results for that team/year combination. It should show Round Number, home team, away team, scoreline, prediction, actual result (for previous years), and ladder position for that team at the end of that round. Bump the version number by 0.0.1.
+
+296. Great! Can you add a predicted correct tips for the selected team to both the web and CLI versions? i.e. awful predicted Adelaide correctly 76% of the time.
+
+297. Let's commit and push everything.

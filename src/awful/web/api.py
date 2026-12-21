@@ -43,6 +43,8 @@ from awful.roundinfo import (
 )
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game, Team
+from awful.team_results import TeamRound
+from awful.team_results import team_results as team_season_rounds
 
 
 class ApiError(Exception):
@@ -378,6 +380,59 @@ def tips(
         "seasons": seasons,
         "teams": {str(t.id): _team(TeamInfo(t.id, t.name, t.abbrev)) for t in db.teams(conn)},
         "games": games,
+    }
+
+
+def team_results(
+    conn: sqlite3.Connection,
+    year: int,
+    engines: list[Engine] | None = None,
+    predictions: dict[int, dict[str, Prediction]] | None = None,
+) -> dict:
+    """Every team's home-and-away season in `year`, round by round (SPEC R51).
+
+    For each team and round: the game (None for a bye), its score once under way, the
+    consensus tip, and the team's ladder position after the round (`predicted` until
+    every game of the round is played). `engines` and `predictions` work as for
+    round_detail.
+    """
+    if year not in db.stored_years(conn):
+        raise ApiError(404, f"No {year} season in the local data.")
+    seasons = team_season_rounds(conn, year, engines, predictions)
+    by_id = {t.id: t for t in db.teams(conn)}
+
+    def info(team_id: int | None) -> dict | None:
+        team = by_id.get(team_id) if team_id is not None else None
+        return None if team is None else _team(TeamInfo(team.id, team.name, team.abbrev))
+
+    def _round_tip(r: TeamRound, winner: dict | None) -> dict:
+        assert r.tip is not None
+        return {"winner": winner, "margin": r.tip.margin, "correct": r.correct}
+
+    def row(r: TeamRound) -> dict:
+        g = r.game
+        game = None
+        if g is not None:
+            game = {
+                "id": g.id,
+                "status": r.status,
+                "home": info(g.hteam_id),
+                "away": info(g.ateam_id),
+                "score": _score(g) if r.status != "upcoming" else None,
+                "consensus": None if r.tip is None else _round_tip(r, info(r.tip.winner_id)),
+            }
+        return {
+            "number": r.number,
+            "name": r.name,
+            "position": r.position,
+            "predicted": r.predicted,
+            "game": game,
+        }
+
+    return {
+        "year": year,
+        "teams": [info(t.id) for t in seasons.teams],
+        "rows": {str(t): [row(r) for r in rows] for t, rows in seasons.rounds.items()},
     }
 
 

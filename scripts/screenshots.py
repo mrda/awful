@@ -75,6 +75,8 @@ SITE_VIEWS = {
     "randomised": "2021/6/#randomised",  # the Consensus dialog after Randomise!
     "explain": "2021/6/#explain",  # the Consensus dialog, hovering over an engine's name
     "crows": "2021/6/#crows",  # the Konami code's crow, with its streamers
+    "team-results": "2021/6/#team-results",  # Team Results for a played season
+    "team-results-upcoming": "2027/6/#team-results-upcoming",  # a season still to come
     "custom": "2021/6/#custom",  # the round with Home Ground's 10% moved to Ground Advantage
     "custom-results": "2021/6/#custom-results",  # then Tipping Results with those weights
     "custom-ladder": "2027/6/#custom-ladder",  # and a predicted ladder with them
@@ -91,7 +93,9 @@ const which = location.hash.slice(1);
 // After the first-load hold (FIRST_LOAD_MS in app.js), when the buttons are enabled.
 const opener = () => which === "team"
   ? document.querySelector(".team-link")
-  : document.getElementById(`${which}-open`);
+  : which.startsWith("team-results")
+    ? document.getElementById("team-results-open")
+    : document.getElementById(`${which}-open`);
 function move(engine, value) {
   const slider = document.getElementById(`weight-${engine}`);
   slider.value = value;
@@ -144,7 +148,7 @@ if (which === "crows") {
 </script>"""
 SITE_SIZES = {"desktop": (1280, 1500), "mobile": (390, 1500)}
 # Also shot at a laptop's screen size, to check they fit without scrolling.
-LAPTOP_VIEWS = {"weights", "unassigned", "randomised"}
+LAPTOP_VIEWS = {"weights", "unassigned", "randomised", "team-results"}
 LAPTOP = (1440, 900)
 # Shot with motion on, because what they show is an animation (the rest have it off).
 MOTION_VIEWS = {"crows"}

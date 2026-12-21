@@ -159,6 +159,7 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
             write(f"data/ladder/{year}/{number}.json", _json(ladder))
             write(f"{year}/{number}/index.html", html)
             rounds += 1
+        write(f"data/teams/{year}.json", _json(api.team_results(conn, year, engines, predictions)))
     write("data/tips.json", _json(api.tips(conn, engines, by_year)))
     write("index.html", html)
     write("404.html", html)  # the page opens on the current round for an unknown address

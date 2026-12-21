@@ -142,6 +142,54 @@ def test_round_usage():
     assert runner.invoke(app, ["round"]).exit_code != 0
 
 
+# --- awful team (SPEC R51) --------------------------------------------------------
+
+
+def test_team_shows_its_season_round_by_round(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["team", "sydney", "2026"], env={"COLUMNS": "120"})
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    assert lines[0].startswith("2026 · Sydney")
+    assert "Rd" in lines[3] and "Tip" in lines[3] and "Ladder" in lines[3]
+    opening = next(line for line in lines if line.lstrip().startswith("OR "))
+    assert "Sydney" in opening and ("Won by" in opening or "Lost by" in opening)
+    assert " (" in opening  # goals.behinds (points)
+    assert "1st" in opening  # Sydney topped the ladder after the Opening Round
+    tipping = lines[1]
+    assert tipping.startswith("awful tipped Sydney correctly ") and "% of the time" in tipping
+    right, games = (int(n) for n in tipping.split()[-4:-1:2])  # "17 of 22 games"
+    assert f"{round(100 * right / games)}%" in tipping
+
+
+def test_team_takes_an_abbreviation_and_narrows_for_small_terminals(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["team", "SYD", "2026"], env={"COLUMNS": "60"})
+    assert result.exit_code == 0, result.output
+    assert "Sydney" not in result.output.splitlines()[4]  # abbreviations only
+    assert all(len(line) <= 60 for line in result.output.splitlines())
+
+
+def test_team_unknown_name_lists_the_teams(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["team", "nobody", "2026"])
+    assert result.exit_code == 1
+    assert "No team called 'nobody' played in 2026" in result.output
+    assert "Sydney" in result.output
+
+
+def test_team_unknown_season_is_reported(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["team", "sydney", "1999"])
+    assert result.exit_code == 1
+    assert "No 1999 season" in result.output
+
+
+def test_team_usage():
+    assert "TEAM [YEAR]" in runner.invoke(app, ["team", "--help"]).output
+    assert runner.invoke(app, ["team"]).exit_code != 0
+
+
 # --- awful ladder (SPEC R25) ----------------------------------------------------
 
 
