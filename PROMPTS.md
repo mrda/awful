@@ -593,3 +593,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 290. Let's update the Ladder prediction engine. When calculation the differences in positions between two teams, only consider the win-loss ration, not the percentage. i.e. if two team play each other and one is 3rd on the table and one tenth, but the team who is tenth is tied in games won with the teams in position 8 and 9, then the difference between them is not 7 but 5.
 
 291. Let's keep the new lader rule, bump the version by 0.0.1, and commit.
+
+292. Now, let's retune to see if there's any improvement.
+
+293. Let's add a tooltip to the Randomise! button. It should say something like randomise all consensus weighting, no guarantees it will improve your tipping, but also no guiarrantees that it won't!
