@@ -373,7 +373,9 @@ def test_update_odds_imports_history_once(monkeypatch, game_db, stored):
     first = runner.invoke(app, ["--db", str(game_db), "update-odds"])
     assert first.exit_code == 0, first.output
     assert "Past odds · 2026 · 1 games" in first.output
-    assert "AWFUL_ODDS_API_KEY" in first.output
+    assert "you need a key for The Odds API" in first.output
+    assert "https://the-odds-api.com/" in first.output
+    assert ".the-odds-api-key.txt" in first.output and "AWFUL_ODDS_API_KEY" in first.output
     second = runner.invoke(app, ["--db", str(game_db), "update-odds"])
     assert second.exit_code == 0
     assert len(downloads) == 1

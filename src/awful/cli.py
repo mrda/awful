@@ -293,9 +293,11 @@ def update_odds(ctx: typer.Context) -> None:
                     )
             key = odds.api_key()
             if key is None:
+                console.print("[yellow]⚠[/] No current odds: you need a key for The Odds API.")
+                console.print(f"[dim]  Get a free one at [bold]{odds.API_KEY_URL}[/bold][/dim]")
                 console.print(
-                    f"[yellow]⚠[/] No current odds: put a free key from the-odds-api.com in "
-                    f"[bold]{odds.API_KEY_ENV_VAR}[/] or [bold]{odds.API_KEY_FILE}[/]"
+                    f"[dim]  Then save it in [bold]{odds.API_KEY_FILE}[/bold] here, or set "
+                    f"[bold]{odds.API_KEY_ENV_VAR}[/bold].[/dim]"
                 )
                 return
             path = odds.odds_db_path(game_db)

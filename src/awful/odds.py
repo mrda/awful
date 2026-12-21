@@ -42,6 +42,7 @@ ODDS_API_URL = "https://api.the-odds-api.com/v4/sports/aussierules_afl/odds"
 API_KEY_ENV_VAR = "AWFUL_ODDS_API_KEY"
 # Or a file in the current folder holding just the key (git-ignored).
 API_KEY_FILE = ".the-odds-api-key.txt"
+API_KEY_URL = "https://the-odds-api.com/"
 # Head-to-head and line, Australian bookmakers: 2 of the free plan's 500 monthly credits.
 API_PARAMS = {"regions": "au", "markets": "h2h,spreads", "oddsFormat": "decimal"}
 TIMEOUT = 30.0

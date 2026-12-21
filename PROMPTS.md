@@ -609,3 +609,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 299. Let's make the betting odds data source more explicit by having tweo databases. Take the current odds.db and rename that odds-historical.db (for the AusSportsBetting data) and then for The Odds API (once I get a key) put that in a new odds.db The tipping-odds engine should consult both databases.
 
 300. I've created an API key, it resides in .the-odds-api-key.txt Please never commit this, and please add it to .gitignore. As the season is not underway you won't be able to test current season odds, but please test the small API retrieval to prove that you can. We'll have to wait until the season starts before we can test in round results.
+
+301. Can you update the code to look for the api key file, and if it doesn't exist there, or as an environment variable you previously specified, report to the cli user that they need to get a key. Perhaps reference they can do that at https://the-odds-api.com/ ?
