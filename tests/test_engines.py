@@ -105,9 +105,11 @@ def test_predict_games_skips_undecided_finals(conn):
     undecided = dataclasses.replace(game(2026, 25, ANTS, BEES), hteam_id=None, ateam_id=None)
     tips = predict_games(engines, [decided, undecided])
     assert set(tips) == {decided.id}
-    # Every engine tips except those that abstain: Travel (neither team is local) and Break
-    # (both teams are on their first game of the season, so equally rested).
-    assert set(tips[decided.id]) == {cls.name for cls in engine_classes()} - {"Travel", "Break"}
+    # Every engine tips except those that abstain: Travel (neither team is local), Break
+    # (both teams are on their first game of the season, so equally rested) and Tipping
+    # Odds (no odds have been fetched).
+    abstain = {"Travel", "Break", "Tipping Odds"}
+    assert set(tips[decided.id]) == {cls.name for cls in engine_classes()} - abstain
 
 
 def test_matchup_requires_teams():
@@ -285,6 +287,7 @@ def test_default_weights(conn):
         "Percentage": 7,
         "Ground Advantage": 0,
         "Scoring Shots": 0,
+        "Tipping Odds": 0,
     }
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})

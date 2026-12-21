@@ -16,6 +16,7 @@ from awful.engines import form as _form  # noqa: F401  (isort: skip)
 from awful.engines import percentage as _percentage  # noqa: F401  (isort: skip)
 from awful.engines import ground_advantage as _ground_advantage  # noqa: F401  (isort: skip)
 from awful.engines import scoring_shots as _scoring_shots  # noqa: F401  (isort: skip)
+from awful.engines import tipping_odds as _tipping_odds  # noqa: F401  (isort: skip)
 from awful.engines.base import (
     CONSENSUS_EXPLANATION,
     Consensus,

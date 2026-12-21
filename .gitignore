@@ -18,3 +18,6 @@ site/
 # Your email address for AWFUL_USER (never commit)
 .awful_user
 .awful-user
+
+# Betting odds: AusSportsBetting data is for personal use only (never commit)
+odds.db

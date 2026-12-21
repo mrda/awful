@@ -16,7 +16,7 @@ import typer
 from rich.console import Console
 from typer.core import TyperCommand, TyperGroup
 
-from awful import __version__, db
+from awful import __version__, db, odds
 from awful.config import USER_ENV_VAR, awful_user, default_db_path
 from awful.engines import (
     CONSENSUS_EXPLANATION,
@@ -257,6 +257,76 @@ def update(ctx: typer.Context) -> None:
         console.print(f"[green]✓[/] Up to date · {seasons} · {result.games_stored:,} games")
     else:
         console.print("[green]✓[/] Up to date")
+
+
+@app.command("update-odds", cls=_Command)
+def update_odds(ctx: typer.Context) -> None:
+    """Fetch betting odds for the Tipping Odds engine.
+
+    The first run imports past seasons' odds once, from AusSportsBetting. Every run then
+    takes a new snapshot of the odds for games not yet started, from The Odds API, which
+    needs a free key in [bold]AWFUL_ODDS_API_KEY[/]. Odds are kept in [bold]odds.db[/]
+    beside the game data, which this never changes. They're for your own use only.
+    """
+    state: State = ctx.obj
+    game_db = state.db_path
+    if not game_db.exists():
+        err_console.print(f"[bold red]✗[/] No database at {_home_relative(game_db)}.")
+        err_console.print("[dim]  Run [bold]awful update[/bold] first.[/dim]")
+        raise typer.Exit(1)
+    path = odds.odds_db_path(game_db)
+    try:
+        with closing(odds.connect(path)) as odds_conn, odds.read_games(game_db) as games:
+            if not odds.history_imported(odds_conn):
+                with console.status("Importing past seasons' odds (once)…"):
+                    history = odds.import_history(odds_conn, games, odds.download_history())
+                console.print(
+                    f"[green]✓[/] Past odds · {_format_years(history.years)} · "
+                    f"{history.games:,} games"
+                )
+                if history.unmatched:
+                    console.print(
+                        f"[yellow]⚠[/] {len(history.unmatched)} games in the spreadsheet "
+                        f"didn't match a stored game, e.g. {history.unmatched[0]}."
+                    )
+            key = odds.api_key()
+            if key is None:
+                console.print(
+                    f"[yellow]⚠[/] No current odds: set [bold]{odds.API_KEY_ENV_VAR}[/] "
+                    f"(free key from the-odds-api.com)"
+                )
+                return
+            with console.status("Fetching current odds…"):
+                events, credits = odds.fetch_live(key)
+                live = odds.store_live(odds_conn, games, events)
+    except odds.OddsError as exc:
+        err_console.print(f"[bold red]✗[/] {exc}.")
+        raise typer.Exit(1) from None
+    except (OSError, sqlite3.Error) as exc:
+        err_console.print(
+            f"[bold red]✗[/] Couldn't use the odds database at {_home_relative(path)}."
+        )
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        raise typer.Exit(1) from None
+    left = f" · {credits} credits left this month" if credits else ""
+    if not live.games:
+        console.print(f"[green]✓[/] No upcoming games have odds yet{left}")
+        return
+    changes = []
+    if live.moved:
+        changes.append(f"{live.moved} moved")
+    if live.tips_changed:
+        changes.append(f"{live.tips_changed} new favourite{'s' if live.tips_changed != 1 else ''}")
+    detail = f" ({', '.join(changes)})" if changes else ""
+    console.print(
+        f"[green]✓[/] Current odds · {odds.describe_rounds(live.rounds)} · "
+        f"{live.games} game{'s' if live.games != 1 else ''}{detail}{left}"
+    )
+    if live.unmatched:
+        console.print(
+            f"[yellow]⚠[/] {len(live.unmatched)} games with odds aren't in the fixture yet, "
+            f"e.g. {live.unmatched[0]}. Run [bold]awful update[/bold] and try again."
+        )
 
 
 class _RoundCommand(_Command):

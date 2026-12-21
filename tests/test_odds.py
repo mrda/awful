@@ -1,0 +1,365 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+import io
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import openpyxl
+import pytest
+from builders import ANTS, BEES, CATS, DOGS, game, store
+from typer.testing import CliRunner
+
+from awful import db, odds
+from awful.cli import app
+from awful.engines import Matchup
+from awful.engines.tipping_odds import PRICE_MARGIN_SCALE, TippingOddsEngine
+from awful.squiggle import Team
+
+runner = CliRunner()
+
+HEADER = (
+    "Date",
+    "Kick Off (local)",
+    "Home Team",
+    "Away Team",
+    "Home Odds",
+    "Away Odds",
+    "Home Odds Open",
+    "Away Odds Open",
+    "Home Line Open",
+    "Home Odds Close",
+    "Away Odds Close",
+    "Home Line Close",
+)
+
+
+def spreadsheet(rows) -> bytes:
+    """A workbook laid out like AusSportsBetting's: a notes row, then the header."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Data"
+    sheet.append([None, None, None, None, "Odds Portal"])
+    sheet.append(HEADER)
+    for row in rows:
+        sheet.append(row)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def sheet_row(g, home, away, open_=(1.5, 2.6, -10.5), close=(1.4, 3.0, -15.5)):
+    local = g.start.astimezone(odds.MELBOURNE)
+    return (local.replace(tzinfo=None, hour=0), None, home, away, None, None, *open_, *close)
+
+
+@pytest.fixture
+def game_db(tmp_path):
+    return tmp_path / "awful.db"
+
+
+@pytest.fixture
+def conn(game_db):
+    conn = db.connect(game_db)
+    yield conn
+    conn.close()
+
+
+@pytest.fixture
+def odds_conn(game_db):
+    conn = odds.connect(odds.odds_db_path(game_db))
+    yield conn
+    conn.close()
+
+
+def matchup(g):
+    return Matchup.from_game(g)
+
+
+# --- teams ------------------------------------------------------------------
+
+
+def test_team_names_match_squiggle():
+    names = [
+        "Brisbane Lions",
+        "Greater Western Sydney",
+        "Melbourne",
+        "North Melbourne",
+        "Sydney",
+        "West Coast",
+        "Western Bulldogs",
+    ]
+    resolve = odds.team_resolver(Team(i, n, n[:3], 1900, 9999) for i, n in enumerate(names))
+    assert resolve("Brisbane") == 0
+    assert resolve("GWS Giants") == 1
+    assert resolve("Greater Western Sydney Giants") == 1
+    assert resolve("Melbourne Demons") == 2
+    assert resolve("North Melbourne Kangaroos") == 3
+    assert resolve("Sydney Swans") == 4
+    assert resolve("West Coast Eagles") == 5
+    assert resolve("Western Bulldogs") == 6
+    assert resolve("Hobart") is None
+
+
+# --- history ----------------------------------------------------------------
+
+
+def test_history_import_matches_games_and_flips_swapped_teams(conn, odds_conn, game_db):
+    straight = game(2026, 1, ANTS, BEES, 90, 60)
+    swapped = game(2026, 2, CATS, DOGS, 50, 80)
+    upcoming = game(2026, 3, ANTS, CATS)
+    store(conn, [straight, swapped, upcoming])
+    conn.commit()
+    content = spreadsheet(
+        [
+            sheet_row(straight, "Ants", "Bees"),
+            sheet_row(swapped, "Dogs", "Cats"),  # listed the other way round
+            sheet_row(upcoming, "Ants", "Cats"),  # not played: skipped
+            sheet_row(game(2026, 9, ANTS, BEES), "Ants", "Wasps"),  # unknown team
+        ]
+    )
+    with odds.read_games(game_db) as games:
+        result = odds.import_history(odds_conn, games, content)
+    assert result.games == 2 and result.years == [2026]
+    assert result.unmatched == [f"{game(2026, 9, ANTS, BEES).start.date()} Ants v Wasps"]
+    assert odds.history_imported(odds_conn)
+    rows = {
+        (r["game_id"], r["kind"]): r
+        for r in odds_conn.execute("SELECT * FROM odds WHERE source = 'aussportsbetting'")
+    }
+    assert len(rows) == 4
+    close = rows[(swapped.id, "close")]
+    assert (close["home_price"], close["away_price"], close["home_line"]) == (3.0, 1.4, 15.5)
+    assert rows[(straight.id, "open")]["home_line"] == -10.5
+
+
+def test_game_database_is_only_read(conn, game_db):
+    store(conn, [game(2026, 1, ANTS, BEES, 90, 60)])
+    conn.commit()
+    with odds.read_games(game_db) as games, pytest.raises(sqlite3.OperationalError):
+        games.execute("DELETE FROM games")
+
+
+def test_unreadable_spreadsheet(conn, odds_conn, game_db):
+    with odds.read_games(game_db) as games, pytest.raises(odds.OddsError):
+        odds.import_history(odds_conn, games, b"not a workbook")
+
+
+# --- live odds --------------------------------------------------------------
+
+
+def event(g, home="Ants", away="Bees", books=((1.5, 2.6, -10.5),), start=None):
+    return {
+        "home_team": home,
+        "away_team": away,
+        "commence_time": (start or g.start).isoformat().replace("+00:00", "Z"),
+        "bookmakers": [
+            {
+                "key": f"book{i}",
+                "markets": [
+                    {
+                        "key": "h2h",
+                        "outcomes": [{"name": home, "price": h}, {"name": away, "price": a}],
+                    },
+                    {
+                        "key": "spreads",
+                        "outcomes": [
+                            {"name": home, "price": 1.9, "point": line},
+                            {"name": away, "price": 1.9, "point": -line},
+                        ],
+                    },
+                ],
+            }
+            for i, (h, a, line) in enumerate(books)
+        ],
+    }
+
+
+def test_live_snapshots_are_added_and_compared(conn, odds_conn, game_db):
+    upcoming = game(2026, 5, ANTS, BEES)
+    store(conn, [upcoming])
+    conn.commit()
+    early = upcoming.start - timedelta(days=4)
+    with odds.read_games(game_db) as games:
+        first = odds.store_live(
+            odds_conn,
+            games,
+            [event(upcoming, books=((1.5, 2.6, -10.5), (1.6, 2.4, -8.5)))],
+            now=early,
+        )
+        assert (first.games, first.moved, first.tips_changed) == (1, 0, 0)
+        assert first.rounds == [(2026, 5)]
+        later = odds.store_live(
+            odds_conn,
+            games,
+            [event(upcoming, books=((2.4, 1.6, 6.5),))],
+            now=early + timedelta(days=2),
+        )
+    assert (later.games, later.moved, later.tips_changed) == (1, 1, 1)
+    assert odds.snapshots(odds_conn) == 2
+    average = odds.latest_live(odds_conn, upcoming.id, before=int(early.timestamp()) + 1)
+    assert average.home_price == pytest.approx(1.55)
+    assert average.home_line == pytest.approx(-9.5)
+
+
+def test_live_ignores_started_and_unknown_games(conn, odds_conn, game_db):
+    upcoming = game(2026, 5, ANTS, BEES)
+    store(conn, [upcoming])
+    conn.commit()
+    now = upcoming.start - timedelta(hours=1)
+    started = event(upcoming, start=now - timedelta(minutes=5))
+    unknown = event(upcoming, home="Cats", away="Dogs")
+    with odds.read_games(game_db) as games:
+        result = odds.store_live(odds_conn, games, [started, unknown], now=now)
+    assert result.games == 0
+    assert result.unmatched == [f"{upcoming.start.date()} Cats v Dogs"]
+
+
+def test_fetch_live_sends_the_key_and_no_email():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json=[], headers={"x-requests-remaining": "498"})
+
+    events, credits = odds.fetch_live("secret", httpx.MockTransport(handler))
+    assert (events, credits) == ([], "498")
+    assert seen[0].headers["x-api-key"] == "secret"
+    assert "@" not in seen[0].headers["user-agent"]
+    assert seen[0].url.params["markets"] == "h2h,spreads"
+
+
+def test_fetch_live_explains_a_bad_key():
+    transport = httpx.MockTransport(lambda request: httpx.Response(401))
+    with pytest.raises(odds.OddsError, match="AWFUL_ODDS_API_KEY"):
+        odds.fetch_live("wrong", transport)
+
+
+# --- engine -----------------------------------------------------------------
+
+
+def _history(conn, odds_conn, game_db, games, rows):
+    store(conn, games)
+    conn.commit()
+    with odds.read_games(game_db) as read:
+        odds.import_history(odds_conn, read, spreadsheet(rows))
+
+
+def test_engine_tips_the_favourite_by_the_line(conn, odds_conn, game_db):
+    g = game(2026, 1, ANTS, BEES, 60, 90)
+    _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(2.5, 1.5, 12.5))])
+    p = TippingOddsEngine(conn).predict(matchup(g))
+    assert p.winner_id == BEES and p.margin == 12.5
+    assert p.confidence == pytest.approx((1 / 1.5) / (1 / 1.5 + 1 / 2.5))
+
+
+def test_engine_can_use_opening_odds(conn, odds_conn, game_db):
+    g = game(2026, 1, ANTS, BEES, 60, 90)
+    row = sheet_row(g, "Ants", "Bees", open_=(1.8, 2.0, -3.5), close=(2.5, 1.5, 12.5))
+    _history(conn, odds_conn, game_db, [g], [row])
+    engine = TippingOddsEngine(conn)
+    engine.historical = "open"
+    assert engine.predict(matchup(g)).winner_id == ANTS
+
+
+def test_engine_margin_from_prices_without_a_line(conn, odds_conn, game_db):
+    g = game(2026, 1, ANTS, BEES, 60, 90)
+    _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(1.25, 5.0, None))])
+    p = TippingOddsEngine(conn).predict(matchup(g))
+    assert p.winner_id == ANTS
+    assert p.margin == pytest.approx(PRICE_MARGIN_SCALE * 1.3862944, rel=1e-6)  # log(0.8/0.2)
+
+
+def test_engine_prefers_the_latest_snapshot_before_the_bounce(conn, odds_conn, game_db):
+    g = game(2026, 1, ANTS, BEES)
+    store(conn, [g])
+    conn.commit()
+    with odds.read_games(game_db) as read:
+        for days, books in ((4, ((1.5, 2.6, -10.5),)), (1, ((2.2, 1.7, 4.5),))):
+            odds.store_live(
+                odds_conn, read, [event(g, books=books)], now=g.start - timedelta(days=days)
+            )
+        # A snapshot after the bounce (stored directly) must never be used.
+        odds_conn.execute(
+            "UPDATE odds SET fetched_unix = ? WHERE fetched_unix = ?",
+            (
+                int((g.start + timedelta(hours=1)).timestamp()),
+                int((g.start - timedelta(days=1)).timestamp()),
+            ),
+        )
+        odds_conn.commit()
+    assert TippingOddsEngine(conn).predict(matchup(g)).winner_id == ANTS
+
+
+def test_engine_abstains_without_odds(conn):
+    g = game(2026, 1, ANTS, BEES)
+    store(conn, [g])
+    assert TippingOddsEngine(conn).predict(matchup(g)) is None
+
+
+def test_engine_abstains_for_an_in_memory_database():
+    conn = sqlite3.connect(":memory:")
+    with closing(conn):
+        engine = TippingOddsEngine(conn)
+        m = Matchup(2026, 1, ANTS, BEES, "M.C.G.", datetime(2026, 3, 1, tzinfo=UTC))
+        assert engine.predict(m) is None
+
+
+# --- awful update-odds ------------------------------------------------------
+
+
+@pytest.fixture
+def stored(conn):
+    played = game(2026, 1, ANTS, BEES, 90, 60)
+    store(conn, [played])
+    conn.commit()
+    return played
+
+
+def test_update_odds_needs_game_data(tmp_path):
+    result = runner.invoke(app, ["--db", str(tmp_path / "none.db"), "update-odds"])
+    assert result.exit_code == 1
+    assert "awful update" in result.output
+
+
+def test_update_odds_imports_history_once(monkeypatch, game_db, stored):
+    downloads = []
+
+    def download():
+        downloads.append(1)
+        return spreadsheet([sheet_row(stored, "Ants", "Bees")])
+
+    monkeypatch.setattr(odds, "download_history", download)
+    monkeypatch.delenv(odds.API_KEY_ENV_VAR, raising=False)
+    first = runner.invoke(app, ["--db", str(game_db), "update-odds"])
+    assert first.exit_code == 0, first.output
+    assert "Past odds · 2026 · 1 games" in first.output
+    assert "AWFUL_ODDS_API_KEY" in first.output
+    second = runner.invoke(app, ["--db", str(game_db), "update-odds"])
+    assert second.exit_code == 0
+    assert len(downloads) == 1
+    assert "Past odds" not in second.output
+
+
+def test_update_odds_fetches_current_odds(monkeypatch, conn, game_db, stored):
+    upcoming = game(2099, 1, ANTS, BEES)
+    store(conn, [stored, upcoming])
+    conn.commit()
+    monkeypatch.setattr(odds, "download_history", lambda: spreadsheet([]))
+    monkeypatch.setenv(odds.API_KEY_ENV_VAR, "secret")
+    monkeypatch.setattr(odds, "fetch_live", lambda key: ([event(upcoming)], "497"))
+    result = runner.invoke(app, ["--db", str(game_db), "update-odds"])
+    assert result.exit_code == 0, result.output
+    assert "Current odds · 2099 Round 1 · 1 game · 497 credits left" in result.output
+
+
+def test_update_odds_reports_a_failure(monkeypatch, game_db, stored):
+    def fail():
+        raise odds.OddsError("Could not reach AusSportsBetting")
+
+    monkeypatch.setattr(odds, "download_history", fail)
+    result = runner.invoke(app, ["--db", str(game_db), "update-odds"])
+    assert result.exit_code == 1
+    assert "Could not reach AusSportsBetting" in result.output

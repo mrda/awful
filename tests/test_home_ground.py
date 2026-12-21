@@ -57,6 +57,7 @@ def test_engine_order():
         "Percentage",
         "Ground Advantage",
         "Scoring Shots",
+        "Tipping Odds",
     ]
 
 
