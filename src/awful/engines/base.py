@@ -45,6 +45,7 @@ class Prediction:
     winner_id: int
     confidence: float | None = None  # probability the tip is right, 0.5-1.0
     margin: float | None = None  # predicted winning margin, in points
+    note: str | None = None  # a short note shown beside the engine's name, e.g. its odds
 
     def is_correct(self, game: Game) -> bool | None:
         """Whether the tip was right; draws count as correct. None if not yet played."""

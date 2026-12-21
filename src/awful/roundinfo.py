@@ -97,6 +97,7 @@ class EngineLine:
     name: str
     weight: float
     tip: Tip | None
+    note: str | None = None  # shown beside the name, e.g. Tipping Odds' prices
 
 
 @dataclass(frozen=True)
@@ -235,7 +236,8 @@ def _game_info(
         for name in names:
             prediction = tips.get(name)
             tip = None if prediction is None else _tip(game, prediction, teams)
-            engines.append(EngineLine(name, _weight(name, weights), tip))
+            note = None if prediction is None else prediction.note
+            engines.append(EngineLine(name, _weight(name, weights), tip, note))
     return GameInfo(
         game=game,
         status=status(game),

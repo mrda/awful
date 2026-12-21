@@ -28,6 +28,16 @@ def _database_file(conn: sqlite3.Connection) -> Path | None:
     return None
 
 
+def odds_note(o: odds.GameOdds) -> str | None:
+    """The odds as shown beside the engine's name: home price v away price, else the
+    home team's line."""
+    if o.home_price and o.away_price:
+        return f"${o.home_price:.2f} v ${o.away_price:.2f}"
+    if o.home_line is not None:
+        return f"line {o.home_line:+g}".replace("-", "−")
+    return None
+
+
 def home_probability(o: odds.GameOdds) -> float | None:
     """The home team's chance of winning implied by the prices, overround removed."""
     if not o.home_price or not o.away_price:
@@ -119,8 +129,9 @@ class TippingOddsEngine(Engine):
             return None
         p_home = home_probability(o)
         favourite = odds.favourite(o)
+        note = odds_note(o)
         if favourite is None:
-            return Prediction(matchup.home_id, confidence=0.5, margin=LEVEL_MARGIN)
+            return Prediction(matchup.home_id, confidence=0.5, margin=LEVEL_MARGIN, note=note)
         home = favourite == "home"
         winner = matchup.home_id if home else matchup.away_id
         confidence = None if p_home is None else (p_home if home else 1 - p_home)
@@ -130,4 +141,6 @@ class TippingOddsEngine(Engine):
             margin = PRICE_MARGIN_SCALE * math.log(confidence / (1 - confidence))
         else:
             margin = LEVEL_MARGIN
-        return Prediction(winner, confidence=confidence, margin=max(LEVEL_MARGIN, margin))
+        return Prediction(
+            winner, confidence=confidence, margin=max(LEVEL_MARGIN, margin), note=note
+        )

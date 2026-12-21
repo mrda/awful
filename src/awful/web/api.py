@@ -190,6 +190,7 @@ def _game(info: GameInfo, forms: dict[str, dict] | None = None) -> dict:
                 "weight": line.weight,
                 "abstained": line.tip is None,
                 "tip": _tip(line.tip),
+                "note": line.note,
             }
             for line in info.engines
         ],

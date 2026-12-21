@@ -272,6 +272,7 @@ def test_engine_tips_the_favourite_by_the_line(conn, odds_conn, game_db):
     _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(2.5, 1.5, 12.5))])
     p = TippingOddsEngine(conn).predict(matchup(g))
     assert p.winner_id == BEES and p.margin == 12.5
+    assert p.note == "$2.50 v $1.50"  # shown beside the engine's name
     assert p.confidence == pytest.approx((1 / 1.5) / (1 / 1.5 + 1 / 2.5))
 
 
@@ -327,6 +328,35 @@ def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
     engine = TippingOddsEngine(conn)
     assert engine.predict(matchup(past)).winner_id == ANTS  # odds-historical.db
     assert engine.predict(matchup(upcoming)).winner_id == BEES  # odds.db
+
+
+def test_odds_note_without_prices_shows_the_line():
+    from awful.engines.tipping_odds import odds_note
+
+    assert odds_note(odds.GameOdds(None, None, -9.5, "x")) == "line −9.5"
+    assert odds_note(odds.GameOdds(None, None, None, "x")) is None
+
+
+def test_round_view_and_api_show_the_odds(conn, odds_conn, game_db):
+    from awful.engines import consensus_weights, load_engines, predict_games
+    from awful.roundinfo import round_info
+    from awful.rounds import get_round
+
+    g = game(2026, 1, ANTS, BEES, 60, 90)
+    _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(2.5, 1.5, 12.5))])
+    rnd = get_round(conn, 2026, 1)
+    engines = load_engines(conn)
+    teams = {t.id: t for t in db.teams(conn)}
+    info = round_info(
+        rnd,
+        teams,
+        predict_games(engines, rnd.games),
+        [e.name for e in engines],
+        consensus_weights(conn),
+    )
+    lines = {line.name: line for line in info.games[0].engines}
+    assert lines["Tipping Odds"].note == "$2.50 v $1.50"
+    assert lines["Elo"].note is None
 
 
 def test_engine_abstains_without_odds(conn):

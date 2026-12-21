@@ -1,6 +1,6 @@
 [project]
 name = "awful"
-version = "0.99.12"
+version = "0.99.13"
 description = "A small app for predicting AFL game results"
 readme = "README.md"
 license = "GPL-2.0-or-later"

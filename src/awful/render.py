@@ -203,8 +203,11 @@ def _round_table(
             engine_tip = (
                 _tip(line.tip, strong=False) if line.tip is not None else Text("–", style="dim")
             )
+            label = Text(ENGINE_INDENT + line.name, style="dim")
+            if line.note:
+                label.append(f"  {line.note}", style="dim italic")
             row(
-                Text(ENGINE_INDENT + line.name, style="dim"),
+                label,
                 tip=Text(ENGINE_INDENT) + engine_tip,
             )
     return table

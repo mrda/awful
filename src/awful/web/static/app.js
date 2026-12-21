@@ -497,7 +497,12 @@ function engineRow(engine, total, played) {
         tip.correct ? "✓" : "✗",
       )
     : h("span", { class: "engine-mark", "aria-hidden": "true" });
-  const name = h("span", { class: "engine-name" }, engine.name);
+  const name = h(
+    "span",
+    { class: "engine-name" },
+    engine.name,
+    engine.note ? h("span", { class: "engine-note" }, engine.note) : null,
+  );
   return h("li", { class: `engine-row${abstained ? " is-abstain" : ""}` }, name, text, mark);
 }
 

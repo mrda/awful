@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.13 | 2026-12-22 | Betting odds (awful update-odds) and a Tipping Odds engine, with its odds shown beside its name.                    |
 | 0.99.12 | 2026-12-21 | Team Results: one team's season, round by round, in the web menu and as awful team.                                 |
 | 0.99.11 | 2026-12-21 | Ladder ranks teams by premiership points only, ignoring percentage.                                                 |
 | 0.99.10 | 2026-12-21 | Form uses its last 12 games, not 8.                                                                                 |
