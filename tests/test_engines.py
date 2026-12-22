@@ -287,8 +287,7 @@ def test_default_weights(conn):
         "Percentage": 7,
         "Ground Advantage": 0,
         "Scoring Shots": 0,
-        "Tipping Odds": 0,
-    }
+    }  # no Tipping Odds: this database has no odds
     assert consensus_weights(conn) == defaults
     db.set_engine_weights(conn, {"Ladder": 70, "Home Ground": 30, "Retired engine": 5})
     # Streak has no stored weight, so it keeps its default.

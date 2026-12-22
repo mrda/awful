@@ -501,9 +501,9 @@ def engines_explain(
     """
     with _open(ctx) as conn:
         weights = consensus_weights(conn)
-    classes = engine_classes()
+        classes = engine_classes(conn)
+        found = None if name is None else find_engine(name, conn)
     if name is not None:
-        found = find_engine(name)
         if found is None:
             err_console.print(f"[bold red]✗[/] No engine called {name!r}.")
             err_console.print(
@@ -526,8 +526,8 @@ app.add_typer(consensus_app, name="consensus")
 
 
 def _show_consensus(conn: sqlite3.Connection) -> None:
-    custom = set(db.engine_weights(conn)) & {c.name for c in engine_classes()}
-    descriptions = {c.name: c.description for c in engine_classes()}
+    custom = set(db.engine_weights(conn)) & {c.name for c in engine_classes(conn)}
+    descriptions = {c.name: c.description for c in engine_classes(conn)}
     console.print(consensus_view(consensus_weights(conn), custom, descriptions))
 
 

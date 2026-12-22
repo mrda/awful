@@ -333,7 +333,10 @@ def test_seasons_carry_the_saved_weights_and_consensus_constants(db_path, client
     from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE
 
     body = client.get("/api/seasons").json()
-    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    # Tipping Odds is left out: this database has no odds.
+    defaults = {
+        cls.name: cls.default_weight for cls in engine_classes() if cls.name != "Tipping Odds"
+    }
     assert body["weights"] == defaults
     assert list(body["weights"]) == list(defaults)  # awful's engine order breaks ties
     assert body["consensus"] == {

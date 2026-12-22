@@ -30,7 +30,8 @@ def conn(tmp_path):
 
 
 def defaults():
-    return {cls.name: cls.default_weight for cls in engine_classes()}
+    # Tipping Odds is left out: these databases have no odds.
+    return {cls.name: cls.default_weight for cls in engine_classes() if cls.name != "Tipping Odds"}
 
 
 def test_migration_adds_the_history_table(conn):

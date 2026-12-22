@@ -368,30 +368,45 @@ def test_round_view_and_api_show_the_odds(conn, odds_conn, game_db):
     assert lines["Elo"].note is None
 
 
-def test_no_odds_databases_change_nothing_else(conn, game_db):
-    """Without odds-historical.db or odds.db, Tipping Odds abstains everywhere, the
-    consensus is what the other engines make it, and no odds database is created."""
-    from awful.engines import consensus, consensus_weights, load_engines
+def test_no_odds_databases_hide_the_engine(conn, game_db):
+    """Without odds-historical.db or odds.db, Tipping Odds isn't shown anywhere: not in
+    the engines, the weights, or a game's engine list, and no odds database is created."""
+    from awful.engines import consensus_weights, engine_classes, find_engine, load_engines
     from awful.web import api
 
-    played = game(2026, 1, ANTS, BEES, 90, 60)
-    store(conn, [played, game(2026, 2, ANTS, BEES)])
+    store(conn, [game(2026, 1, ANTS, BEES, 90, 60), game(2026, 2, ANTS, BEES)])
     conn.commit()
-    others = [e for e in load_engines(conn) if e.name != "Tipping Odds"]
-    tips = {e.name: e.predict(matchup(played)) for e in others}
-    expected = consensus(ANTS, {k: v for k, v in tips.items() if v}, consensus_weights(conn))
+    assert not TippingOddsEngine.available(conn)
+    assert "Tipping Odds" not in [c.name for c in engine_classes(conn)]
+    assert "Tipping Odds" not in [e.name for e in load_engines(conn)]
+    assert "Tipping Odds" not in consensus_weights(conn)
+    assert find_engine("tipping odds", conn) is None
     detail = api.round_detail(conn, 2026, 1)
-    line = next(e for e in detail["games"][0]["engines"] if e["name"] == "Tipping Odds")
-    assert line == {
-        "name": "Tipping Odds",
-        "weight": 0,
-        "abstained": True,
-        "tip": None,
-        "note": None,
-    }
-    assert detail["games"][0]["consensus"]["winner"]["id"] == expected.winner_id
+    assert "Tipping Odds" not in [e["name"] for e in detail["games"][0]["engines"]]
+    assert "Tipping Odds" not in api.seasons(conn)["weights"]
     assert not odds.odds_db_path(game_db).exists()
     assert not odds.historical_db_path(game_db).exists()
+
+
+def test_odds_in_either_database_show_the_engine(conn, odds_conn, live_conn, game_db):
+    from awful.engines import consensus_weights, load_engines
+
+    g = game(2026, 1, ANTS, BEES, 90, 60)
+    store(conn, [g])
+    conn.commit()
+    assert not TippingOddsEngine.available(conn)  # empty databases: still nothing to show
+    _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees")])
+    assert TippingOddsEngine.available(conn)
+    assert "Tipping Odds" in [e.name for e in load_engines(conn)]
+    assert consensus_weights(conn)["Tipping Odds"] == 0
+    odds_conn.execute("DELETE FROM odds")
+    odds_conn.commit()
+    upcoming = game(2026, 2, ANTS, BEES)
+    store(conn, [g, upcoming])
+    conn.commit()
+    with odds.read_games(game_db) as read:
+        odds.store_live(live_conn, read, [event(upcoming)], now=upcoming.start - timedelta(days=1))
+    assert TippingOddsEngine.available(conn)  # odds.db alone is enough
 
 
 def test_engine_abstains_without_odds(conn):

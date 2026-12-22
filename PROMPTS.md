@@ -631,3 +631,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 310. Sorry, I misundaersood. Let's make sure both odds.db and odds-historical.db are not committed or referenced in setup scripts. And can you test to see that awful behaves as expected if they aren't present?
 
 311. Commit everything, merge back to main, and push.
+
+312. Let's not tease people. If there are no tipping odds databases, don't display the tipping-odds prediction engine in the "Consensus" popup, or in any game card in any season.

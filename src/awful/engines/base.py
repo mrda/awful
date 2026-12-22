@@ -177,6 +177,13 @@ class Engine(ABC):
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
 
+    @classmethod
+    def available(cls, conn: sqlite3.Connection) -> bool:
+        """Whether the engine can tip anything with this database. Engines that can't
+        (Tipping Odds without odds) are left out everywhere: tips, the consensus,
+        weights and explanations."""
+        return True
+
     @abstractmethod
     def predict(self, matchup: Matchup) -> Prediction | None:
         """The engine's tip, or None to abstain (favour neither team)."""
@@ -196,13 +203,16 @@ def register(cls: type[Engine]) -> type[Engine]:
     return cls
 
 
-def engine_classes() -> list[type[Engine]]:
-    """Registered engines, in registration order."""
-    return list(_REGISTRY.values())
+def engine_classes(conn: sqlite3.Connection | None = None) -> list[type[Engine]]:
+    """Registered engines, in registration order; with `conn`, only those available
+    with that database (see Engine.available)."""
+    classes = list(_REGISTRY.values())
+    return classes if conn is None else [c for c in classes if c.available(conn)]
 
 
 def load_engines(conn: sqlite3.Connection) -> list[Engine]:
-    return [cls(conn) for cls in engine_classes()]
+    """An instance of every engine available with this database."""
+    return [cls(conn) for cls in engine_classes(conn)]
 
 
 def consensus_weights(conn: sqlite3.Connection, at: datetime | None = None) -> dict[str, float]:
@@ -221,8 +231,8 @@ def consensus_weights(conn: sqlite3.Connection, at: datetime | None = None) -> d
         if snapshots and moment < snapshots[-1][0]:
             earlier = [weights for unix, weights in snapshots if unix <= moment]
             recorded = earlier[-1] if earlier else snapshots[0][1]
-            return {cls.name: recorded.get(cls.name, 0.0) for cls in engine_classes()}
-    return {cls.name: current.get(cls.name, cls.default_weight) for cls in engine_classes()}
+            return {cls.name: recorded.get(cls.name, 0.0) for cls in engine_classes(conn)}
+    return {cls.name: current.get(cls.name, cls.default_weight) for cls in engine_classes(conn)}
 
 
 def change_weights(
@@ -237,7 +247,7 @@ def change_weights(
     snapshots = []
     if not db.weight_snapshots(conn):
         snapshots.append((datetime.fromtimestamp(0, UTC), consensus_weights(conn)))
-    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    defaults = {cls.name: cls.default_weight for cls in engine_classes(conn)}
     snapshots.append((now, defaults if weights is None else defaults | dict(weights)))
     db.save_weight_change(conn, None if weights is None else dict(weights), snapshots)
 
@@ -247,9 +257,10 @@ def round_start(games: list[Game]) -> datetime | None:
     return min((g.start for g in games), default=None)
 
 
-def find_engine(name: str) -> type[Engine] | None:
-    """Look up a registered engine by name, ignoring case."""
-    return next((c for c in engine_classes() if c.name.casefold() == name.casefold()), None)
+def find_engine(name: str, conn: sqlite3.Connection | None = None) -> type[Engine] | None:
+    """Look up a registered engine by name, ignoring case (with `conn`, only among the
+    engines available with that database)."""
+    return next((c for c in engine_classes(conn) if c.name.casefold() == name.casefold()), None)
 
 
 def predict_games(engines: list[Engine], games: list[Game]) -> dict[int, dict[str, Prediction]]:

@@ -92,6 +92,23 @@ class TippingOddsEngine(Engine):
     # "open" (early in the round).
     historical = "close"
 
+    @classmethod
+    def available(cls, conn: sqlite3.Connection) -> bool:
+        """Only with odds: an odds database beside the games holding at least one row."""
+        game_db = _database_file(conn)
+        if game_db is None:
+            return False
+        for path in (odds.historical_db_path(game_db), odds.odds_db_path(game_db)):
+            if not path.exists():
+                continue
+            try:
+                with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as o:
+                    if o.execute("SELECT 1 FROM odds LIMIT 1").fetchone():
+                        return True
+            except sqlite3.Error:
+                continue
+        return False
+
     def __init__(self, conn: sqlite3.Connection) -> None:
         super().__init__(conn)
         # (year, round, home, away) -> rows; loaded once from both odds databases beside

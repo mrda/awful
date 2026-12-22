@@ -308,7 +308,10 @@ def test_consensus_set_persists(tmp_path):
 def test_consensus_set_rebalances_unmentioned(tmp_path):
     from awful.engines import engine_classes
 
-    defaults = {cls.name: cls.default_weight for cls in engine_classes()}
+    # Tipping Odds is left out: this database has no odds.
+    defaults = {
+        cls.name: cls.default_weight for cls in engine_classes() if cls.name != "Tipping Odds"
+    }
     ladder = 100 - (100 - defaults["Ladder"]) / 2  # leaves the others exactly half as much
     path = str(tmp_path / "c.db")
     result = runner.invoke(app, ["--db", path, "consensus", "set", f"Ladder={ladder}"])
@@ -419,7 +422,8 @@ def test_engines_explain_covers_every_engine_and_the_consensus(tmp_path):
     assert result.exit_code == 0, result.output
     assert "How the engines work" in result.output
     for cls in engine_classes():
-        assert f"{cls.name}  ·" in result.output
+        # Tipping Odds is left out: this database has no odds.
+        assert (f"{cls.name}  ·" in result.output) == (cls.name != "Tipping Odds")
     assert "Consensus  ·  how the engines are combined" in result.output
     # Heaviest weight first.
     assert result.output.index("Margin Rating  ·") < result.output.index("Ladder  ·")
