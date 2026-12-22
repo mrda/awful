@@ -685,6 +685,7 @@ Games awful is 100% sure of: every engine with a say backs the same team. awful'
 - **With odds** (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)): the games awful is at least 90% sure of where the bookmakers' favourite is $1.35 or shorter, with the odds. Odds come only from your own copy, so they're never shown here.
 - awful's tip is in bold, and played games get a ✓ or ✗.
 - If you collect odds and they're more than a day old (or missing a game) for a round that's under way or starts within a week, Streak tells you to run `awful update-odds`. The web page's Streak pop-up says the same.
+- If you collect odds but have none for any of a round's games, Streak says so rather than listing nothing: within a week of the round it tells you to run `awful update-odds`; further off, it says bookmakers usually post odds in the week before.
 
 ### Follow one team's season
 

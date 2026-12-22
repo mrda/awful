@@ -1113,6 +1113,23 @@ def _streak_table(streak: StreakRound, *, short: bool) -> Table:
     return table
 
 
+def _missing_odds(timing: str) -> Text:
+    """Why Streak has nothing to go on: no betting odds for any of the round's games."""
+    if timing == "past":
+        return Text("No betting odds are stored for this round, so it has no Streak.", style="dim")
+    if timing == "due":
+        text = Text("⚠ ", style=f"bold {WARN}")
+        text.append("No betting odds for this round yet. Run ")
+        text.append("awful update-odds", style="bold")
+        text.append(" to fetch them.")
+        return text
+    text = Text("No betting odds for this round yet. Bookmakers usually post them in the week ")
+    text.append("before the round: run ")
+    text.append("awful update-odds", style="bold")
+    text.append(" then.")
+    return text
+
+
 def streak_view(streak: StreakRound, console: Console) -> RenderableType:
     """A round's safest games (`awful streak`, SPEC R54)."""
     title = Text(f"{streak.year} · {streak.name} · Streak", style=f"bold {ACCENT}")
@@ -1129,17 +1146,17 @@ def streak_view(streak: StreakRound, console: Console) -> RenderableType:
             "Games awful is 100% sure of: every engine with a say backs the same team. "
             "awful's tip is in bold."
         )
-    if not streak.games:
-        body: RenderableType = Text(
-            "No game this round is that safe. Maybe sit this one out.", style="dim"
-        )
+    if streak.odds_missing:
+        body: RenderableType = _missing_odds(streak.odds_timing)
+    elif not streak.games:
+        body = Text("No game this round is that safe. Maybe sit this one out.", style="dim")
     else:
         for short in (False, True):
             body = _streak_table(streak, short=short)
             if _fits(console, body):
                 break
     parts: list[RenderableType] = [title, Text(), body, Text(), Text(rule, style="dim italic")]
-    if streak.odds_stale:
+    if streak.odds_stale and not streak.odds_missing:
         warning = Text("⚠ ", style=f"bold {WARN}")
         warning.append("The odds for this round may be out of date. Run ")
         warning.append("awful update-odds", style="bold")

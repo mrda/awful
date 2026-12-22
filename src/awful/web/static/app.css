@@ -1008,6 +1008,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 .streak-mark.is-right { color: var(--good); }
 .streak-mark.is-wrong { color: var(--bad); }
 .streak-empty { padding: 1.2rem 0.4rem; }
+.streak-empty code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; font-weight: 700; white-space: nowrap; }
 .streak-stale {
   display: flex;
   gap: 0.6rem;

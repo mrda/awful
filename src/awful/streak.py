@@ -60,6 +60,10 @@ class StreakRound:
     with_odds: bool  # which rule picked the games (see the module docstring)
     games: list[StreakGame]
     odds_stale: bool = False  # odds.db needs an `awful update-odds` (see odds_out_of_date)
+    # With odds databases but no odds for any of the round's games, there's nothing to
+    # judge the round by; odds_timing says whether `awful update-odds` could fetch some.
+    odds_missing: bool = False
+    odds_timing: str = "early"  # see odds_timing()
 
 
 def shown_percent(share: float | None) -> int:
@@ -77,6 +81,7 @@ def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
     info = round_info(rnd, teams, predictions, names, weights)
     odds_engine = find_odds_engine(engines)
     picked = []
+    priced = 0  # games with betting odds
     for g in info.games:
         if g.consensus is None or g.consensus.winner is None:
             continue
@@ -88,11 +93,35 @@ def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
         o = odds_engine.odds_for(Matchup.from_game(g.game))
         if o is None or not o.home_price or not o.away_price:
             continue
+        priced += 1
         if sure >= STREAK_SUPPORT * 100 and min(o.home_price, o.away_price) <= SHORT_PRICE:
             picked.append(StreakGame(g, sure, o))
     return StreakRound(
-        info.year, info.name, odds_engine is not None, picked, odds_out_of_date(conn, rnd)
+        info.year,
+        info.name,
+        odds_engine is not None,
+        picked,
+        odds_stale=odds_out_of_date(conn, rnd),
+        odds_missing=odds_engine is not None and priced == 0,
+        odds_timing=odds_timing(rnd),
     )
+
+
+def odds_timing(rnd: Round, now: datetime | None = None) -> str:
+    """When `awful update-odds` can fetch odds for the round.
+
+    "past": every game has started, so no more odds can be fetched. "due": the round is
+    under way, or starts within SOON, so bookmakers should have odds up. "early": it's
+    further off than that; odds usually appear in the week before a round.
+    """
+    now = now or datetime.now(UTC)
+    to_start = [g for g in rnd.games if g.start > now and g.hteam_id and g.ateam_id]
+    if not to_start:
+        return "past"
+    started = any(g.start <= now for g in rnd.games)
+    if started or min(g.start for g in to_start) - now <= SOON:
+        return "due"
+    return "early"
 
 
 def odds_out_of_date(conn: sqlite3.Connection, rnd: Round, now: datetime | None = None) -> bool:
@@ -107,12 +136,9 @@ def odds_out_of_date(conn: sqlite3.Connection, rnd: Round, now: datetime | None 
     path = odds.odds_db_path(game_db) if game_db else None
     if path is None or not path.exists():
         return False
+    if odds_timing(rnd, now) != "due":
+        return False  # every game has started, or the round is too far off to worry about
     to_start = [g for g in rnd.games if g.start > now and g.hteam_id and g.ateam_id]
-    if not to_start:
-        return False  # every game has started: new odds can't change anything
-    started = any(g.start <= now for g in rnd.games)
-    if not started and min(g.start for g in to_start) - now > SOON:
-        return False  # too far off to worry about yet
     try:
         with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as o:
             last = o.execute("SELECT value FROM meta WHERE key = 'last_live'").fetchone()

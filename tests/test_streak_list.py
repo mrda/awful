@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 from awful import db, odds
 from awful.cli import app
 from awful.rounds import get_round
-from awful.streak import SOON, STALE, odds_out_of_date, shown_percent, streak
+from awful.streak import SOON, STALE, odds_out_of_date, odds_timing, shown_percent, streak
 
 runner = CliRunner()
 NAMES = {ANTS: "Ants", BEES: "Bees", CATS: "Cats", DOGS: "Dogs"}
@@ -182,3 +182,40 @@ def test_web_round_says_when_odds_need_updating(game_db, round4):
     with closing(db.connect(game_db)) as c:
         detail = api.round_detail(c, 2026, 4)
     assert "odds_stale" in detail
+
+
+@pytest.mark.parametrize("command", ["round", "streak"])
+def test_without_a_round_the_error_names_round(game_db, conn, command):
+    played, upcoming = season()
+    store(conn, played + upcoming)
+    conn.commit()
+    result = runner.invoke(app, ["--db", str(game_db), command])
+    assert result.exit_code == 2
+    assert "Missing argument 'ROUND'." in result.output
+    assert "'YEAR'" not in result.output
+
+
+def test_odds_timing_past_due_and_early(round4):
+    rnd, upcoming = round4
+    first = min(g.start for g in upcoming)
+    assert odds_timing(rnd, now=first - SOON - timedelta(hours=1)) == "early"
+    assert odds_timing(rnd, now=first - timedelta(days=2)) == "due"
+    assert odds_timing(rnd, now=max(g.start for g in upcoming) + timedelta(minutes=1)) == "past"
+
+
+def test_odds_but_none_for_the_round_says_so(conn, game_db):
+    played, upcoming = season()
+    store(conn, played + upcoming)
+    conn.commit()
+    with (
+        closing_conn(odds.historical_db_path(game_db)) as past,
+        odds.read_games(game_db) as read,
+    ):
+        odds.import_history(past, read, spreadsheet([sheet_row(played[0], "Ants", "Bees")]))
+    result = streak(conn, known(get_round(conn, 2026, 4)))
+    assert result.with_odds and result.odds_missing and result.games == []
+    # Round 1 has odds, so it isn't missing them.
+    assert not streak(conn, known(get_round(conn, 2026, 1))).odds_missing
+    out = runner.invoke(app, ["--db", str(game_db), "streak", "2026", "4"]).output
+    assert "No betting odds" in out
+    assert "sit this one out" not in out

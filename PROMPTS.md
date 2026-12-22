@@ -657,3 +657,11 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 324. yes, upgrade those six packages, test, commit and push if everything passes.
 
 325. bump the version by 0.0.1, commit and push. Note in the commit that we're updating project dependencies to try and keep things secure.
+
+326. On the CLI, if I run "awful streak" it reports back that YEAR is missing. This is incorrect, it is ROUND that is missing. The "awful round" command has the same problem. Please diagnose and fix.
+
+327. If I run "awful streak 3" it simply tells me that "No game this round is that safe. Maybe sit this one out." That's not entirely correct. Instead of this message it should report that there is no tipping-odds available for this round (as per our previous discussions). It should indicate that a "awful update-odds" could be run if we're winthin the timeline where odds should be available. The message "No game this round is that safe. Maybe sit this one out." is appropriate for any round where odds.db contains odds never than that game date.
+
+328. Can you give me a historical round where there are no streak recommendations?
+
+329. Let's bump the version, commit, and push.

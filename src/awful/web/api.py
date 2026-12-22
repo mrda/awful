@@ -44,7 +44,7 @@ from awful.roundinfo import (
 )
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game, Team
-from awful.streak import odds_out_of_date
+from awful.streak import odds_out_of_date, odds_timing
 from awful.team_results import TeamRound
 from awful.team_results import team_results as team_season_rounds
 
@@ -528,4 +528,6 @@ def round_detail(
         "explanations": explanations(engines),
         # odds.db needs `awful update-odds` for this round (the Streak pop-up says so).
         "odds_stale": odds_out_of_date(conn, rnd),
+        # Whether `awful update-odds` can fetch odds for this round: past, due or early.
+        "odds_timing": odds_timing(rnd),
     }

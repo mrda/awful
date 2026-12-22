@@ -347,13 +347,34 @@ class _RoundCommand(_Command):
         return ["[YEAR] ROUND"]
 
 
+# `[YEAR] ROUND`: one number is the round, two are the year and the round. Both are
+# optional to click, which fills them in order (so a lone number lands in the first);
+# _find_round reports a missing ROUND itself, so the error names the right argument.
+RoundYearArg = Annotated[
+    int | None,
+    typer.Argument(
+        metavar="YEAR",
+        show_default=False,
+        min=0,
+        help="Season, e.g. 2021 [dim](optional: the current season)[/]",
+    ),
+]
+RoundNumberArg = Annotated[
+    int | None,
+    typer.Argument(
+        metavar="ROUND",
+        show_default=False,
+        min=0,
+        help="Round number [dim](required; 0 is the Opening Round)[/]",
+    ),
+]
+
+
 @app.command("round", cls=_RoundCommand)
 def round_(
     ctx: typer.Context,
-    first: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
-    second: Annotated[
-        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
-    ] = None,
+    first: RoundYearArg = None,
+    second: RoundNumberArg = None,
 ) -> None:
     """Show a round and its predictions.
 
@@ -361,12 +382,16 @@ def round_(
     [bold]awful round 2021 6[/] shows round 6 of 2021. Round 0 is the Opening Round.
     """
     with _open(ctx) as conn:
-        rnd = _find_round(conn, first, second)
+        rnd = _find_round(ctx, conn, first, second)
         _show_round(conn, rnd)
 
 
-def _find_round(conn: sqlite3.Connection, first: int, second: int | None) -> Round:
+def _find_round(
+    ctx: typer.Context, conn: sqlite3.Connection, first: int | None, second: int | None
+) -> Round:
     """The round `[YEAR] ROUND` names: without YEAR, in the season being shown."""
+    if first is None:
+        ctx.fail("Missing argument 'ROUND'.")
     if second is not None:
         year, number = first, second
     else:
@@ -382,10 +407,8 @@ def _find_round(conn: sqlite3.Connection, first: int, second: int | None) -> Rou
 @app.command("streak", cls=_RoundCommand)
 def streak_(
     ctx: typer.Context,
-    first: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
-    second: Annotated[
-        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
-    ] = None,
+    first: RoundYearArg = None,
+    second: RoundNumberArg = None,
 ) -> None:
     """Show a round's safest games, for streak tipping.
 
@@ -396,7 +419,7 @@ def streak_(
     round 6 of 2021.
     """
     with _open(ctx) as conn:
-        rnd = _find_round(conn, first, second)
+        rnd = _find_round(ctx, conn, first, second)
         console.print(streak_view(streak(conn, rnd), console))
 
 

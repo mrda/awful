@@ -1453,6 +1453,29 @@ function streakRow(game) {
   );
 }
 
+// Why Streak has nothing to go on: no betting odds for any of the round's games.
+function missingOdds(timing) {
+  const command = h("code", {}, "awful update-odds");
+  if (timing === "past") {
+    return h("p", { class: "streak-empty muted" }, "No betting odds are stored for this round, so it has no Streak.");
+  }
+  if (timing === "due") {
+    return h(
+      "p",
+      { class: "streak-stale", role: "status" },
+      h("span", { class: "streak-stale-icon", "aria-hidden": "true" }, "⚠"),
+      h("span", {}, "No betting odds for this round yet. Run ", command, " on the command line, then reload this page."),
+    );
+  }
+  return h(
+    "p",
+    { class: "streak-empty muted" },
+    "No betting odds for this round yet. Bookmakers usually post them in the week before the round: run ",
+    command,
+    " then.",
+  );
+}
+
 function openStreak() {
   const detail = state.view;
   if (!detail) return;
@@ -1460,8 +1483,10 @@ function openStreak() {
   const short = `$${state.shortPrice.toFixed(2)}`;
   $("streak-label").textContent = `${detail.name}, ${detail.year} · ${plural(games.length, "game")}`;
   streakDialog.classList.toggle("no-odds", !state.odds);
+  // With odds databases but no odds for any game this round, there's nothing to go on.
+  const missing = state.odds && !detail.games.some((game) => game.odds);
   const stale =
-    state.odds && detail.odds_stale
+    state.odds && detail.odds_stale && !missing
       ? h(
           "p",
           { class: "streak-stale", role: "status" },
@@ -1477,7 +1502,9 @@ function openStreak() {
       : null;
   $("streak-body").replaceChildren(
     ...(stale ? [stale] : []),
-    games.length
+    missing
+      ? missingOdds(detail.odds_timing)
+      : games.length
       ? h(
           "ul",
           { class: "streak-list" },
