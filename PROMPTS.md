@@ -651,3 +651,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 321. Currently vscode is reporting 12 problems, can you investigate and fix?
 
 322. yes, clear the test file problems too. Add pyright. Commit and push once you're sure all tests pass.
+
+323. Let's talk security - are there any project dependencies that should be updated because of security advisories?
+
+324. yes, upgrade those six packages, test, commit and push if everything passes.
