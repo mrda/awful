@@ -368,6 +368,32 @@ def test_round_view_and_api_show_the_odds(conn, odds_conn, game_db):
     assert lines["Elo"].note is None
 
 
+def test_no_odds_databases_change_nothing_else(conn, game_db):
+    """Without odds-historical.db or odds.db, Tipping Odds abstains everywhere, the
+    consensus is what the other engines make it, and no odds database is created."""
+    from awful.engines import consensus, consensus_weights, load_engines
+    from awful.web import api
+
+    played = game(2026, 1, ANTS, BEES, 90, 60)
+    store(conn, [played, game(2026, 2, ANTS, BEES)])
+    conn.commit()
+    others = [e for e in load_engines(conn) if e.name != "Tipping Odds"]
+    tips = {e.name: e.predict(matchup(played)) for e in others}
+    expected = consensus(ANTS, {k: v for k, v in tips.items() if v}, consensus_weights(conn))
+    detail = api.round_detail(conn, 2026, 1)
+    line = next(e for e in detail["games"][0]["engines"] if e["name"] == "Tipping Odds")
+    assert line == {
+        "name": "Tipping Odds",
+        "weight": 0,
+        "abstained": True,
+        "tip": None,
+        "note": None,
+    }
+    assert detail["games"][0]["consensus"]["winner"]["id"] == expected.winner_id
+    assert not odds.odds_db_path(game_db).exists()
+    assert not odds.historical_db_path(game_db).exists()
+
+
 def test_engine_abstains_without_odds(conn):
     g = game(2026, 1, ANTS, BEES)
     store(conn, [g])

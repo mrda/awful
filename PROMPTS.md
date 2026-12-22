@@ -625,3 +625,9 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 307. Please record this analysis in PLAN.md and add "follow short-priced favourites" as a future investigation once the 2027 season is well under way
 
 308. When the odds are shorter than $1.36 (ie. <= $1.35) please bold them in both the CLI and web interfaces
+
+309. Ok, I want to run a manual test to see that the web interface behaves correctly when there is no historical odd database available before I push (for that matter I'll test the cli as well). Shoudl I just move the db to a temporary filename and awful serve?
+
+310. Sorry, I misundaersood. Let's make sure both odds.db and odds-historical.db are not committed or referenced in setup scripts. And can you test to see that awful behaves as expected if they aren't present?
+
+311. Commit everything, merge back to main, and push.
