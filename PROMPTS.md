@@ -655,3 +655,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 323. Let's talk security - are there any project dependencies that should be updated because of security advisories?
 
 324. yes, upgrade those six packages, test, commit and push if everything passes.
+
+325. bump the version by 0.0.1, commit and push. Note in the commit that we're updating project dependencies to try and keep things secure.
