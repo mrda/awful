@@ -476,6 +476,18 @@ function hideEngine() {
   popover.hidden = true;
 }
 
+// Prices at or under this are short, and shown in bold (SHORT_PRICE in tipping_odds.py).
+const SHORT_PRICE = 1.35;
+
+// A note's text, with each short price ($1.35 or less, as shown) in bold.
+function noteParts(note) {
+  return note.split(/(\$\d+\.\d\d)/).filter(Boolean).map((part) =>
+    /^\$\d+\.\d\d$/.test(part) && Number(part.slice(1)) <= SHORT_PRICE
+      ? h("strong", { class: "engine-note-short" }, part)
+      : part,
+  );
+}
+
 function engineRow(engine, total, played) {
   const tip = engine.tip;
   const scored = played && tip && tip.correct !== null;
@@ -501,7 +513,7 @@ function engineRow(engine, total, played) {
     "span",
     { class: "engine-name" },
     engine.name,
-    engine.note ? h("span", { class: "engine-note" }, engine.note) : null,
+    engine.note ? h("span", { class: "engine-note" }, ...noteParts(engine.note)) : null,
   );
   return h("li", { class: `engine-row${abstained ? " is-abstain" : ""}` }, name, text, mark);
 }

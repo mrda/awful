@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -16,6 +17,8 @@ from awful.engines.base import Engine, Matchup, Prediction, register
 # Points per unit of log-odds, for turning a price into a margin when there's no line.
 # Fitted to the closing lines and prices of 2017-2026.
 PRICE_MARGIN_SCALE = 21.0
+# Prices at or under this are short: shown in bold beside the engine's name.
+SHORT_PRICE = 1.35
 # Level odds: tip the listed home team by the smallest margin.
 LEVEL_MARGIN = 1.0
 
@@ -36,6 +39,19 @@ def odds_note(o: odds.GameOdds) -> str | None:
     if o.home_line is not None:
         return f"line {o.home_line:+g}".replace("-", "−")
     return None
+
+
+def note_parts(note: str) -> list[tuple[str, bool]]:
+    """A note split into (text, short) pieces: each price of SHORT_PRICE or less, as
+    shown (to the cent), is a short piece, to be drawn in bold."""
+    parts: list[tuple[str, bool]] = []
+    last = 0
+    for match in re.finditer(r"\$(\d+\.\d\d)", note):
+        if float(match.group(1)) <= SHORT_PRICE:
+            parts += [(note[last : match.start()], False), (match.group(0), True)]
+            last = match.end()
+    parts.append((note[last:], False))
+    return [(text, short) for text, short in parts if text]
 
 
 def home_probability(o: odds.GameOdds) -> float | None:

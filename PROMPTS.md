@@ -623,3 +623,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 306. Let's do a bit more analysis here: for the cases where the bookmakers were right, is there any systemic reason why? Is there something we could build into one of the engines to account for this?
 
 307. Please record this analysis in PLAN.md and add "follow short-priced favourites" as a future investigation once the 2027 season is well under way
+
+308. When the odds are shorter than $1.36 (ie. <= $1.35) please bold them in both the CLI and web interfaces

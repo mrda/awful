@@ -1259,6 +1259,7 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 .engine-row:last-child { border-bottom: 0; }
 .engine-weighting { color: var(--muted); font-weight: 400; }
+.engine-note-short { color: var(--ink); font-weight: 700; }
 .engine-note { margin-left: 0.5rem; color: var(--muted); font-size: 0.85em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .engine-tip { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .engine-tip.is-none, .engine-row.is-abstain .engine-name { color: var(--muted); font-weight: 400; }

@@ -15,6 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from awful.engines import Prediction
+from awful.engines.tipping_odds import note_parts
 from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
 from awful.grounds import Fit
 from awful.ladder import LadderEntry
@@ -205,7 +206,9 @@ def _round_table(
             )
             label = Text(ENGINE_INDENT + line.name, style="dim")
             if line.note:
-                label.append(f"  {line.note}", style="dim italic")
+                label.append("  ")
+                for text, short in note_parts(line.note):
+                    label.append(text, style="bold not dim" if short else "dim italic")
             row(
                 label,
                 tip=Text(ENGINE_INDENT) + engine_tip,

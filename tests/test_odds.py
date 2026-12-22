@@ -330,6 +330,15 @@ def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
     assert engine.predict(matchup(upcoming)).winner_id == BEES  # odds.db
 
 
+def test_short_prices_are_picked_out():
+    from awful.engines.tipping_odds import note_parts
+
+    assert note_parts("$1.35 v $3.20") == [("$1.35", True), (" v $3.20", False)]
+    assert note_parts("$3.80 v $1.28") == [("$3.80 v ", False), ("$1.28", True)]
+    assert note_parts("$1.36 v $3.10") == [("$1.36 v $3.10", False)]
+    assert note_parts("line −9.5") == [("line −9.5", False)]
+
+
 def test_odds_note_without_prices_shows_the_line():
     from awful.engines.tipping_odds import odds_note
 
