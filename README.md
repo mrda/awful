@@ -47,7 +47,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
 
 - Python 3.14+
 - [uv](https://docs.astral.sh/uv/)
-- A network connection for the first run (afterwards awful works offline)
+- A network connection for `awful update` (everything else works offline)
 
 ## Install
 
@@ -59,13 +59,13 @@ uv sync
 
 `uv sync` creates a virtualenv in `.venv` and installs awful and its dependencies there. Nothing is installed system-wide.
 
-Optionally, install the bundled database so your first run doesn't have to download ten seasons from Squiggle:
+Install the bundled database so awful has data straight away, without downloading ten seasons from Squiggle:
 
 ```sh
 ./setup.sh
 ```
 
-This copies `data/awful.db` to `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME`). If you already have a database it's left alone; `./setup.sh --force` replaces it, along with any consensus weights you've saved. awful brings the bundled data up to date the next time it syncs.
+This copies `data/awful.db` to `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME`). If you already have a database it's left alone; `./setup.sh --force` replaces it, along with any consensus weights you've saved. Run `awful update` to bring it up to date.
 
 Run awful through uv:
 
@@ -242,13 +242,15 @@ Sun 21 Mar
   Percentage                                                   GCS by 19      
   Form                                                         GCS by 12      
   Ladder                                                       GCS by 3       
+
+Data last updated 2 days ago (20 Dec 2026) · run awful update to refresh.
 ```
 
 Each game's line shows the **consensus**: the team backed by the greater share of engine weight, its predicted margin, and (when there's more than one engine) the share of weight behind it, such as `70%`. The margin blends every engine's margin by weight, scaled to match past results; it never changes who is tipped, and if the engines' margins lean the other way it shows the tip by 1 point. Beneath each game, one indented line per engine, heaviest consensus weight first, shows that engine's own tip and margin, or `–` if the engine has no view on that game. See [Weight the consensus](#weight-the-consensus) to change how much each engine counts.
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
-On the very first run, awful downloads about 11 seasons of data, which takes around 10 seconds (or run `./setup.sh` first to skip it). After that, plain `awful` checks Squiggle for new data at most once an hour.
+Plain `awful` never contacts Squiggle: it shows what's stored, and its last line says when the data was last updated. Run `awful update` to fetch new results and fixture changes; without `./setup.sh`, the first `awful update` downloads about 11 seasons, which takes around 10 seconds.
 
 ### Look up any round
 
@@ -919,7 +921,7 @@ Name a club to see just that one: `awful grounds geelong`, `awful grounds GEE` o
 
 ### Update the data
 
-`awful update` always checks Squiggle for new results and fixture changes, regardless of when it last checked:
+`awful update` is the only command that contacts Squiggle. It checks for new results and fixture changes:
 
 ```
 $ awful update
@@ -935,10 +937,19 @@ $ awful update
 ⚠ Stale data — couldn't reach Squiggle; last updated 8 Dec 2026, 8:43am.
 ```
 
-If there's no local data yet, for example on a first run without a connection, awful says so and exits:
+If there's no local data yet, plain `awful` says how to get some and exits:
 
 ```
 $ awful
+✗ No AFL data yet.
+  Run ./setup.sh to install the bundled data,
+  or awful update to download it from Squiggle.
+```
+
+If `awful update` can't reach Squiggle and there's no local data yet, it says so and exits:
+
+```
+$ awful update
 ✗ Couldn't download AFL data.
   Could not reach Squiggle: <reason>
   Check your connection, then run awful update.

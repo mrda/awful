@@ -5,7 +5,6 @@
 
 import os
 import re
-from datetime import timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -23,10 +22,6 @@ MELBOURNE = ZoneInfo("Australia/Melbourne")
 
 # Number of completed seasons to keep locally (SPEC R1).
 HISTORY_SEASONS = 10
-
-# Plain `awful` only checks Squiggle for new data if the last sync is older than this.
-# `awful update` always checks.
-AUTO_SYNC_INTERVAL = timedelta(hours=1)
 
 
 def is_email(text: str) -> bool:

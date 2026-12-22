@@ -115,13 +115,14 @@ def test_plain_awful_without_an_address_shows_stored_data(tmp_path, monkeypatch)
     monkeypatch.setattr(awful.cli, "_client", lambda: pytest.fail("must not sync"))
     result = runner.invoke(app, ["--db", str(path)], env={"COLUMNS": "100"})
     assert result.exit_code == 0, result.output
-    assert "Not checking for new data" in result.output
+    # Plain awful never contacts Squiggle, so it doesn't need (or mention) the address.
+    assert "email address" not in result.output
 
 
 def test_plain_awful_with_nothing_stored_and_no_address(tmp_path):
     result = runner.invoke(app, ["--db", str(tmp_path / "awful.db")])
     assert result.exit_code == 1
-    assert "awful needs your email address" in result.output
+    assert "No AFL data yet" in result.output and "awful update" in result.output
 
 
 def test_user_file_folder_is_the_current_folder(monkeypatch, tmp_path):

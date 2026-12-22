@@ -665,3 +665,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 328. Can you give me a historical round where there are no streak recommendations?
 
 329. Let's bump the version, commit, and push.
+
+330. remove the hourly automatic Squiggle check from plain awful, thanks.
+
+331. Yes please, put in a statement which says data was last updated X days ago in the CLI version only. Bump the version, commit and push

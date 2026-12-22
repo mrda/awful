@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.18 | 2026-12-22 | Only awful update contacts Squiggle; plain awful says when the data was last updated.                               |
 | 0.99.17 | 2026-12-22 | Streak says when a round has no odds yet (and to run awful update-odds); CLI names a missing ROUND.                 |
 | 0.99.16 | 2026-12-22 | Updated dependencies to keep things secure: starlette, uvicorn, typer, idna, markdown-it-py, ruff.                  |
 | 0.99.15 | 2026-12-22 | Streak, on the web and as awful streak: a round's safest games (100% sure; or 90%+ at $1.35).                       |

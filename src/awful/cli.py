@@ -49,7 +49,7 @@ from awful.roundinfo import after_label, tipped_label
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.streak import streak
-from awful.sync import SyncResult, needs_sync, sync
+from awful.sync import SyncResult, sync
 
 
 class _CleanHelp:
@@ -101,6 +101,18 @@ def _format_time(when: datetime) -> str:
     return local.strftime("%-d %b %Y, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
 
 
+def _updated_note(last: datetime | None, now: datetime | None = None) -> str:
+    """When the data was last updated from Squiggle, for plain `awful` (which never checks)."""
+    if last is None:
+        return "[dim]Data last updated: unknown · run [bold]awful update[/bold] to refresh.[/dim]"
+    days = ((now or datetime.now(UTC)).astimezone().date() - last.astimezone().date()).days
+    ago = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
+    date = last.astimezone().strftime("%-d %b %Y")
+    return (
+        f"[dim]Data last updated {ago} ({date}) · run [bold]awful update[/bold] to refresh.[/dim]"
+    )
+
+
 def _format_years(years: list[int]) -> str:
     """Compact season list: 2017–2027, or 2025, 2027 when not contiguous."""
     years = sorted(years)
@@ -121,16 +133,11 @@ def _run_sync(conn: sqlite3.Connection) -> SyncResult:
             return sync(conn, client, on_season=on_season)
 
 
-def _missing_user(exit_code: int | None = 1) -> None:
+def _missing_user() -> NoReturn:
     """Explain that awful needs the user's email address before contacting Squiggle
-    (SPEC R12), then exit with `exit_code` (None: just warn)."""
+    (SPEC R12), then exit."""
     given = os.environ.get(USER_ENV_VAR, "").strip()
-    if exit_code is None:
-        err_console.print(
-            "[yellow]⚠[/] Not checking for new data: awful needs your email address first."
-        )
-    else:
-        err_console.print("[bold red]✗[/] awful needs your email address to download AFL data.")
+    err_console.print("[bold red]✗[/] awful needs your email address to download AFL data.")
     if given:
         err_console.print(f"[dim]  {USER_ENV_VAR} is set, but not to an email address.[/dim]")
     err_console.print(
@@ -140,8 +147,15 @@ def _missing_user(exit_code: int | None = 1) -> None:
         f'[dim]  Set it with [bold]export {USER_ENV_VAR}="you@example.com"[/bold], or put it '
         "in a [bold].awful_user[/bold] file in this folder.[/dim]"
     )
-    if exit_code is not None:
-        raise typer.Exit(exit_code)
+    raise typer.Exit(1)
+
+
+def _report_no_data() -> NoReturn:
+    """Plain `awful` with nothing stored: say how to get the data (it never downloads)."""
+    err_console.print("[bold red]✗[/] No AFL data yet.")
+    err_console.print("[dim]  Run [bold]./setup.sh[/bold] to install the bundled data,[/dim]")
+    err_console.print("[dim]  or [bold]awful update[/bold] to download it from Squiggle.[/dim]")
+    raise typer.Exit(1)
 
 
 def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
@@ -229,19 +243,16 @@ def main(
     ctx.obj = State(db_path=db_path or default_db_path())
     if ctx.invoked_subcommand is None:
         with _open(ctx) as conn:
-            if needs_sync(conn):
-                if awful_user() is None:
-                    # Show what's stored rather than fail; with nothing stored, explain.
-                    _missing_user(1 if db.is_empty(conn) else None)
-                else:
-                    result = _run_sync(conn)
-                    if not result.ok:
-                        _report_offline(conn, result)
+            # Only `awful update` contacts Squiggle (R2); plain `awful` shows what's stored.
+            if db.is_empty(conn):
+                _report_no_data()
             rnd = round_to_show(conn)
             if rnd is None:  # off-season with no fixture yet: show engine history (R5)
                 _show_engines(conn)
-                return
-            _show_round(conn, rnd)
+            else:
+                _show_round(conn, rnd)
+            console.print()
+            console.print(_updated_note(db.last_sync(conn)))
 
 
 @app.command(cls=_Command)

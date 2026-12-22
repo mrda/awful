@@ -15,8 +15,8 @@
 
 _Numbered R1, R2, R3, …_
 
-- **R1 — Initial data load.** If there is no local database, retrieve the last 10 completed seasons of men's AFL game data, plus the current season's played and scheduled games, from a public source (e.g. api.squiggle.com.au) and store it in a local SQLite database, including each team's goals and behinds.
-- **R2 — Incremental update.** If a local database already exists, check the public source for newer data and, if available, add it to the local database. This includes upcoming games, i.e. games scheduled for the current season that have not yet been played. Plain `awful` checks at most once an hour; `awful update` always checks. A completed season stored without goals and behinds (by a version of awful from before they were kept) is downloaded once more to fill them in.
+- **R1 — Initial data load.** If there is no local database, `awful update` retrieves the last 10 completed seasons of men's AFL game data, plus the current season's played and scheduled games, from a public source (e.g. api.squiggle.com.au) and store it in a local SQLite database, including each team's goals and behinds.
+- **R2 — Incremental update.** If a local database already exists, check the public source for newer data and, if available, add it to the local database. This includes upcoming games, i.e. games scheduled for the current season that have not yet been played. Only `awful update` contacts the public source; plain `awful` and every other command use the local data. Plain `awful` with nothing stored says so and suggests `./setup.sh` (the bundled data) or `awful update`. Plain `awful` ends with when the data was last updated ("today", "yesterday" or "N days ago", with the date) and suggests `awful update` to refresh it; the web page doesn't show this. A completed season stored without goals and behinds (by a version of awful from before they were kept) is downloaded once more to fill them in.
 - **R3 — Data query APIs.** Provide APIs over the local database to retrieve data useful for tipping predictions. For example:
   - The current premiership table positions of two teams.
   - The head-to-head record between two teams.

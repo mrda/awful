@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+import time
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 from conftest import squiggle_transport
@@ -50,13 +53,26 @@ def test_round_rejects_negative():
     assert runner.invoke(app, ["round", "--", "-1"]).exit_code != 0
 
 
-def test_default_loads_data_on_first_run(squiggle):
+def test_default_without_data_says_how_to_get_it(squiggle, monkeypatch):
+    monkeypatch.setattr(awful.cli, "_client", never_called)
     result = runner.invoke(app, [])
-    assert result.exit_code == 0, result.output
-    assert default_db_path().exists()
+    assert result.exit_code == 1
+    assert "No AFL data yet" in result.output and "awful update" in result.output
+
+
+def test_default_never_contacts_squiggle(squiggle, monkeypatch):
+    runner.invoke(app, ["update"])
     conn = db.connect(default_db_path())
-    assert not db.is_empty(conn)
+    db.set_last_sync(conn, datetime(2000, 1, 1, tzinfo=UTC))  # long ago: used to trigger a check
+    conn.commit()
     conn.close()
+    monkeypatch.setattr(awful.cli, "_client", never_called)
+    result = runner.invoke(app, [], env={"COLUMNS": "100"})
+    assert result.exit_code == 0, result.output
+
+
+def never_called():
+    raise AssertionError("plain awful contacted Squiggle")
 
 
 def test_db_option(squiggle, tmp_path):
@@ -74,7 +90,7 @@ def test_update_reports_success(squiggle):
 
 def test_offline_with_no_data_fails_clearly(squiggle):
     squiggle.overrides = {"teams": httpx.ConnectError("offline")}
-    result = runner.invoke(app, [])
+    result = runner.invoke(app, ["update"])
     assert result.exit_code == 1
     assert "Couldn't download AFL data" in result.output
 
@@ -85,7 +101,7 @@ def test_offline_with_data_shows_stale_notice(squiggle):
     result = runner.invoke(app, ["update"])
     assert result.exit_code == 1
     assert "Stale data" in result.output
-    # Plain `awful` still works from local data within the sync interval.
+    # Plain `awful` works from local data, and never contacts Squiggle itself.
     assert runner.invoke(app, []).exit_code == 0
 
 
@@ -448,3 +464,37 @@ def test_every_engine_has_an_explanation():
     for cls in engine_classes():
         headings = [heading for heading, _ in cls.explanation]
         assert "Idea" in headings and "Tips" in headings, cls.name
+
+
+@pytest.fixture
+def melbourne_time(monkeypatch):
+    """Run in Melbourne's local time, then put the process's time zone back."""
+    monkeypatch.setenv("TZ", "Australia/Melbourne")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.mark.parametrize(
+    ("last", "expected"),
+    [
+        (datetime(2026, 12, 22, 1, tzinfo=UTC), "today"),
+        (datetime(2026, 12, 20, 23, tzinfo=UTC), "yesterday"),
+        (datetime(2026, 12, 15, 12, tzinfo=UTC), "7 days ago"),  # 15 Dec 11pm in Melbourne
+    ],
+)
+def test_updated_note_says_how_long_ago(last, expected, melbourne_time):
+    note = awful.cli._updated_note(last, now=datetime(2026, 12, 22, 3, tzinfo=UTC))
+    assert f"Data last updated {expected} (" in note and "awful update" in note
+
+
+def test_updated_note_without_a_record():
+    assert "Data last updated: unknown" in awful.cli._updated_note(None)
+
+
+def test_default_says_when_data_was_last_updated(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, [], env={"COLUMNS": "100"})
+    assert result.exit_code == 0, result.output
+    assert "Data last updated today" in result.output

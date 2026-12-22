@@ -9,7 +9,7 @@ from conftest import load_fixture, requested_years, squiggle_transport
 
 from awful import db
 from awful.squiggle import SquiggleClient
-from awful.sync import needs_sync, sync
+from awful.sync import sync
 
 OFF_SEASON = datetime(2026, 12, 8, tzinfo=UTC)  # 2026 complete, 2027 fixture out
 MID_SEASON = datetime(2026, 6, 1, tzinfo=UTC)
@@ -109,13 +109,6 @@ def test_interrupted_load_keeps_finished_seasons(conn):
     requests = []
     run(conn, OFF_SEASON, requests)
     assert 2026 in requested_years(requests)
-
-
-def test_needs_sync(conn):
-    assert needs_sync(conn, now=OFF_SEASON)
-    run(conn, OFF_SEASON)
-    assert not needs_sync(conn, now=OFF_SEASON + timedelta(minutes=30))
-    assert needs_sync(conn, now=OFF_SEASON + timedelta(hours=2))
 
 
 def test_update_refetches_seasons_stored_without_goals_and_behinds(conn):

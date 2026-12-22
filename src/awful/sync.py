@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from awful import db
-from awful.config import AUTO_SYNC_INTERVAL, HISTORY_SEASONS, MELBOURNE
+from awful.config import HISTORY_SEASONS, MELBOURNE
 from awful.squiggle import SquiggleClient, SquiggleError
 
 
@@ -74,9 +74,3 @@ def sync(
     with conn:
         db.set_last_sync(conn, now)
     return result
-
-
-def needs_sync(conn: sqlite3.Connection, *, now: datetime | None = None) -> bool:
-    """Whether plain `awful` should check Squiggle before displaying anything."""
-    last = db.last_sync(conn)
-    return last is None or (now or datetime.now(UTC)) - last >= AUTO_SYNC_INTERVAL
