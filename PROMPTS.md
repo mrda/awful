@@ -635,3 +635,15 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 312. Let's not tease people. If there are no tipping odds databases, don't display the tipping-odds prediction engine in the "Consensus" popup, or in any game card in any season.
 
 313. Put a note in the README.md about how people can add in tipping odds for their local installation, but also MAKE IT CLEAR that they should not publish that data and violate the T&C's. Then you can bump the version as suggested, commit, and push.
+
+315. Create a new popup called Streak that is triggered by a button on the round view of the web version. We want to list the games (home vs away, betting odds, predicted team bolded) where the consensus view is > 90% and the tipping odds are shorter than $1.35. If the tipping databases are not present, don't display the button. Bump the version.
+
+316. Can you give me an example where the away team meets the streak criteria?
+
+317. Can you identify any examples where awful says 100% but the tipping odds are longer than $1.35
+
+318. I'm ok with this. Let's make the Streak pill always available. And let's change it's behaviour: if there are no tipping odds databases available, use awful's consensus at 100% as the determinator. But if we do have tipping databases available, use the combined criteria as before - awful's consensus is >= 90% and the betting odds are shorter than $1.36
+
+319. Great! Now create a CLI equivalent command "awful streak [season] round". i.e. same interface as "awful round", but invoking the streak capability we just wrote.
+
+320. One more thing to add. If you click on streak, or run "awful streak ...", and there is an odd.db database, but it hasn't been updated, and it's for a round that either has already started, or will start next week, prompt the user to run "awful update-odds" from the command-line.

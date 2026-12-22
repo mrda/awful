@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Michael Davies
+
+"""Streak: a round's safest games (SPEC R54), for `awful streak` and the web page.
+
+With betting odds, a game is listed when awful is at least STREAK_SUPPORT sure of it and
+the bookmakers' favourite is at SHORT_PRICE or shorter. Without odds, only games awful is
+100% sure of are listed. "Sure" is the consensus's share of the engine weight, as shown
+(rounded to a whole percentage), exactly as the web page's Streak pop-up decides.
+"""
+
+from __future__ import annotations
+
+import math
+import sqlite3
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from awful import db, odds
+from awful.engines import (
+    Matchup,
+    consensus_weights,
+    load_engines,
+    predict_games,
+    round_start,
+)
+from awful.engines.tipping_odds import SHORT_PRICE, TippingOddsEngine, database_file
+from awful.odds import GameOdds
+from awful.roundinfo import GameInfo, round_info
+from awful.rounds import Round
+
+STREAK_SUPPORT = 0.9
+# Odds for a round under way, or starting within SOON, are out of date if odds.db hasn't
+# been updated within STALE, or has no odds for one of its games still to start.
+SOON = timedelta(days=7)
+STALE = timedelta(hours=24)
+
+
+@dataclass(frozen=True)
+class StreakGame:
+    info: GameInfo  # the game as the round view shows it, with awful's tip
+    sure: int  # awful's share of the engine weight, as a whole percentage
+    odds: GameOdds | None  # with odds: the prices Tipping Odds used
+
+    @property
+    def winner_id(self) -> int | None:
+        tip = self.info.consensus
+        return tip.winner.id if tip and tip.winner else None
+
+    @property
+    def correct(self) -> bool | None:
+        return self.info.consensus.correct if self.info.consensus else None
+
+
+@dataclass(frozen=True)
+class StreakRound:
+    year: int
+    name: str
+    with_odds: bool  # which rule picked the games (see the module docstring)
+    games: list[StreakGame]
+    odds_stale: bool = False  # odds.db needs an `awful update-odds` (see odds_out_of_date)
+
+
+def shown_percent(share: float | None) -> int:
+    """A share as the round view shows it: a whole percentage, halves rounded up."""
+    return math.floor((share or 0.0) * 100 + 0.5)
+
+
+def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
+    """The round's Streak games, by the rule that applies to this database."""
+    engines = load_engines(conn)
+    names = [e.name for e in engines]
+    predictions = predict_games(engines, rnd.games)
+    weights = consensus_weights(conn, at=round_start(rnd.games))
+    teams = {t.id: t for t in db.teams(conn)}
+    info = round_info(rnd, teams, predictions, names, weights)
+    odds_engine = next((e for e in engines if isinstance(e, TippingOddsEngine)), None)
+    picked = []
+    for g in info.games:
+        if g.consensus is None or g.consensus.winner is None:
+            continue
+        sure = shown_percent(g.consensus_support)
+        if odds_engine is None:
+            if sure == 100:
+                picked.append(StreakGame(g, sure, None))
+            continue
+        o = odds_engine.odds_for(Matchup.from_game(g.game))
+        if o is None or not o.home_price or not o.away_price:
+            continue
+        if sure >= STREAK_SUPPORT * 100 and min(o.home_price, o.away_price) <= SHORT_PRICE:
+            picked.append(StreakGame(g, sure, o))
+    return StreakRound(
+        info.year, info.name, odds_engine is not None, picked, odds_out_of_date(conn, rnd)
+    )
+
+
+def odds_out_of_date(conn: sqlite3.Connection, rnd: Round, now: datetime | None = None) -> bool:
+    """Whether to suggest `awful update-odds` for this round.
+
+    Only when there's an odds.db (The Odds API's snapshots), the round still has games to
+    start, and it's under way or starts within SOON; then if odds.db's last update is older
+    than STALE, or any game still to start has no odds in it.
+    """
+    now = now or datetime.now(UTC)
+    game_db = database_file(conn)
+    path = odds.odds_db_path(game_db) if game_db else None
+    if path is None or not path.exists():
+        return False
+    to_start = [g for g in rnd.games if g.start > now and g.hteam_id and g.ateam_id]
+    if not to_start:
+        return False  # every game has started: new odds can't change anything
+    started = any(g.start <= now for g in rnd.games)
+    if not started and min(g.start for g in to_start) - now > SOON:
+        return False  # too far off to worry about yet
+    try:
+        with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as o:
+            last = o.execute("SELECT value FROM meta WHERE key = 'last_live'").fetchone()
+            ids = {
+                row[0] for row in o.execute("SELECT DISTINCT game_id FROM odds WHERE kind = 'live'")
+            }
+    except sqlite3.Error:
+        return True
+    if last is None or datetime.fromisoformat(last[0]) < now - STALE:
+        return True
+    return any(g.id not in ids for g in to_start)

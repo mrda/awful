@@ -22,7 +22,8 @@ from awful.engines import (
     predict_games,
     round_start,
 )
-from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE
+from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE, Matchup
+from awful.engines.tipping_odds import SHORT_PRICE, TippingOddsEngine
 from awful.ladder import DRAW_POINTS, WIN_POINTS, ladder
 from awful.matchup import Form, Result, form, ladders
 from awful.predicted import ladder_after
@@ -43,6 +44,7 @@ from awful.roundinfo import (
 )
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game, Team
+from awful.streak import odds_out_of_date
 from awful.team_results import TeamRound
 from awful.team_results import team_results as team_season_rounds
 
@@ -228,6 +230,9 @@ def seasons(conn: sqlite3.Connection) -> dict:
         # For the Consensus dialog (R47): the saved weights, and the constants the page
         # needs to work out the consensus as awful.engines.base.consensus does.
         "weights": consensus_weights(conn),
+        # Whether there are betting odds: the round view's Streak button needs them.
+        "odds": TippingOddsEngine.available(conn),
+        "short_price": SHORT_PRICE,
         "consensus": {
             "margin_scale": MARGIN_SCALE,
             "home_adjustment": HOME_ADJUSTMENT,
@@ -460,6 +465,17 @@ def _forms(conn, game: Game, teams: dict[int, Team], ladder_at) -> dict[str, dic
     }
 
 
+def _odds(engines: list[Engine], game: Game) -> dict | None:
+    """The betting odds Tipping Odds used for a game (home and away prices), if any."""
+    engine = next((e for e in engines if isinstance(e, TippingOddsEngine)), None)
+    if engine is None or game.hteam_id is None or game.ateam_id is None:
+        return None
+    o = engine.odds_for(Matchup.from_game(game))
+    if o is None or not o.home_price or not o.away_price:
+        return None
+    return {"home": round(o.home_price, 2), "away": round(o.away_price, 2)}
+
+
 def round_detail(
     conn: sqlite3.Connection,
     year: int,
@@ -501,10 +517,15 @@ def round_detail(
         "span": info.span,
         "played": info.played,
         "total": info.total,
-        "games": [_game(g, _forms(conn, g.game, teams, ladder_at)) for g in info.games],
+        "games": [
+            _game(g, _forms(conn, g.game, teams, ladder_at)) | {"odds": _odds(engines, g.game)}
+            for g in info.games
+        ],
         "records_since": min(db.stored_years(conn)),
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
         "season": asdict(score) if score else None,
         "explanations": explanations(engines),
+        # odds.db needs `awful update-odds` for this round (the Streak pop-up says so).
+        "odds_stale": odds_out_of_date(conn, rnd),
     }

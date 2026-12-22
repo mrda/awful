@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.15 | 2026-12-22 | Streak, on the web and as awful streak: a round's safest games (100% sure; or 90%+ at $1.35).                       |
 | 0.99.14 | 2026-12-22 | Hide Tipping Odds without odds; README explains adding odds locally, and never publishing them.                     |
 | 0.99.13 | 2026-12-22 | Betting odds (awful update-odds) and a Tipping Odds engine, with its odds shown beside its name.                    |
 | 0.99.12 | 2026-12-21 | Team Results: one team's season, round by round, in the web menu and as awful team.                                 |

@@ -151,6 +151,9 @@
       <section class="round-head" id="round-head" hidden>
         <h2 id="round-title"></h2>
         <p id="round-summary" class="muted"></p>
+        <button type="button" class="streak-open" id="streak-open" aria-haspopup="dialog" hidden>
+          <span aria-hidden="true">🔥</span> Streak
+        </button>
       </section>
 
       <section class="not-found" id="not-found" aria-labelledby="not-found-title" hidden>
@@ -199,6 +202,16 @@
         <button type="button" class="ladder-close" id="ladder-close" aria-label="Close the ladder">✕</button>
       </div>
       <div class="ladder-body" id="ladder-body"></div>
+    </dialog>
+
+    <dialog class="ladder-dialog streak-dialog" id="streak-dialog" aria-labelledby="streak-title" aria-describedby="streak-label">
+      <div class="ladder-head">
+        <h2 id="streak-title">Streak</h2>
+        <p id="streak-label" class="muted"></p>
+        <button type="button" class="ladder-close" id="streak-close" aria-label="Close Streak">✕</button>
+      </div>
+      <div class="ladder-body" id="streak-body"></div>
+      <p class="results-note muted" id="streak-note"></p>
     </dialog>
 
     <dialog class="ladder-dialog" id="results-dialog" aria-labelledby="results-title" aria-describedby="results-label">

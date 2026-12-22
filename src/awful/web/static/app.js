@@ -404,6 +404,7 @@ function renderRoundHead(detail) {
   const parts = [plural(detail.total, "game"), detail.span, status].filter(Boolean);
   $("round-title").textContent = `${detail.year} · ${detail.name}`;
   $("round-summary").replaceChildren(parts.join(" · "), detail.custom_weights ? weightsChip() : "");
+  $("streak-open").hidden = false;
   $("round-head").hidden = false;
 }
 
@@ -1400,6 +1401,111 @@ function resultsTable(data) {
 const RESULTS_LABEL = $("results-label").textContent;
 const RESULTS_NOTE = $("results-note").textContent;
 
+// --- Streak -----------------------------------------------------------------------
+
+// With betting odds, a game makes the Streak list when awful is at least this sure of it
+// and the bookmakers' favourite is at the short price or shorter. Without odds, only
+// games awful is 100% sure of (as shown, rounded) make it.
+const STREAK_SUPPORT = 0.9;
+const streakDialog = $("streak-dialog");
+
+const shownSure = (game) => Math.round((game.consensus_support ?? 0) * 100);
+
+function streakGames(detail) {
+  return detail.games.filter((game) => {
+    if (!game.consensus?.winner) return false;
+    if (!state.odds) return shownSure(game) === 100;
+    return (
+      game.odds &&
+      shownSure(game) >= STREAK_SUPPORT * 100 &&
+      Math.min(game.odds.home, game.odds.away) <= state.shortPrice
+    );
+  });
+}
+
+function streakTeam(team, tipped) {
+  return tipped ? h("strong", { class: "streak-tipped" }, team.display) : h("span", {}, team.display);
+}
+
+function streakRow(game) {
+  const winner = game.consensus.winner.id;
+  const correct = game.status === "played" ? game.consensus.correct : null;
+  const price = (value) => `$${value.toFixed(2)}`;
+  return h(
+    "li",
+    { class: "streak-row" },
+    h(
+      "span",
+      { class: "streak-match" },
+      streakTeam(game.home, game.home.id === winner),
+      h("span", { class: "streak-v" }, " v "),
+      streakTeam(game.away, game.away.id === winner),
+    ),
+    state.odds ? h("span", { class: "streak-odds" }, `${price(game.odds.home)} v ${price(game.odds.away)}`) : null,
+    h("span", { class: "streak-sure" }, pct(game.consensus_support)),
+    correct === null
+      ? h("span", { class: "streak-mark", "aria-hidden": "true" })
+      : h(
+          "span",
+          { class: `streak-mark ${correct ? "is-right" : "is-wrong"}`, "aria-label": correct ? "right" : "wrong" },
+          correct ? "✓" : "✗",
+        ),
+  );
+}
+
+function openStreak() {
+  const detail = state.view;
+  if (!detail) return;
+  const games = streakGames(detail);
+  const short = `$${state.shortPrice.toFixed(2)}`;
+  $("streak-label").textContent = `${detail.name}, ${detail.year} · ${plural(games.length, "game")}`;
+  streakDialog.classList.toggle("no-odds", !state.odds);
+  const stale =
+    state.odds && detail.odds_stale
+      ? h(
+          "p",
+          { class: "streak-stale", role: "status" },
+          h("span", { class: "streak-stale-icon", "aria-hidden": "true" }, "⚠"),
+          h(
+            "span",
+            {},
+            "The odds for this round may be out of date. Run ",
+            h("code", {}, "awful update-odds"),
+            " on the command line, then reload this page.",
+          ),
+        )
+      : null;
+  $("streak-body").replaceChildren(
+    ...(stale ? [stale] : []),
+    games.length
+      ? h(
+          "ul",
+          { class: "streak-list" },
+          h(
+            "li",
+            { class: "streak-row streak-headings", "aria-hidden": "true" },
+            h("span", {}, "Game"),
+            state.odds ? h("span", {}, "Odds") : null,
+            h("span", {}, "Sure"),
+            h("span", {}),
+          ),
+          ...games.map(streakRow),
+        )
+      : h("p", { class: "streak-empty muted" }, "No game this round is that safe. Maybe sit this one out."),
+  );
+  $("streak-note").textContent = state.odds
+    ? `Games awful is at least ${pct(STREAK_SUPPORT)} sure of where the bookmakers' favourite is ${short} or shorter. ` +
+      "awful's tip is in bold. Odds are the latest fetched with awful update-odds."
+    : "Games awful is 100% sure of: every engine with a say backs the same team. awful's tip is in bold.";
+  streakDialog.showModal();
+}
+
+$("streak-open").addEventListener("click", openStreak);
+$("streak-close").addEventListener("click", () => streakDialog.close());
+streakDialog.addEventListener("click", (event) => {
+  if (event.target === streakDialog) streakDialog.close(); // a click on the backdrop
+});
+
 async function openResults() {
   resultsDialog.showModal();
   const custom = Boolean(state.weights);
@@ -1823,6 +1929,7 @@ ladderDialog.addEventListener("click", (event) => {
 
 function render(source) {
   const detail = state.weights ? withWeights(source, state.weights) : source;
+  state.view = detail; // the round as shown, with the reader's weights
   stopLoading();
   $("ladder-open").disabled = false;
   $("alert").hidden = true;
@@ -1874,6 +1981,8 @@ async function start() {
     state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
     state.saved = body.weights ?? null;
     state.rules = body.consensus ?? null;
+    state.odds = Boolean(body.odds);
+    state.shortPrice = body.short_price ?? SHORT_PRICE;
     state.weights = loadWeights();
     showWeightsButton();
     if (STATIC) {

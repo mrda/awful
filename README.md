@@ -23,6 +23,8 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Open the web page](#open-the-web-page)
   - [Build a static site](#build-a-static-site)
   - [See the premiership table](#see-the-premiership-table)
+  - [Pick your streak games](#pick-your-streak-games)
+  - [Follow one team's season](#follow-one-teams-season)
   - [See awful's tipping record](#see-awfuls-tipping-record)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
@@ -99,6 +101,7 @@ $ awful --help
 │ update       Fetch new fixture and results data.                             │
 │ update-odds  Fetch betting odds for the Tipping Odds engine.                 │
 │ round        Show a round and its predictions.                               │
+│ streak       Show a round's safest games, for streak tipping.                │
 │ ladder       Show the premiership ladder for a season.                       │
 │ results      Show how often awful tipped the winner, season by season.       │
 │ retune       Search for the consensus weights that tip the most games right. │
@@ -569,6 +572,7 @@ For each round you'll see:
 - **Game cards:** the teams in their club colours (as stripes, with no logos), the score written the standard way, goals.behinds (points), e.g. `9.11 (65)`, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right.
 - **Menu:** the menu button at the top right (☰) holds Ladder, Team Results, Tipping Results and Consensus; the theme switch sits beside it.
+- **Streak:** a Streak button beside the round's title lists the round's safest games, with awful's tip in bold. Without betting odds, these are the games awful is 100% sure of. With odds in your own copy (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), they're the games awful is at least 90% sure of where the bookmakers' favourite is $1.35 or shorter, shown with the odds.
 - **Team Results:** Team Results in the menu shows one team's season round by round: each game and its score, awful's tip (ticked or crossed once played), the result and the team's ladder position after the round (in italics while predicted), plus how often awful tipped the team's games correctly. Choose the team and season from the drop-downs.
 - **Team pop-up:** click a team's name on a card to see its form going into the game: its place on the ladder before the round, its record against the opponent and at the ground, its last three results (in the first rounds of a season, only this season's), and its last three games against the opponent. Records count every stored game since the first stored season, finals included.
 - **Consensus:** Consensus in the menu lets you set how much each engine counts, and hovering over an engine's name there shows how it works. Lower a slider to free up points into the Unassigned pool, then give them to another engine; the rest stay put, and the total never passes 100%. Cards, the round and season tallies, the predicted Ladder and Tipping Results all follow your weights, for every round, and a "Your weights" chip shows they're in use. Your weights are kept in your browser only: `awful consensus` and the CLI aren't affected. "Randomise!" picks random weights for fun (still 100% in all, with no more than a third of the engines at 0%), and "Reset to default weights" puts things back.
@@ -662,6 +666,25 @@ Predicted: games still to play count as awful tips them.
  4  Melbourne         6  4  2  0   16
 ...
 ```
+
+### Pick your streak games
+
+`awful streak [YEAR] ROUND` lists a round's safest games, for streak tipping, the same way as the web page's Streak button. Like `awful round`, it takes a round number, with an optional season before it.
+
+```
+$ awful streak 2026 5
+2026 · Round 5 · Streak   1 game
+
+Game                   Sure   
+GWS Giants v Richmond  100%  ✓
+
+Games awful is 100% sure of: every engine with a say backs the same team. awful's tip is in bold.
+```
+
+- **Without betting odds:** only the games awful is 100% sure of: every engine with a say backs the same team.
+- **With odds** (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)): the games awful is at least 90% sure of where the bookmakers' favourite is $1.35 or shorter, with the odds. Odds come only from your own copy, so they're never shown here.
+- awful's tip is in bold, and played games get a ✓ or ✗.
+- If you collect odds and they're more than a day old (or missing a game) for a round that's under way or starts within a week, Streak tells you to run `awful update-odds`. The web page's Streak pop-up says the same.
 
 ### Follow one team's season
 

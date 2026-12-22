@@ -40,6 +40,7 @@ from awful.render import (
     results_view,
     retune_view,
     round_view,
+    streak_view,
     table_view,
     team_results_view,
 )
@@ -47,6 +48,7 @@ from awful.results import season_results, total
 from awful.roundinfo import after_label, tipped_label
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
+from awful.streak import streak
 from awful.sync import SyncResult, needs_sync, sync
 
 
@@ -355,16 +357,43 @@ def round_(
     [bold]awful round 2021 6[/] shows round 6 of 2021. Round 0 is the Opening Round.
     """
     with _open(ctx) as conn:
-        if second is not None:
-            year, number = first, second
-        else:
-            number = first
-            showing = round_to_show(conn)
-            year = showing.year if showing else season_year()
-        rnd = get_round(conn, year, number)
-        if rnd is None:
-            _report_missing_round(conn, year, number)
+        rnd = _find_round(conn, first, second)
         _show_round(conn, rnd)
+
+
+def _find_round(conn: sqlite3.Connection, first: int, second: int | None) -> Round:
+    """The round `[YEAR] ROUND` names: without YEAR, in the season being shown."""
+    if second is not None:
+        year, number = first, second
+    else:
+        number = first
+        showing = round_to_show(conn)
+        year = showing.year if showing else season_year()
+    rnd = get_round(conn, year, number)
+    if rnd is None:
+        _report_missing_round(conn, year, number)
+    return rnd
+
+
+@app.command("streak", cls=_RoundCommand)
+def streak_(
+    ctx: typer.Context,
+    first: Annotated[int, typer.Argument(metavar="YEAR", show_default=False, min=0)],
+    second: Annotated[
+        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
+    ] = None,
+) -> None:
+    """Show a round's safest games, for streak tipping.
+
+    Without betting odds: the games awful is 100% sure of. With odds (see
+    [bold]awful update-odds[/]): the games awful is at least 90% sure of where the
+    bookmakers' favourite is $1.35 or shorter.
+    [bold]awful streak 6[/] uses round 6 of the current season; [bold]awful streak 2021 6[/]
+    round 6 of 2021.
+    """
+    with _open(ctx) as conn:
+        rnd = _find_round(conn, first, second)
+        console.print(streak_view(streak(conn, rnd), console))
 
 
 def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> None:

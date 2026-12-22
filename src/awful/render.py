@@ -15,7 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from awful.engines import Prediction
-from awful.engines.tipping_odds import note_parts
+from awful.engines.tipping_odds import SHORT_PRICE, note_parts
 from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
 from awful.grounds import Fit
 from awful.ladder import LadderEntry
@@ -31,6 +31,7 @@ from awful.roundinfo import (
 )
 from awful.rounds import Round
 from awful.squiggle import Game, Team
+from awful.streak import STREAK_SUPPORT, StreakRound
 from awful.team_results import TeamRound
 
 if TYPE_CHECKING:  # numpy is only loaded when `awful retune` runs
@@ -1067,3 +1068,72 @@ def _results_table(
         *([_bar(overall.percentage / 100)] if bars else []),
     )
     return table
+
+
+def _streak_team(team, winner_id: int | None, short: bool) -> Text:
+    """A team in a Streak row: bold if awful tips it, dim if not."""
+    label = team.abbrev if short else display_name(team.name)
+    return Text(label, style="bold" if team.id == winner_id else "dim")
+
+
+def _streak_table(streak: StreakRound, *, short: bool) -> Table:
+    table = Table(box=None, pad_edge=False, padding=(0, 1), show_header=True, header_style="dim")
+    table.add_column("Game", no_wrap=True)
+    if streak.with_odds:
+        table.add_column("Odds", justify="right", no_wrap=True)
+    table.add_column("Sure", justify="right", no_wrap=True)
+    table.add_column("", justify="center", no_wrap=True)
+    for s in streak.games:
+        g = s.info
+        match = (
+            _streak_team(g.home, s.winner_id, short)
+            + Text(" v ", style="dim")
+            + _streak_team(g.away, s.winner_id, short)
+        )
+        cells: list[Text] = [match]
+        if streak.with_odds and s.odds is not None:
+            cells.append(Text(f"${s.odds.home_price:.2f} v ${s.odds.away_price:.2f}", style="dim"))
+        cells.append(Text(f"{s.sure}%", style="bold"))
+        if s.correct is None:
+            cells.append(Text())
+        else:
+            cells.append(
+                Text("✓", style=f"bold {GOOD}") if s.correct else Text("✗", style=f"bold {BAD}")
+            )
+        table.add_row(*cells)
+    return table
+
+
+def streak_view(streak: StreakRound, console: Console) -> RenderableType:
+    """A round's safest games (`awful streak`, SPEC R54)."""
+    title = Text(f"{streak.year} · {streak.name} · Streak", style=f"bold {ACCENT}")
+    count = len(streak.games)
+    title.append(f"   {count} game{'s' if count != 1 else ''}", style="dim")
+    if streak.with_odds:
+        rule = (
+            f"Games awful is at least {STREAK_SUPPORT:.0%} sure of where the bookmakers' "
+            f"favourite is ${SHORT_PRICE:.2f} or shorter. awful's tip is in bold. Odds are "
+            f"the latest fetched with awful update-odds."
+        )
+    else:
+        rule = (
+            "Games awful is 100% sure of: every engine with a say backs the same team. "
+            "awful's tip is in bold."
+        )
+    if not streak.games:
+        body: RenderableType = Text(
+            "No game this round is that safe. Maybe sit this one out.", style="dim"
+        )
+    else:
+        for short in (False, True):
+            body = _streak_table(streak, short=short)
+            if _fits(console, body):
+                break
+    parts: list[RenderableType] = [title, Text(), body, Text(), Text(rule, style="dim italic")]
+    if streak.odds_stale:
+        warning = Text("⚠ ", style=f"bold {WARN}")
+        warning.append("The odds for this round may be out of date. Run ")
+        warning.append("awful update-odds", style="bold")
+        warning.append(" to fetch the latest.")
+        parts += [Text(), warning]
+    return Group(*parts)

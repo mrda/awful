@@ -23,7 +23,7 @@ SHORT_PRICE = 1.35
 LEVEL_MARGIN = 1.0
 
 
-def _database_file(conn: sqlite3.Connection) -> Path | None:
+def database_file(conn: sqlite3.Connection) -> Path | None:
     """The file behind a connection's main database, if it has one."""
     for row in conn.execute("PRAGMA database_list"):
         if row[1] == "main" and row[2]:
@@ -95,7 +95,7 @@ class TippingOddsEngine(Engine):
     @classmethod
     def available(cls, conn: sqlite3.Connection) -> bool:
         """Only with odds: an odds database beside the games holding at least one row."""
-        game_db = _database_file(conn)
+        game_db = database_file(conn)
         if game_db is None:
             return False
         for path in (odds.historical_db_path(game_db), odds.odds_db_path(game_db)):
@@ -114,7 +114,7 @@ class TippingOddsEngine(Engine):
         # (year, round, home, away) -> rows; loaded once from both odds databases beside
         # the games: odds-historical.db (past seasons) and odds.db (live snapshots).
         self._rows: dict[tuple[int, int, int, int], list[sqlite3.Row]] = {}
-        game_db = _database_file(conn)
+        game_db = database_file(conn)
         if game_db is None:
             return
         for path in (odds.historical_db_path(game_db), odds.odds_db_path(game_db)):

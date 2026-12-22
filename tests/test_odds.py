@@ -409,6 +409,23 @@ def test_odds_in_either_database_show_the_engine(conn, odds_conn, live_conn, gam
     assert TippingOddsEngine.available(conn)  # odds.db alone is enough
 
 
+def test_api_gives_each_game_its_odds_for_the_streak_list(conn, odds_conn, game_db):
+    from awful.web import api
+
+    g = game(2026, 1, ANTS, BEES, 90, 60)
+    store(conn, [g])
+    conn.commit()
+    seasons = api.seasons(conn)
+    assert seasons["odds"] is False  # no Streak button without odds
+    assert seasons["short_price"] == 1.35
+    assert api.round_detail(conn, 2026, 1)["games"][0]["odds"] is None
+    _history(
+        conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(1.123, 6.5, -40.5))]
+    )
+    assert api.seasons(conn)["odds"] is True
+    assert api.round_detail(conn, 2026, 1)["games"][0]["odds"] == {"home": 1.12, "away": 6.5}
+
+
 def test_engine_abstains_without_odds(conn):
     g = game(2026, 1, ANTS, BEES)
     store(conn, [g])
