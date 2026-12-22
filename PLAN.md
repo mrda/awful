@@ -451,3 +451,26 @@ Would `awful retune` find better consensus weights with more random starting poi
 - **In the consensus:** current weights get 1,123. Giving Tipping Odds 10–100% of the weight gets 1,102–1,114, and walk-forward retuning with it gets 1,101, so it doesn't help. Walk-forward tuning gave it only 3–18%.
 - **Reading:** awful's consensus already tips about as well as the bookmakers. Closing odds know late team changes, so the real-time engine would sit between the opening and closing figures.
 - **Outcome:** kept on the branch as an experiment. Not merged.
+
+## Analysis: awful's consensus against the bookmakers (2017–2026)
+
+All 2,063 played games, finals included, using each game's closing odds (AusSportsBetting) and the current consensus weights. Those weights were set after these games were played, so awful's figures are a little flattered.
+
+- **By the favourite's price:**
+  - $1.30 or shorter: 692 games. The bookmakers' favourite won 583 (84.2%); the consensus got 582 (84.1%).
+  - Longer than $1.30: 1,371 games. The favourite won 850 (62.0%); the consensus got 861 (62.8%).
+  - From $1.61 on, the favourite wins only about 55%, barely better than a coin toss.
+- **Short-priced disagreements:** in only 8 of the 692 games at $1.30 or shorter did the consensus back the outsider. Counting a draw as right for both, the bookmakers got 5 and awful 4. In 6 of the 8, awful tipped the home team by just 1 point.
+- **What the bookmakers' wins had in common:** Home Ground (a flat 8 points), Travel and Margin Rating (home by only 1–2 points) outvoted strong away-team signals from Form, Percentage and Ladder (often 20–30 points). The vote counts a slight lean the same as a strong one. The bookmakers also know the final teams and late injuries.
+- **Across all disagreements it evens out:** the consensus and the favourite disagreed in 294 games. awful was right in 155 and the bookmakers in 143. awful backed the home team in 237 of the 294, so its home lean wins more than it loses.
+- **Tweaks tested** (all games 2017–26 / home-and-away 2019–26; today's consensus gets 1,443 / 1,123):
+  - Engines abstain when they lean by under 2–8 points: 1,404–1,423 / 1,091–1,104. Clearly worse; small leans carry information.
+  - Follow the bookmakers when the favourite is $1.40 or shorter: 1,447 / 1,127. At most 4 more games: within chance, and flattered by hindsight weights and closing odds.
+- **Decision:** no engine change for now.
+
+## Future investigation: follow short-priced favourites (once 2027 is well under way)
+
+- **Idea:** when the bookmakers' favourite is at or under a short price (try $1.25–$1.40), tip the favourite whatever the consensus says, perhaps only when the consensus vote is split.
+- **Why wait:** the 2017–2026 test used closing odds, which know the final teams, and weights chosen with hindsight. The honest test needs the odds awful actually had at the time it tipped.
+- **When:** after about half the 2027 season (roughly round 12), with `awful update-odds` run each round so `odds.db` holds the mid-week snapshots.
+- **How to judge it:** score the rule on 2027's live snapshots, against the consensus alone, at a few price cut-offs. Adopt it only if it gains clearly more than a handful of games and holds at more than one cut-off.

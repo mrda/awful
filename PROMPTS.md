@@ -613,3 +613,13 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 301. Can you update the code to look for the api key file, and if it doesn't exist there, or as an environment variable you previously specified, report to the cli user that they need to get a key. Perhaps reference they can do that at https://the-odds-api.com/ ?
 
 302. Bump the version number. Also, can you display the tipping odds next to "Tipping Odds" in both the CLI and web?
+
+303. Walk back over past seasons, where the betting odds were better than $1.35, how often was the tip correct?
+
+304. Try that again, but use $1.30 as the cutoff
+
+305. Find me some examples where the betting odds for $1.30 or shorter and awful's consensus disagreed
+
+306. Let's do a bit more analysis here: for the cases where the bookmakers were right, is there any systemic reason why? Is there something we could build into one of the engines to account for this?
+
+307. Please record this analysis in PLAN.md and add "follow short-priced favourites" as a future investigation once the 2027 season is well under way
