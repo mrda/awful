@@ -633,3 +633,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 311. Commit everything, merge back to main, and push.
 
 312. Let's not tease people. If there are no tipping odds databases, don't display the tipping-odds prediction engine in the "Consensus" popup, or in any game card in any season.
+
+313. Put a note in the README.md about how people can add in tipping odds for their local installation, but also MAKE IT CLEAR that they should not publish that data and violate the T&C's. Then you can bump the version as suggested, commit, and push.
