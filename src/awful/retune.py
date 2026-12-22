@@ -263,7 +263,7 @@ def _better(correct: float, error: float, than_correct: float, than_error: float
 # --- searching -----------------------------------------------------------------
 
 
-def to_percentages(weights: Sequence[float], floor: int) -> np.ndarray:
+def to_percentages(weights: Sequence[float] | np.ndarray, floor: int) -> np.ndarray:
     """Whole-percent weights totalling 100, each at least `floor`, close to `weights`."""
     n = len(weights)
     if floor < 1:

@@ -124,7 +124,8 @@ class MarginRatingEngine(Engine):
             return self._solved[key]
         prior = self._prior(year)
         games = self._season(year)[:count]
-        teams = sorted({g.hteam_id for g in games} | {g.ateam_id for g in games} | set(prior))
+        played = {t for g in games for t in (g.hteam_id, g.ateam_id) if t is not None}
+        teams = sorted(played | set(prior))
         if not teams:
             return {}
         index = {team: i for i, team in enumerate(teams)}
@@ -137,6 +138,7 @@ class MarginRatingEngine(Engine):
             matrix[i][i] = self.prior_games
             rhs[i] = self.prior_games * prior.get(team, 0.0)
         for g in games:
+            assert g.hteam_id is not None and g.ateam_id is not None  # the query's guarantee
             h, a = index[g.hteam_id], index[g.ateam_id]
             residual = self.margin(g) - self.advantage(g.hteam_id, g.ateam_id, g.venue, fit)
             matrix[h][h] += 1

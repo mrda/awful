@@ -5,7 +5,7 @@ import dataclasses
 from datetime import timedelta
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.engines import Matchup, engine_classes
@@ -25,7 +25,7 @@ def conn(tmp_path):
 
 
 def predict(conn, g):
-    p = BreakEngine(conn).predict(Matchup.from_game(g))
+    p = known(BreakEngine(conn).predict(Matchup.from_game(g)))
     return p.winner_id, p.margin
 
 

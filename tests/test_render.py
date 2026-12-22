@@ -230,7 +230,7 @@ def test_engines_listed_by_consensus_weight():
     preds = tips_for(g, Ladder=Prediction(1), Elo=Prediction(1), Break=Prediction(2))
     rnd = Round(2026, 1, "Round 1", [g])
     console = Console(width=120, record=True, color_system=None)
-    weights = {"Ladder": 15, "Elo": 35, "Break": 15}
+    weights = {"Ladder": 15.0, "Elo": 35.0, "Break": 15.0}
     console.print(round_view(rnd, TEAMS, console, preds, ["Ladder", "Break", "Elo"], weights))
     out = console.export_text()
     lines = [line.split()[0] for line in out.splitlines() if line.strip()]

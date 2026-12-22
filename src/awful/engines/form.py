@@ -57,6 +57,7 @@ class FormEngine(Engine):
             "SELECT * FROM games WHERE complete = 100 AND hteam_id IS NOT NULL"
             " AND ateam_id IS NOT NULL ORDER BY start_unix, id",
         ):
+            assert game.hteam_id is not None and game.ateam_id is not None  # the query's guarantee
             start, margin = int(game.start.timestamp()), game.hscore - game.ascore
             results.setdefault(game.hteam_id, []).append((start, margin))
             results.setdefault(game.ateam_id, []).append((start, -margin))

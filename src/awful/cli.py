@@ -10,7 +10,7 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 from rich.console import Console
@@ -53,7 +53,11 @@ from awful.sync import SyncResult, needs_sync, sync
 
 
 class _CleanHelp:
-    """Hide typer's "<bool>" type label on the built-in --help option."""
+    """Hide typer's "<bool>" type label on the built-in --help option.
+
+    The pyright ignores on this file's command classes: typer passes a typer.Context, but
+    types its methods with its own private copy of click's Context.
+    """
 
     def get_help_option(self, ctx: typer.Context):  # type: ignore[no-untyped-def]
         option = super().get_help_option(ctx)  # type: ignore[misc]
@@ -62,11 +66,11 @@ class _CleanHelp:
         return option
 
 
-class _Command(_CleanHelp, TyperCommand):
+class _Command(_CleanHelp, TyperCommand):  # pyright: ignore[reportIncompatibleMethodOverride]
     pass
 
 
-class _Group(_CleanHelp, TyperGroup):
+class _Group(_CleanHelp, TyperGroup):  # pyright: ignore[reportIncompatibleMethodOverride]
     pass
 
 
@@ -339,7 +343,7 @@ def update_odds(ctx: typer.Context) -> None:
 class _RoundCommand(_Command):
     """Show the usage as `[YEAR] ROUND` rather than typer's default rendering."""
 
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["[YEAR] ROUND"]
 
 
@@ -396,7 +400,7 @@ def streak_(
         console.print(streak_view(streak(conn, rnd), console))
 
 
-def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> None:
+def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> NoReturn:
     years = db.stored_years(conn)
     err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
     if years and year not in years:
@@ -408,7 +412,7 @@ def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> N
 
 
 class _LadderCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["[YEAR [ROUND]]"]
 
 
@@ -431,6 +435,7 @@ def ladder_command(
         year = season_year()
     with _open(ctx) as conn:
         rnd = None
+        label = "final"
         if number is not None:
             rnd = get_round(conn, year, number)
             if rnd is None:
@@ -463,7 +468,7 @@ def ladder_command(
         console.print(table_view(year, label, entries, _teams(conn), console, predicted))
 
 
-def _report_missing_season(conn: sqlite3.Connection, year: int) -> None:
+def _report_missing_season(conn: sqlite3.Connection, year: int) -> NoReturn:
     years = db.stored_years(conn)
     err_console.print(f"[bold red]✗[/] No {year} season in the local data.")
     if years:
@@ -514,7 +519,7 @@ def engines(ctx: typer.Context) -> None:
 
 
 class _ExplainCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["[ENGINE]"]
 
 
@@ -584,7 +589,7 @@ def _parse_rating(text: str) -> tuple[str, float]:
 
 
 class _SetCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["ENGINE=PERCENT..."]
 
 
@@ -708,7 +713,7 @@ def retune(
 
 
 class _GroundsCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["[TEAM]"]
 
 
@@ -723,7 +728,7 @@ def _find_team(teams: list[Team], text: str) -> Team | None:
 
 
 class _TeamCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["TEAM [YEAR]"]
 
 
@@ -837,7 +842,7 @@ def serve(
 
 
 class _StaticCommand(_Command):
-    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
         return ["[DIR] [--base-url PATH]"]
 
 

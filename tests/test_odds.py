@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import openpyxl
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from typer.testing import CliRunner
 
 from awful import db, odds
@@ -39,7 +39,7 @@ HEADER = (
 def spreadsheet(rows) -> bytes:
     """A workbook laid out like AusSportsBetting's: a notes row, then the header."""
     book = openpyxl.Workbook()
-    sheet = book.active
+    sheet = known(book.active)
     sheet.title = "Data"
     sheet.append([None, None, None, None, "Odds Portal"])
     sheet.append(HEADER)
@@ -208,7 +208,7 @@ def test_live_snapshots_are_added_and_compared(conn, live_conn, game_db):
         )
     assert (later.games, later.moved, later.tips_changed) == (1, 1, 1)
     assert odds.snapshots(live_conn) == 2
-    average = odds.latest_live(live_conn, upcoming.id, before=int(early.timestamp()) + 1)
+    average = known(odds.latest_live(live_conn, upcoming.id, before=int(early.timestamp()) + 1))
     assert average.home_price == pytest.approx(1.55)
     assert average.home_line == pytest.approx(-9.5)
 
@@ -270,7 +270,7 @@ def _history(conn, odds_conn, game_db, games, rows):
 def test_engine_tips_the_favourite_by_the_line(conn, odds_conn, game_db):
     g = game(2026, 1, ANTS, BEES, 60, 90)
     _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(2.5, 1.5, 12.5))])
-    p = TippingOddsEngine(conn).predict(matchup(g))
+    p = known(TippingOddsEngine(conn).predict(matchup(g)))
     assert p.winner_id == BEES and p.margin == 12.5
     assert p.note == "$2.50 v $1.50"  # shown beside the engine's name
     assert p.confidence == pytest.approx((1 / 1.5) / (1 / 1.5 + 1 / 2.5))
@@ -282,13 +282,13 @@ def test_engine_can_use_opening_odds(conn, odds_conn, game_db):
     _history(conn, odds_conn, game_db, [g], [row])
     engine = TippingOddsEngine(conn)
     engine.historical = "open"
-    assert engine.predict(matchup(g)).winner_id == ANTS
+    assert known(engine.predict(matchup(g))).winner_id == ANTS
 
 
 def test_engine_margin_from_prices_without_a_line(conn, odds_conn, game_db):
     g = game(2026, 1, ANTS, BEES, 60, 90)
     _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(1.25, 5.0, None))])
-    p = TippingOddsEngine(conn).predict(matchup(g))
+    p = known(TippingOddsEngine(conn).predict(matchup(g)))
     assert p.winner_id == ANTS
     assert p.margin == pytest.approx(PRICE_MARGIN_SCALE * 1.3862944, rel=1e-6)  # log(0.8/0.2)
 
@@ -311,7 +311,7 @@ def test_engine_prefers_the_latest_snapshot_before_the_bounce(conn, live_conn, g
             ),
         )
         live_conn.commit()
-    assert TippingOddsEngine(conn).predict(matchup(g)).winner_id == ANTS
+    assert known(TippingOddsEngine(conn).predict(matchup(g))).winner_id == ANTS
 
 
 def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
@@ -326,8 +326,8 @@ def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
             now=upcoming.start - timedelta(days=1),
         )
     engine = TippingOddsEngine(conn)
-    assert engine.predict(matchup(past)).winner_id == ANTS  # odds-historical.db
-    assert engine.predict(matchup(upcoming)).winner_id == BEES  # odds.db
+    assert known(engine.predict(matchup(past))).winner_id == ANTS  # odds-historical.db
+    assert known(engine.predict(matchup(upcoming))).winner_id == BEES  # odds.db
 
 
 def test_short_prices_are_picked_out():
@@ -353,7 +353,7 @@ def test_round_view_and_api_show_the_odds(conn, odds_conn, game_db):
 
     g = game(2026, 1, ANTS, BEES, 60, 90)
     _history(conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(2.5, 1.5, 12.5))])
-    rnd = get_round(conn, 2026, 1)
+    rnd = known(get_round(conn, 2026, 1))
     engines = load_engines(conn)
     teams = {t.id: t for t in db.teams(conn)}
     info = round_info(

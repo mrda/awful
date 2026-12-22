@@ -56,6 +56,7 @@ def _result(game: Game, team_id: int) -> Result:
     scored, conceded = (game.hscore, game.ascore) if home else (game.ascore, game.hscore)
     outcome = "W" if scored > conceded else "L" if scored < conceded else "D"
     opponent = game.ateam_id if home else game.hteam_id
+    assert opponent is not None  # a played game has both teams
     shots = game.goals_behinds
     if shots is None:
         return Result(game, opponent, scored, conceded, outcome)
@@ -88,6 +89,7 @@ def form(
     if team_id not in (game.hteam_id, game.ateam_id) or None in (game.hteam_id, game.ateam_id):
         raise ValueError(f"team {team_id} isn't playing in game {game.id}")
     opponent = game.ateam_id if team_id == game.hteam_id else game.hteam_id
+    assert opponent is not None  # checked above
     season_only = not game.is_final and game.round < SEASON_ONLY_BEFORE_ROUND
     recent = recent_games(
         conn,

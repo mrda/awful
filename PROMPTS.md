@@ -647,3 +647,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 319. Great! Now create a CLI equivalent command "awful streak [season] round". i.e. same interface as "awful round", but invoking the streak capability we just wrote.
 
 320. One more thing to add. If you click on streak, or run "awful streak ...", and there is an odd.db database, but it hasn't been updated, and it's for a round that either has already started, or will start next week, prompt the user to run "awful update-odds" from the command-line.
+
+321. Currently vscode is reporting 12 problems, can you investigate and fix?
+
+322. yes, clear the test file problems too. Add pyright. Commit and push once you're sure all tests pass.

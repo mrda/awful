@@ -7,7 +7,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
@@ -103,7 +103,7 @@ def test_shares_its_scoring_with_awful_engines(conn):
 
 def test_total():
     assert total([]) is None
-    overall = total([SeasonResult(2026, 3, 4, True), SeasonResult(2025, 6, 8, False)])
+    overall = known(total([SeasonResult(2026, 3, 4, True), SeasonResult(2025, 6, 8, False)]))
     assert (overall.correct, overall.games, overall.in_progress) == (9, 12, True)
     assert overall.percentage == 75
 

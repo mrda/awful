@@ -70,6 +70,7 @@ class PercentageEngine(Engine):
         if key not in self._totals:
             totals: dict[int, tuple[float, float, int]] = {}
             for g in self._season(year)[:count]:
+                assert g.hteam_id is not None and g.ateam_id is not None  # the query's guarantee
                 for team, scored, conceded in (
                     (g.hteam_id, g.hscore, g.ascore),
                     (g.ateam_id, g.ascore, g.hscore),

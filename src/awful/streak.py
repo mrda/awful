@@ -25,7 +25,7 @@ from awful.engines import (
     predict_games,
     round_start,
 )
-from awful.engines.tipping_odds import SHORT_PRICE, TippingOddsEngine, database_file
+from awful.engines.tipping_odds import SHORT_PRICE, database_file, find_odds_engine
 from awful.odds import GameOdds
 from awful.roundinfo import GameInfo, round_info
 from awful.rounds import Round
@@ -75,7 +75,7 @@ def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
     weights = consensus_weights(conn, at=round_start(rnd.games))
     teams = {t.id: t for t in db.teams(conn)}
     info = round_info(rnd, teams, predictions, names, weights)
-    odds_engine = next((e for e in engines if isinstance(e, TippingOddsEngine)), None)
+    odds_engine = find_odds_engine(engines)
     picked = []
     for g in info.games:
         if g.consensus is None or g.consensus.winner is None:

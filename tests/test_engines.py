@@ -4,7 +4,7 @@
 import dataclasses
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.engines import (
@@ -20,6 +20,11 @@ from awful.engines import base as engines_base
 from awful.engines.ladder import LadderEngine
 
 NEWBIES = 5
+
+
+def combine(home_id, tips, weights=None):
+    """The consensus, which these tests expect there to be."""
+    return known(consensus(home_id, tips, weights))
 
 
 @pytest.fixture
@@ -193,7 +198,7 @@ def hybrid(average_home_margin):
 
 
 def test_consensus_majority_with_disagreeing_margin():
-    combined = consensus(
+    combined = combine(
         ANTS,
         {
             "a": Prediction(BEES, margin=10),
@@ -209,66 +214,66 @@ def test_consensus_majority_with_disagreeing_margin():
 
 
 def test_consensus_margin_counts_engines_without_one_as_zero():
-    combined = consensus(ANTS, {"a": Prediction(BEES, margin=12), "b": Prediction(BEES)})
+    combined = combine(ANTS, {"a": Prediction(BEES, margin=12), "b": Prediction(BEES)})
     assert combined.winner_id == BEES
     assert combined.margin == pytest.approx(-hybrid(-12 / 2))
 
 
 def test_consensus_without_any_margins():
-    combined = consensus(ANTS, {"a": Prediction(BEES)})
+    combined = combine(ANTS, {"a": Prediction(BEES)})
     assert (combined.winner_id, combined.margin) == (BEES, None)
 
 
 def test_consensus_even_split_goes_to_larger_margin():
-    combined = consensus(ANTS, {"a": Prediction(ANTS, margin=5), "b": Prediction(BEES, margin=9)})
+    combined = combine(ANTS, {"a": Prediction(ANTS, margin=5), "b": Prediction(BEES, margin=9)})
     assert combined.winner_id == BEES
 
 
 def test_consensus_even_split_without_margins_goes_home():
-    assert consensus(BEES, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == BEES
-    assert consensus(ANTS, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == ANTS
+    assert combine(BEES, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == BEES
+    assert combine(ANTS, {"a": Prediction(ANTS), "b": Prediction(BEES)}).winner_id == ANTS
 
 
 def test_consensus_weights_decide_winner_and_support():
     tips = {"Ladder": Prediction(ANTS, margin=10), "Home Ground": Prediction(BEES, margin=8)}
-    combined = consensus(ANTS, tips, {"Ladder": 60, "Home Ground": 40})
+    combined = combine(ANTS, tips, {"Ladder": 60, "Home Ground": 40})
     assert (combined.winner_id, combined.support) == (ANTS, 0.6)
     assert combined.margin == pytest.approx(hybrid((60 * 10 - 40 * 8) / 100))
-    flipped = consensus(ANTS, tips, {"Ladder": 30, "Home Ground": 70})
+    flipped = combine(ANTS, tips, {"Ladder": 30, "Home Ground": 70})
     assert (flipped.winner_id, flipped.support) == (BEES, 0.7)
     assert flipped.margin == pytest.approx(-hybrid((30 * 10 - 70 * 8) / 100))
 
 
 def test_consensus_margin_scales_the_weighted_average():
     tips = {"a": Prediction(ANTS, margin=10), "b": Prediction(ANTS, margin=20)}
-    assert consensus(ANTS, tips, {"a": 75, "b": 25}).margin == pytest.approx(hybrid(12.5))
+    assert combine(ANTS, tips, {"a": 75, "b": 25}).margin == pytest.approx(hybrid(12.5))
     # From the away team's side the home adjustment works against it.
-    assert consensus(BEES, tips, {"a": 75, "b": 25}).margin == pytest.approx(-hybrid(-12.5))
+    assert combine(BEES, tips, {"a": 75, "b": 25}).margin == pytest.approx(-hybrid(-12.5))
 
 
 def test_consensus_margin_divides_by_every_engines_weight():
     # Engines that abstain still count in the total, as if predicting a margin of 0.
     tips = {"a": Prediction(ANTS, margin=10)}
-    assert consensus(ANTS, tips, {"a": 50, "b": 50}).margin == pytest.approx(hybrid(5))
+    assert combine(ANTS, tips, {"a": 50, "b": 50}).margin == pytest.approx(hybrid(5))
 
 
 def test_consensus_even_weight_split_uses_margin_then_home():
     tips = {"a": Prediction(ANTS, margin=5), "b": Prediction(BEES, margin=9)}
-    assert consensus(ANTS, tips, {"a": 50, "b": 50}).winner_id == BEES
+    assert combine(ANTS, tips, {"a": 50, "b": 50}).winner_id == BEES
     level = {"a": Prediction(ANTS), "b": Prediction(BEES)}
-    assert consensus(BEES, level, {"a": 50, "b": 50}).winner_id == BEES
+    assert combine(BEES, level, {"a": 50, "b": 50}).winner_id == BEES
 
 
 def test_zero_weight_engine_does_not_count():
     tips = {"a": Prediction(ANTS, margin=50), "b": Prediction(BEES, margin=5)}
-    combined = consensus(ANTS, tips, {"a": 0, "b": 100})
+    combined = combine(ANTS, tips, {"a": 0, "b": 100})
     assert (combined.winner_id, combined.support) == (BEES, 1.0)
     assert combined.margin == pytest.approx(-hybrid(-5))
 
 
 def test_all_zero_weights_fall_back_to_equal():
     tips = {"a": Prediction(ANTS), "b": Prediction(ANTS), "c": Prediction(BEES)}
-    assert consensus(BEES, tips, {"a": 0, "b": 0, "c": 0}).winner_id == ANTS
+    assert combine(BEES, tips, {"a": 0, "b": 0, "c": 0}).winner_id == ANTS
 
 
 def test_default_weights(conn):
@@ -297,7 +302,7 @@ def test_default_weights(conn):
 def test_find_engine_ignores_case():
     from awful.engines import find_engine
 
-    assert find_engine("home ground").name == "Home Ground"
+    assert known(find_engine("home ground")).name == "Home Ground"
     assert find_engine("nope") is None
 
 
@@ -306,5 +311,5 @@ def test_consensus_of_nothing():
 
 
 def test_consensus_correctness():
-    combined = consensus(ANTS, {"a": Prediction(ANTS)})
+    combined = combine(ANTS, {"a": Prediction(ANTS)})
     assert combined.is_correct(game(2026, 1, ANTS, BEES, 90, 80)) is True

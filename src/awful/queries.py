@@ -140,6 +140,6 @@ def streak(
     games = _completed_games(conn, where, params, None)
     if not games:
         return None
-    results = [_result_for(g, team_id) for g in reversed(games)]
+    results: list[Literal["W", "L", "D"]] = [_result_for(g, team_id) for g in reversed(games)]
     length = next((i for i, r in enumerate(results) if r != results[0]), len(results))
     return Streak(results[0], length)

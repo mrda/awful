@@ -23,7 +23,7 @@ from awful.engines import (
     round_start,
 )
 from awful.engines.base import CLOSE_MARGIN, HOME_ADJUSTMENT, MARGIN_SCALE, Matchup
-from awful.engines.tipping_odds import SHORT_PRICE, TippingOddsEngine
+from awful.engines.tipping_odds import SHORT_PRICE, TippingOddsEngine, find_odds_engine
 from awful.ladder import DRAW_POINTS, WIN_POINTS, ladder
 from awful.matchup import Form, Result, form, ladders
 from awful.predicted import ladder_after
@@ -467,7 +467,7 @@ def _forms(conn, game: Game, teams: dict[int, Team], ladder_at) -> dict[str, dic
 
 def _odds(engines: list[Engine], game: Game) -> dict | None:
     """The betting odds Tipping Odds used for a game (home and away prices), if any."""
-    engine = next((e for e in engines if isinstance(e, TippingOddsEngine)), None)
+    engine = find_odds_engine(engines)
     if engine is None or game.hteam_id is None or game.ateam_id is None:
         return None
     o = engine.odds_for(Matchup.from_game(game))

@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+from datetime import UTC, datetime
+
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 
 from awful import db
 from awful.engines import Matchup
 from awful.engines.streak import POINTS_PER_WIN, StreakEngine
+
+KICKOFF = datetime(2026, 3, 1, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -38,7 +42,7 @@ def predict(engine, rnd, home, away):
 
 def test_scores_count_runs_of_wins_and_losses_before_the_round(engine):
     def score(team, rnd):
-        return engine.score(team, Matchup(2026, rnd, team, team, "M.C.G.", None))
+        return engine.score(team, Matchup(2026, rnd, team, team, "M.C.G.", KICKOFF))
 
     assert [score(ANTS, r) for r in (1, 2, 3, 4)] == [0, 1, 2, 3]
     assert score(BEES, 4) == -1  # lost round 3

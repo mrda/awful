@@ -75,5 +75,7 @@ def round_to_show(conn: sqlite3.Connection, now: datetime | None = None) -> Roun
     first = first_round_number(conn, year + 1)
     if first is not None:
         upcoming = get_round(conn, year + 1, first)
+        if upcoming is None:
+            return None
         return Round(upcoming.year, upcoming.number, upcoming.name, upcoming.games, True)
     return None

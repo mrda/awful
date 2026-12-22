@@ -5,7 +5,7 @@ from contextlib import closing
 from datetime import timedelta
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from test_odds import event, sheet_row, spreadsheet
 from typer.testing import CliRunner
 
@@ -54,7 +54,7 @@ def test_shown_percent_rounds_halves_up():
 def test_without_odds_only_games_awful_is_100_percent_sure_of(conn):
     played, upcoming = season()
     store(conn, played + upcoming)
-    result = streak(conn, get_round(conn, 2026, 4))
+    result = streak(conn, known(get_round(conn, 2026, 4)))
     assert result.with_odds is False
     assert all(s.odds is None and s.sure == 100 for s in result.games)
     # Every game left out is one awful isn't 100% sure of.
@@ -82,13 +82,14 @@ def test_with_odds_needs_90_percent_and_a_short_favourite(conn, game_db):
             ],
             now=ants_bees.start - timedelta(days=2),
         )
-    result = streak(conn, get_round(conn, 2026, 4))
+    result = streak(conn, known(get_round(conn, 2026, 4)))
     assert result.with_odds is True
     ids = {s.info.game.id: s for s in result.games}
     assert cats_dogs.id not in ids
     ants = ids[ants_bees.id]
     assert ants.sure >= 90 and ants.winner_id == ANTS
-    assert (ants.odds.home_price, ants.odds.away_price) == (1.10, 7.00)
+    prices = known(ants.odds)
+    assert (prices.home_price, prices.away_price) == (1.10, 7.00)
 
 
 def closing_conn(path):
@@ -130,7 +131,7 @@ def round4(conn):
     played, upcoming = season()
     store(conn, played + upcoming)
     conn.commit()
-    return get_round(conn, 2026, 4), upcoming
+    return known(get_round(conn, 2026, 4)), upcoming
 
 
 def test_no_update_prompt_without_odds_db(conn, round4):

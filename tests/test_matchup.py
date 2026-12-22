@@ -4,7 +4,7 @@
 from dataclasses import replace
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.matchup import form
@@ -93,7 +93,7 @@ def test_ladder_is_as_it_stood_before_the_round(conn):
             this,
         ],
     )
-    entry = form(conn, this, BEES).ladder
+    entry = known(form(conn, this, BEES).ladder)
     assert (entry.position, entry.wins, entry.losses, entry.played) == (
         4,
         1,

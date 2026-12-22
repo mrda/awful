@@ -33,7 +33,8 @@ def _health(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "version": __version__, "database": db_path.exists()})
 
 
-def _api_error(request: Request, exc: ApiError) -> JSONResponse:
+def _api_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ApiError)  # only registered for ApiError
     return JSONResponse({"error": exc.message}, status_code=exc.status)
 
 

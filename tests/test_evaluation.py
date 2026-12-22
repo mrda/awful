@@ -75,7 +75,7 @@ def conn(tmp_path):
 
 def run(conn, *engine_classes, weights=None):
     engines = [cls(conn) for cls in engine_classes]
-    weights = weights or {e.name: 1 for e in engines}
+    weights = weights or {e.name: 1.0 for e in engines}
     return evaluate(conn, engines, weights)
 
 

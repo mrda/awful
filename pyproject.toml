@@ -28,6 +28,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -36,6 +37,15 @@ dev = [
 testpaths = ["tests"]
 # Starlette's test client still uses httpx; it wants httpx2 eventually.
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.pyright]
+# The same checks VS Code's Python extension (Pylance) runs: `uv run pyright`.
+include = ["src", "tests", "scripts"]
+typeCheckingMode = "standard"
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["tests"]
 
 [tool.ruff]
 line-length = 100

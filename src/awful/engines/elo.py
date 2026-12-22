@@ -110,6 +110,7 @@ class EloEngine(Engine):
             " AND ateam_id IS NOT NULL ORDER BY start_unix, id",
         )
         for game in games:
+            assert game.hteam_id is not None and game.ateam_id is not None  # the query's guarantee
             home = _carried(history.get(game.hteam_id), game.year)
             away = _carried(history.get(game.ateam_id), game.year)
             when = (game.year, game.round, game.start)

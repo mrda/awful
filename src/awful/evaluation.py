@@ -107,6 +107,9 @@ def evaluate(
             result.by_season[season] = {n: Score() for n in names}
             if on_season:
                 on_season(season)
+        assert (
+            game.hteam_id is not None and game.ateam_id is not None
+        )  # scored games have both teams
         matchup = Matchup.from_game(game)
         tips = {e.name: e.predict(matchup) for e in engines}
         made = {name: p for name, p in tips.items() if p is not None}
@@ -115,7 +118,7 @@ def evaluate(
         tips[CONSENSUS] = consensus(game.hteam_id, made, game_weights)
         for name in (CONSENSUS, *engine_names):
             result.overall[name].add(game, tips[name])
-            result.by_season[season][name].add(game, tips[name])
+            result.by_season[game.year][name].add(game, tips[name])
 
     if walk_forward:
         _walk_forward(result, engine_names, games, made_by_game, weights, on_step)
@@ -143,6 +146,7 @@ def _walk_forward(
     tuned = tune_by_season(build_cache(names, games, made_by_game), weights, on_step=on_step)
     result.walk_forward_seasons = sorted(tuned, reverse=True)
     for game, made in zip(games, made_by_game, strict=True):
+        assert game.hteam_id is not None  # scored games have both teams
         season_weights = tuned.get(game.year)
         tip = consensus(game.hteam_id, made, season_weights) if season_weights else None
         result.overall[WALK_FORWARD].add(game, tip)

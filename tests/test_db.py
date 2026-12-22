@@ -4,6 +4,7 @@
 import dataclasses
 
 import pytest
+from builders import known
 from conftest import load_fixture
 
 from awful import db
@@ -131,8 +132,8 @@ def test_goals_and_behinds_round_trip(conn):
     db.replace_season(conn, 2026, games(2026))
     game = db.season_games(conn, 2026)[0]
     assert game.has_shots
-    assert game.hgoals * 6 + game.hbehinds == game.hscore
-    assert game.agoals * 6 + game.abehinds == game.ascore
+    assert known(game.hgoals) * 6 + known(game.hbehinds) == game.hscore
+    assert known(game.agoals) * 6 + known(game.abehinds) == game.ascore
     assert db.has_shots(conn, 2026)
 
 

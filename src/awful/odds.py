@@ -242,12 +242,13 @@ def parse_history(content: bytes) -> list[dict[str, Any]]:
     col = {name: i for i, name in enumerate(rows[header]) if name}
     games = []
     for r in rows[header + 1 :]:
-        if not r or not isinstance(r[col["Date"]], datetime):
+        when = r[col["Date"]] if r else None
+        if not isinstance(when, datetime):
             continue
         cell = {name: r[i] if i < len(r) else None for name, i in col.items()}
         games.append(
             {
-                "date": cell["Date"].date(),
+                "date": when.date(),
                 "home": str(cell["Home Team"]),
                 "away": str(cell["Away Team"]),
                 **{
@@ -402,7 +403,8 @@ def _event_odds(event: dict, home_name: str) -> list[GameOdds]:
                 elif market.get("key") == "spreads" and outcome.get("name") == home_name:
                     line = outcome.get("point")
         away_name = event.get("away_team")
-        home_price, away_price = prices.get(home_name), prices.get(away_name)
+        home_price = prices.get(home_name) if home_name else None
+        away_price = prices.get(away_name) if away_name else None
         if home_price is None and line is None:
             continue
         found.append(GameOdds(home_price, away_price, line, str(book.get("key", "?"))))

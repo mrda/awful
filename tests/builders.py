@@ -45,3 +45,9 @@ def store(conn, games):
     db.upsert_teams(conn, TEAMS)
     for year in sorted({g.year for g in games}):
         db.replace_season(conn, year, [g for g in games if g.year == year])
+
+
+def known[T](value: T | None) -> T:
+    """`value`, which the test expects to be there (and fails if it isn't)."""
+    assert value is not None
+    return value

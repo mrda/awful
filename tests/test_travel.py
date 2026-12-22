@@ -4,6 +4,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from builders import known
 from conftest import load_fixture
 
 from awful import db
@@ -69,8 +70,8 @@ def test_registered_with_default_weight():
 
 
 def test_local_team_tipped(conn):
-    assert predict(conn, "Adelaide", "Collingwood", "Adelaide Oval")[0] == "Adelaide"
-    assert predict(conn, "Collingwood", "Adelaide", "Adelaide Oval")[0] == "Adelaide"
+    assert known(predict(conn, "Adelaide", "Collingwood", "Adelaide Oval"))[0] == "Adelaide"
+    assert known(predict(conn, "Collingwood", "Adelaide", "Adelaide Oval"))[0] == "Adelaide"
 
 
 def test_both_local_abstains(conn):
@@ -99,7 +100,7 @@ def test_margin_grows_when_visitor_rarely_travels(conn):
             past_game("Collingwood", "Essendon", "M.C.G.", 400),  # over a year ago: ignored
         ],
     )
-    winner, margin = predict(conn, "Adelaide", "Collingwood", "Adelaide Oval")
+    winner, margin = known(predict(conn, "Adelaide", "Collingwood", "Adelaide Oval"))
     assert winner == "Adelaide"
     assert margin == pytest.approx(BASE_MARGIN + EXPERIENCE_BONUS * 0.5)
 

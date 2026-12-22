@@ -177,3 +177,11 @@ class TippingOddsEngine(Engine):
         return Prediction(
             winner, confidence=confidence, margin=max(LEVEL_MARGIN, margin), note=note
         )
+
+
+def find_odds_engine(engines: list[Engine]) -> TippingOddsEngine | None:
+    """The Tipping Odds engine among `engines`, if it's there (it needs odds)."""
+    for engine in engines:
+        if isinstance(engine, TippingOddsEngine):
+            return engine
+    return None

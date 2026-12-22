@@ -4,7 +4,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from builders import ANTS, BEES, CATS, DOGS, TEAMS, game
+from builders import ANTS, BEES, CATS, DOGS, TEAMS, game, known
 
 from awful.engines import Prediction
 from awful.roundinfo import (
@@ -106,8 +106,8 @@ def test_played_game_status():
 def test_upcoming_tip_is_not_yet_correct():
     g = game(2026, 1, ANTS, BEES)
     preds = {g.id: {"Alpha": Prediction(ANTS)}}
-    tip = info([g], preds, ["Alpha"]).games[0].engines[0].tip
-    assert tip.winner.id == ANTS and tip.correct is None
+    tip = known(info([g], preds, ["Alpha"]).games[0].engines[0].tip)
+    assert known(tip.winner).id == ANTS and tip.correct is None
 
 
 # Winner, margin and draws
@@ -116,7 +116,7 @@ def test_upcoming_tip_is_not_yet_correct():
 def test_winner_and_margin_for_played_game():
     g = game(2026, 1, ANTS, BEES, 100, 80)
     gi = info([g]).games[0]
-    assert gi.winner.id == ANTS
+    assert known(gi.winner).id == ANTS
     assert gi.margin == 20
     assert gi.is_draw is False
 
@@ -135,8 +135,9 @@ def test_consensus_follows_heavier_engine_and_reports_its_share():
     g = game(2026, 1, ANTS, BEES)
     preds = {g.id: {"Alpha": Prediction(ANTS), "Beta": Prediction(BEES)}}
     gi = info([g], preds, ["Alpha", "Beta"], {"Alpha": 60, "Beta": 40}).games[0]
-    assert gi.consensus.winner.id == ANTS
-    assert gi.consensus.share == 0.6
+    combined = known(gi.consensus)
+    assert known(combined.winner).id == ANTS
+    assert combined.share == 0.6
 
 
 def test_single_engine_consensus_has_no_share():
@@ -184,8 +185,8 @@ def test_game_without_predictions_has_no_engines_or_consensus():
 def test_engine_tip_records_correctness_and_margin():
     g = game(2026, 1, ANTS, BEES, 100, 80)
     preds = {g.id: {"Alpha": Prediction(BEES, margin=5)}}
-    tip = info([g], preds, ["Alpha"]).games[0].engines[0].tip
-    assert tip.winner.id == BEES
+    tip = known(info([g], preds, ["Alpha"]).games[0].engines[0].tip)
+    assert known(tip.winner).id == BEES
     assert tip.margin == 5
     assert tip.correct is False
 

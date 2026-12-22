@@ -6,7 +6,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from typer.testing import CliRunner
 
 from awful import db, grounds
@@ -213,7 +213,7 @@ def test_home_ground_tips_the_bigger_learned_edge(learned):
 
     engine = HomeGroundEngine(learned)
     fit = GroundModel(learned).at(2025, 1, datetime(2025, 3, 20, tzinfo=UTC))
-    tip = engine.predict(matchup(BEES, ANTS, OVAL[ANTS]))  # Ants away, but at their oval
+    tip = known(engine.predict(matchup(BEES, ANTS, OVAL[ANTS])))  # Ants away, but at their oval
     assert tip.winner_id == ANTS
     assert tip.margin == pytest.approx(fit.edge(ANTS, OVAL[ANTS]))
     assert engine.predict(matchup(BEES, CATS, "Neutral Oval")) is None  # no edge: abstains
@@ -233,5 +233,5 @@ def test_elo_and_margin_rating_use_the_learned_advantage(learned):
     assert elo_engine.predict(at_ants).winner_id == ANTS
     mr_engine = MarginRatingEngine(learned)
     assert mr_engine.predict(at_ants).winner_id == ANTS
-    neutral = mr_engine.predict(matchup(ANTS, BEES, "Neutral Oval"))
-    assert neutral.margin < mr_engine.predict(at_ants).margin
+    neutral = known(mr_engine.predict(matchup(ANTS, BEES, "Neutral Oval")))
+    assert known(neutral.margin) < known(known(mr_engine.predict(at_ants)).margin)

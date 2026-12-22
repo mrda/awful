@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.engines import Matchup
@@ -52,8 +52,8 @@ def test_draw_between_equals_changes_nothing(conn):
 
 def test_tips_higher_rating_with_margin_and_confidence(conn):
     store(conn, [game(2026, 1, ANTS, BEES, 120, 40), game(2026, 2, BEES, ANTS)])
-    p = EloEngine(conn).predict(matchup(2026, 2, BEES, ANTS))
-    assert p.winner_id == ANTS and p.margin > 1 and 0.5 < p.confidence < 1
+    p = known(EloEngine(conn).predict(matchup(2026, 2, BEES, ANTS)))
+    assert p.winner_id == ANTS and known(p.margin) > 1 and 0.5 < known(p.confidence) < 1
 
 
 def test_ratings_regress_towards_average_between_seasons(conn):

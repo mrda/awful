@@ -6,7 +6,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from typer.testing import CliRunner
 
 import awful.predicted
@@ -185,7 +185,7 @@ def test_predicted_ladder_tips_each_game_with_its_own_rounds_weights(tmp_path, m
     real = awful.predicted.consensus
 
     def spy(home_id, predictions, weights=None):
-        seen.append((home_id, weights["Ladder"]))
+        seen.append((home_id, known(weights)["Ladder"]))
         return real(home_id, predictions, weights)
 
     monkeypatch.setattr(awful.predicted, "consensus", spy)

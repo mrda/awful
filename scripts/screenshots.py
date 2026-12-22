@@ -173,6 +173,12 @@ def capture(args: list[str], width: int, db: Path) -> Console:
     return console
 
 
+def _chrome() -> str:
+    if CHROME is None:
+        raise SystemExit("Needs Google Chrome or Chromium for the screenshots.")
+    return CHROME
+
+
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -186,7 +192,7 @@ def main(out: Path) -> None:
                 png = out / f"{name}-{label}.png"
                 subprocess.run(
                     [
-                        CHROME,
+                        _chrome(),
                         "--headless",
                         "--disable-gpu",
                         "--hide-scrollbars",
@@ -216,7 +222,7 @@ class _PagesHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, *args):
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 
@@ -294,7 +300,7 @@ def _chrome_shot(
         url = f"{origin}/frame.html?{query}"
     subprocess.run(
         [
-            CHROME,
+            _chrome(),
             "--headless",
             "--disable-gpu",
             "--hide-scrollbars",

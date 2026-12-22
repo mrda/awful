@@ -1069,6 +1069,7 @@ uv sync                    # install awful plus dev tools (pytest, ruff)
 uv run pytest              # run the test suite
 uv run ruff check          # lint
 uv run ruff format         # format
+uv run pyright             # type-check (the same checks as VS Code's Python extension)
 ```
 
 The tests never use the network. They run against saved Squiggle responses in `tests/fixtures/squiggle/`. To refresh those (this makes live requests to Squiggle):

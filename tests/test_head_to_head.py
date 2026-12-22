@@ -4,7 +4,7 @@
 from datetime import timedelta
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.engines import Matchup, engine_classes
@@ -71,7 +71,7 @@ def test_margin_at_least_one_point(conn):
         ],
     )
     winner, margin = predict(conn, ANTS, BEES)
-    assert winner == ANTS and margin >= 1
+    assert winner == ANTS and known(margin) >= 1
 
 
 def test_no_history_goes_to_home_team(conn):

@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 
 from rich.console import Console, Group, RenderableType
@@ -242,11 +242,7 @@ def round_view(
         {"show_venue": False, "short": True, "show_result": True, "goals": False},
         {"show_venue": False, "short": True, "show_result": False, "goals": False},
     ]
-    unbounded = console.options.update_width(10_000)
-    for layout in layouts:
-        table = _round_table(info, **layout)
-        if Measurement.get(console, unbounded, table).maximum <= console.width:
-            break
+    table = _first_fitting(console, (_round_table(info, **layout) for layout in layouts))
     parts: list[RenderableType] = [title, Text(), table]
     if info.tally:
         parts += [Text(), _tally_view(info.tally)]
@@ -376,6 +372,16 @@ def _fits(console: Console, table: Table) -> bool:
     """Whether `table` fits the terminal at its natural (unwrapped) width."""
     unbounded = console.options.update_width(10_000)
     return Measurement.get(console, unbounded, table).maximum <= console.width
+
+
+def _first_fitting(console: Console, tables: Iterable[Table]) -> Table:
+    """The first of `tables` that fits the terminal, else the last (the most compact)."""
+    table = None
+    for table in tables:
+        if _fits(console, table):
+            return table
+    assert table is not None, "no layouts to try"
+    return table
 
 
 def _summary_table(
@@ -624,10 +630,13 @@ def table_view(
         if predicted
         else ((True, False), (False, False), (False, True))
     )
-    for scores, short in layouts:
-        table = _ladder_table(entries, teams, scores, short, percentage=not predicted)
-        if _fits(console, table):
-            break
+    table = _first_fitting(
+        console,
+        (
+            _ladder_table(entries, teams, scores, short, percentage=not predicted)
+            for scores, short in layouts
+        ),
+    )
     parts: list[RenderableType] = [title]
     if predicted:
         parts.append(

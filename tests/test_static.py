@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from typer.testing import CliRunner
 
 from awful import __version__, db
@@ -271,10 +271,10 @@ def test_every_page_has_the_theme_button_and_tooltips(db_path, tmp_path):
         for icon in ("icon-auto", "icon-light", "icon-dark"):
             assert f"theme-icon {icon}" in html
         for button in ("theme-toggle", "menu-open"):
-            tag = re.search(rf'<button[^>]*id="{button}"[^>]*>', html).group(0)
+            tag = known(re.search(rf'<button[^>]*id="{button}"[^>]*>', html)).group(0)
             assert "has-tip" in tag and 'data-tip="' in tag
         for item in ("ladder-open", "results-open", "weights-open"):
-            tag = re.search(rf'<button[^>]*id="{item}"[^>]*>', html).group(0)
+            tag = known(re.search(rf'<button[^>]*id="{item}"[^>]*>', html)).group(0)
             assert 'role="menuitem"' in tag
 
 
@@ -298,5 +298,7 @@ def test_the_scoreboard_links_to_the_adelaide_oval_in_a_new_tab(db_path, tmp_pat
     info = html[start : html.index("</p>", start)]
     words = " ".join(info.split())
     assert "If you want to know more about the Adelaide Oval scoreboard, see" in words
-    link = re.search(r'<a href="https://en.wikipedia.org/wiki/Adelaide_Oval"[^>]*>', info).group(0)
+    link = known(
+        re.search(r'<a href="https://en.wikipedia.org/wiki/Adelaide_Oval"[^>]*>', info)
+    ).group(0)
     assert 'target="_blank"' in link and "noopener" in link

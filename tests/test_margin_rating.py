@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import pytest
-from builders import ANTS, BEES, CATS, DOGS, game, store
+from builders import ANTS, BEES, CATS, DOGS, game, known, store
 
 from awful import db
 from awful.engines import Matchup
@@ -53,8 +53,8 @@ def test_beating_a_strong_team_counts_for_more(conn):
             game(2026, 3, ANTS, CATS),
         ],
     )
-    p = MarginRatingEngine(conn).predict(matchup(2026, 3, ANTS, CATS))
-    assert p.winner_id == CATS and p.margin > 1
+    p = known(MarginRatingEngine(conn).predict(matchup(2026, 3, ANTS, CATS)))
+    assert p.winner_id == CATS and known(p.margin) > 1
 
 
 def test_last_season_carries_over_shrunk(conn):

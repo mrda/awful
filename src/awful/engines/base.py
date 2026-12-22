@@ -192,7 +192,7 @@ class Engine(ABC):
 _REGISTRY: dict[str, type[Engine]] = {}
 
 
-def register(cls: type[Engine]) -> type[Engine]:
+def register[E: Engine](cls: type[E]) -> type[E]:
     """Class decorator adding an engine to the registry. Names must be unique (R17)."""
     name = getattr(cls, "name", "").strip()
     if not name:
