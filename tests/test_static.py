@@ -293,6 +293,17 @@ def test_the_scoreboard_and_its_font_are_published(db_path, tmp_path):
     assert 'url("barlow-condensed-700.woff2")' in css
 
 
+def test_the_konami_code_has_six_poles_to_raise_its_flags_on(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/")
+    html = (tmp_path / "site" / "index.html").read_text()
+    posts = known(re.search(r'<div class="sb-posts">(.*?)</div>', html)).group(1)
+    assert posts == "<b></b>" * 6
+    script = (tmp_path / "site" / "static" / "app.js").read_text()
+    css = (tmp_path / "site" / "static" / "app.css").read_text()
+    for name in ("sb-flag", "sb-cloth", "has-flags"):
+        assert name in script and f".{name}" in css
+
+
 def test_the_scoreboard_links_to_the_adelaide_oval_in_a_new_tab(db_path, tmp_path):
     build(db_path, tmp_path / "site", "/awful/")
     html = (tmp_path / "site" / "index.html").read_text()

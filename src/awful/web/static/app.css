@@ -764,6 +764,39 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
 .sb-posts b:nth-child(4) { right: calc(50% - 128px); }
 .sb-posts b:nth-child(5) { right: calc(25% - 60px); }
 .sb-posts b:nth-child(6) { right: 4px; }
+
+/* The Konami code's flags: each on a staff above its pole, streaming to the right. Their
+   size leaves the last one short of the page's edge, so it never scrolls sideways. */
+.sb-flag {
+  --flag-w: 35px;
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(var(--flag-w) * 0.96);
+  background: linear-gradient(90deg, #d9cda9, #8f8468);
+  transform-origin: bottom;
+  animation: flag-raise 900ms calc(var(--i) * 90ms) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.sb-flag::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e6b822;
+}
+.sb-cloth {
+  position: absolute;
+  top: calc(var(--flag-w) * -0.17); /* room for the waves above and below the cloth */
+  left: 2px;
+  width: var(--flag-w);
+  height: calc(var(--flag-w) * 0.96);
+}
+@keyframes flag-raise { from { opacity: 0; transform: scaleY(0); } }
+
 .sb-cornice {
   position: relative;
   z-index: 2;
@@ -925,6 +958,7 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   .sb-posts b:nth-child(2), .sb-posts b:nth-child(5) { display: none; }
   .sb-posts b:nth-child(3) { left: calc(50% - 104px); }
   .sb-posts b:nth-child(4) { right: calc(50% - 104px); }
+  .sb-flag { --flag-w: clamp(17px, 25vw - 75px, 35px); } /* the gap between two poles */
   .sb-board { padding: 14px 12px 16px; }
   .sb-fixture { gap: 8px; font-size: 1rem; }
   .sb-rows { gap: 10px; }
@@ -940,6 +974,11 @@ select:focus-visible, button:focus-visible, .card:focus-visible {
   .sb-note { text-align: left; font-size: 0.9rem; }
   .sb-bays { grid-template-columns: repeat(4, 1fr); }
   .sb-bay:nth-child(n + 5) { display: none; }
+}
+/* With flags to fly, phones get back the two poles they otherwise go without. */
+@media (min-width: 360px) and (max-width: 560px) {
+  .has-flags .sb-posts b:nth-child(2) { display: block; left: calc(25% - 50px); }
+  .has-flags .sb-posts b:nth-child(5) { display: block; right: calc(25% - 50px); }
 }
 
 .bar {

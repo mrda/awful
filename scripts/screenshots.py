@@ -75,6 +75,7 @@ SITE_VIEWS = {
     "randomised": "2021/6/#randomised",  # the Consensus dialog after Randomise!
     "explain": "2021/6/#explain",  # the Consensus dialog, hovering over an engine's name
     "crows": "2021/6/#crows",  # the Konami code's crow, with its streamers
+    "flags": "2021/6/#flags",  # the scoreboard's flags, once the crow is closed
     "team-results": "2021/6/#team-results",  # Team Results for a played season
     "team-results-upcoming": "2027/6/#team-results-upcoming",  # a season still to come
     "custom": "2021/6/#custom",  # the round with Home Ground's 10% moved to Ground Advantage
@@ -85,7 +86,8 @@ SITE_VIEWS = {
 # or #menu opens that dialog (or the menu) once the round has loaded, so the dialogs can be captured
 # too; #unassigned frees some points in the Consensus dialog and #randomised presses
 # Randomise! there, #explain hovers over its second engine's name, and #crows types the
-# Konami code (shot while its streamers fall); #custom moves Home Ground's
+# Konami code (shot while its streamers fall), as #flags does before closing the crow, to
+# show the scoreboard's flags; #custom moves Home Ground's
 # weight to Ground Advantage and closes it, and #custom-results or #custom-ladder then
 # opens that dialog.
 OPEN_DIALOG = """<script type="module">
@@ -108,11 +110,12 @@ function customise() {
   move("ground-advantage", 10);
   document.getElementById("weights-close").click();
 }
-if (which === "crows") {
+if (which === "crows" || which === "flags") {
   setTimeout(() => {
     const keys = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight",
       "ArrowLeft", "ArrowRight", "b", "a"];
     for (const key of keys) document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    if (which === "flags") return document.querySelector(".crows-ok").click();
     // Headless Chrome doesn't run the animations here: pause them part-way down instead.
     for (const a of document.getAnimations()) {
       if (!a.animationName?.startsWith("streamer-")) {

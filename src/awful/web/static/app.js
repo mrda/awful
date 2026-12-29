@@ -1904,6 +1904,7 @@ document.addEventListener("keydown", (event) => {
   $("crows-crow").src ||= `${BASE}static/crow.jpg`; // fetched the first time only
   crowsDialog.showModal();
   startStreamers();
+  raiseFlags();
 });
 crowsDialog.addEventListener("close", stopStreamers);
 
@@ -1944,6 +1945,85 @@ function stopStreamers() {
 crowsDialog.addEventListener("click", (event) => {
   if (event.target === crowsDialog) crowsDialog.close(); // a click on the backdrop
 });
+
+// The code also raises a Crows flag on each of the scoreboard's poles. They fly from then
+// on, whichever round is showing, until the page is reloaded.
+// One band of each colour, from the top. The blue is a little lighter than the
+// streamers', to show on the dark theme.
+const FLAG_BANDS = ["#e21937", "#14448a", "#ffd200"];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let flags = []; // each pole's canvas, and how its cloth moves
+let flagsInView = false;
+let flagsFrame = 0; // the next animation frame, or 0 while the flags are still
+
+function raiseFlags() {
+  if (flags.length) return; // already flying
+  const board = $("round-score");
+  board.classList.add("has-flags");
+  flags = [...board.querySelectorAll(".sb-posts b")].map((pole, i) => {
+    const canvas = h("canvas", { class: "sb-cloth" });
+    pole.append(h("span", { class: "sb-flag", style: { "--i": i } }, canvas));
+    // Each flag has its own rhythm, so that no two move together for long.
+    return { canvas, phase: i * 2.4, speed: 0.85 + ((i * 5) % 6) * 0.055 };
+  });
+  drawFlags(performance.now());
+  const resized = new ResizeObserver(() => drawFlags(performance.now()));
+  for (const { canvas } of flags) resized.observe(canvas);
+  new IntersectionObserver((entries) => {
+    flagsInView = entries.at(-1).isIntersecting;
+    waveFlags();
+  }).observe(board.querySelector(".sb-posts"));
+  calm.addEventListener("change", waveFlags);
+}
+
+// Wave while there's someone to see it: not off screen, nor with reduced motion.
+function waveFlags() {
+  cancelAnimationFrame(flagsFrame);
+  flagsFrame = 0;
+  if (!flagsInView || calm.matches) return;
+  const step = (now) => {
+    drawFlags(now);
+    flagsFrame = requestAnimationFrame(step);
+  };
+  flagsFrame = requestAnimationFrame(step);
+}
+
+function drawFlags(now) {
+  const time = calm.matches ? 0 : now / 1000;
+  for (const flag of flags) drawFlag(flag, time);
+}
+
+// The cloth, a column of pixels at a time: held at the pole on its left, with waves that
+// grow as they run to its free end, lit on one side of each fold and shaded on the other.
+function drawFlag({ canvas, phase, speed }, time) {
+  const scale = window.devicePixelRatio || 1;
+  const width = Math.round(canvas.clientWidth * scale);
+  const height = Math.round(canvas.clientHeight * scale);
+  if (!width || !height) return; // its pole isn't showing
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, width, height);
+  const t = time * speed;
+  const gust = 1 + 0.25 * Math.sin(t * 0.9 + phase);
+  const length = Math.round(width * (0.95 + 0.05 * Math.sin(t * 1.3 + phase)));
+  const drop = width * 0.6; // the height of the cloth
+  const top = (height - drop) / 2;
+  for (let x = 0; x < length; x++) {
+    const u = x / length;
+    const angle = 7.4 * u - 6.2 * t - phase;
+    const ripple = 12.5 * u - 9.1 * t - phase * 1.7;
+    const lift = width * gust * u ** 0.75 * (0.085 * Math.sin(angle) + 0.022 * Math.sin(ripple));
+    const y = top + lift + width * 0.05 * u * u; // sagging a little at the free end
+    FLAG_BANDS.forEach((colour, i) => {
+      const above = (drop * i) / FLAG_BANDS.length;
+      ctx.fillStyle = colour;
+      ctx.fillRect(x, y + above, 1, drop - above); // down to the hem, so no gaps show between bands
+    });
+    const light = Math.min(1, u * 4) * (0.8 * Math.cos(angle) + 0.2 * Math.cos(ripple));
+    ctx.fillStyle = light > 0 ? `rgb(255 255 255 / ${light * 0.26})` : `rgb(0 0 0 / ${-light * 0.3})`;
+    ctx.fillRect(x, y, 1, drop);
+  }
+}
 
 $("ladder-open").addEventListener("click", openLadder);
 $("ladder-close").addEventListener("click", () => ladderDialog.close());
