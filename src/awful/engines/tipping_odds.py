@@ -114,6 +114,7 @@ class TippingOddsEngine(Engine):
         # (year, round, home, away) -> rows; loaded once from both odds databases beside
         # the games: odds-historical.db (past seasons) and odds.db (live snapshots).
         self._rows: dict[tuple[int, int, int, int], list[sqlite3.Row]] = {}
+        self._games: dict[int, list[sqlite3.Row]] = {}  # the same rows by game id
         game_db = database_file(conn)
         if game_db is None:
             return
@@ -132,11 +133,18 @@ class TippingOddsEngine(Engine):
         for row in rows:
             key = (row["year"], row["round"], row["home_id"], row["away_id"])
             self._rows.setdefault(key, []).append(row)
+            self._games.setdefault(row["game_id"], []).append(row)
 
     def odds_for(self, matchup: Matchup) -> odds.GameOdds | None:
         """The odds this engine uses for a game: the bookmakers' average in the latest
         live snapshot before the bounce, else the game's historical odds."""
-        rows = self._rows.get((matchup.year, matchup.round, matchup.home_id, matchup.away_id))
+        teams = (matchup.home_id, matchup.away_id)
+        # By game first, as it may have moved to another round since its odds were fetched.
+        rows = [
+            r
+            for r in self._games.get(matchup.game_id or 0, [])
+            if (r["home_id"], r["away_id"]) == teams
+        ] or self._rows.get((matchup.year, matchup.round, *teams))
         if not rows:
             return None
         start = matchup.start.timestamp()

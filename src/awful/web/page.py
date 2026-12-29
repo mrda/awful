@@ -6,7 +6,8 @@
 Browsers and static hosts cache CSS and JavaScript (GitHub Pages for 10 minutes, browsers
 often longer). Without a version, a visitor can get new data with old code after an
 update. `static/app.js` becomes `static/app.js?v=<hash of the file>`, so a changed file
-is always fetched afresh and an unchanged one stays cached.
+is always fetched afresh and an unchanged one stays cached. The font isn't tagged: the
+stylesheet asks for it by its plain name, and the preload must match.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from importlib.resources import files
 from awful import __version__
 from awful.config import MELBOURNE
 
-_ASSET = re.compile(r'((?:href|src)="static/)([\w.-]+)(")')
+_ASSET = re.compile(r'((?:href|src)="static/)([\w.-]+)(?<!\.woff2)(")')
 
 
 def _static():

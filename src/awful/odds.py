@@ -80,12 +80,12 @@ class OddsError(Exception):
 
 def odds_db_path(game_db: Path) -> Path:
     """Where The Odds API's snapshots go for a game database: odds.db beside it."""
-    return game_db.with_name(ODDS_DB_NAME)
+    return game_db.resolve().with_name(ODDS_DB_NAME)  # beside the real file, if it's a link
 
 
 def historical_db_path(game_db: Path) -> Path:
     """Where AusSportsBetting's history goes for a game database: odds-historical.db."""
-    return game_db.with_name(HISTORICAL_DB_NAME)
+    return game_db.resolve().with_name(HISTORICAL_DB_NAME)
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -380,7 +380,7 @@ def api_key() -> str | None:
     if value:
         return value
     try:
-        lines = (config.user_file_folder() / API_KEY_FILE).read_text("utf-8").splitlines()
+        lines = (config.user_file_folder() / API_KEY_FILE).read_text("utf-8-sig").splitlines()
     except OSError, UnicodeDecodeError:
         return None
     return (lines[0].strip() or None) if lines else None
@@ -388,6 +388,8 @@ def api_key() -> str | None:
 
 def fetch_live(key: str, transport: httpx.BaseTransport | None = None) -> tuple[list, str | None]:
     """The Odds API's upcoming AFL games, and the credits left this month."""
+    if not (key.isascii() and key.isprintable()):  # e.g. pasted with curly quotes
+        raise OddsError("Your key for The Odds API has characters no key has; copy it again")
     try:
         with httpx.Client(
             headers={"User-Agent": USER_AGENT, "x-api-key": key},

@@ -161,7 +161,7 @@ def test_consensus_view():
 
 def test_round_title_summarises_the_round():
     out = render(Round(2026, 1, "Round 1", [played(100, 80)]), 100).splitlines()[0]
-    assert "2026 · Round 1" in out and "1 game · Sat 7 – Sat 7 Mar · all played" in out
+    assert "2026 · Round 1" in out and "1 game · Sat 7 Mar · all played" in out
 
 
 def test_round_title_counts_played_games():
@@ -273,3 +273,11 @@ def test_a_round_with_placeholder_dates_says_so():
     text = render(Round(2026, 1, "Round 1", games), 100)
     assert "dates to be confirmed" in text and "Date to be confirmed" in text
     assert text.count("TBC") == 2 and "12pm" not in text
+
+
+def test_halves_round_up_like_the_web_page():
+    g = played(80, 60)
+    text = render(
+        Round(2026, 1, "Round 1", [g]), 120, tips_for(g, A=Prediction(1, margin=22.5)), ["A"]
+    )
+    assert "ADE by 23" in text

@@ -581,3 +581,30 @@ def test_damaged_pages_fail_clearly(squiggle, tmp_path):
         result = runner.invoke(app, args)
         assert result.exit_code == 1 and isinstance(result.exception, SystemExit), args
         assert "Couldn't use the database" in result.output
+
+
+def test_team_takes_the_name_awful_shows(squiggle):
+    runner.invoke(app, ["update"])
+    for name in ("GWS Giants", "gws g", "Greater"):
+        result = runner.invoke(app, ["team", name, "2026"])
+        assert result.exit_code == 0 and "GWS Giants" in result.output, result.output
+    result = runner.invoke(app, ["team", "west", "2026"])
+    assert result.exit_code == 1
+    assert "could be any of: West Coast, Western Bulldogs" in result.output
+
+
+def test_consensus_set_reports_the_total_asked_for(tmp_path):
+    args = ["--db", str(tmp_path / "awful.db"), "consensus", "set"]
+    result = runner.invoke(app, [*args, "Ladder=60", "Elo=50"])
+    assert result.exit_code == 1 and "these come to 110%" in result.output
+    # 0.4 + 32.2 + 67.4 is a hair over 100 in floating point.
+    result = runner.invoke(app, [*args, "Elo=0.4", "Form=32.2", "Streak=67.4"])
+    assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize(
+    "args", [["round", "2026", "9" * 20], ["ladder", "9" * 20], ["retune", "--seed", "-1"]]
+)
+def test_numbers_out_of_range_are_usage_errors(tmp_path, args):
+    result = runner.invoke(app, ["--db", str(tmp_path / "awful.db"), *args])
+    assert result.exit_code == 2, result.output

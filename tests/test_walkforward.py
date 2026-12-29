@@ -53,7 +53,7 @@ def test_never_tunes_on_the_season_it_scores(monkeypatch):
         return found
 
     monkeypatch.setattr(walkforward, "search", spy)
-    tuned = walkforward.tune_by_season(cache, dict.fromkeys(NAMES, 1.0), restarts=2)
+    tuned = walkforward.tune_by_season(cache, restarts=2)
     assert sorted(tuned) == [2023, 2024, 2025]
     for year in tuned:
         assert trained_on[year] == {y for y in YEARS if y < year}
@@ -63,7 +63,7 @@ def test_check_scores_each_season_with_its_own_weights():
     games, tips = random_world(2)
     cache = build_cache(NAMES, games, tips)
     current = {"A": 10.0, "B": 45.0, "C": 45.0}
-    tuned = walkforward.tune_by_season(cache, current, restarts=2)
+    tuned = walkforward.tune_by_season(cache, restarts=2)
     rows = {row.label: row for row in walkforward.check(cache, current, tuned)}
 
     expected = Score()
@@ -191,3 +191,17 @@ def test_retune_view_shows_walk_forward():
     out = " ".join(console.export_text().split())
     assert "Walk-forward Correct Accuracy Margin error" in out
     assert "Seasons 2023–2025, each scored with weights tuned on the seasons before it." in out
+
+
+def test_the_search_never_starts_from_todays_weights(monkeypatch):
+    games, tips = random_world(3)
+    starts = []
+    real_search = walkforward.search
+
+    def spy(train, begin, **kwargs):
+        starts.append(begin)
+        return real_search(train, begin, **kwargs)
+
+    monkeypatch.setattr(walkforward, "search", spy)
+    walkforward.tune_by_season(build_cache(NAMES, games, tips), restarts=0)
+    assert starts and all(begin == [[1.0] * len(NAMES)] for begin in starts)

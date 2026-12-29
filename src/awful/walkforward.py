@@ -29,17 +29,18 @@ def scored_years(years: Iterable[int]) -> list[int]:
 
 def tune_by_season(
     cache: Cache,
-    current: Mapping[str, float],
     *,
     floor: int = 3,
     restarts: int = RESTARTS,
     seed: int = 0,
     on_step: Callable[[str], None] | None = None,
 ) -> dict[int, dict[str, float]]:
-    """For each scored season, the best weights found on the seasons before it only."""
+    """For each scored season, the best weights found on the seasons before it only.
+
+    The search never starts from today's weights: they were tuned on later seasons."""
     say = on_step or (lambda _text: None)
     names = cache.names
-    starts = [[current.get(name, 0.0) for name in names], [1.0] * len(names)]
+    starts = [[1.0] * len(names)]
     tuned: dict[int, dict[str, float]] = {}
     for year in scored_years({int(y) for y in cache.years}):
         say(f"Tuning on seasons before {year}")

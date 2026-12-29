@@ -19,6 +19,9 @@ from awful.web import api
 from awful.web.api import ApiError
 from awful.web.page import index_html
 
+# Says which data an answer came from, so a page left open notices an update.
+DATA_HEADER = "X-Awful-Data"
+
 
 def _static_dir() -> str:
     return str(files("awful.web").joinpath("static"))
@@ -39,14 +42,16 @@ def _api_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 def _seasons(request: Request) -> JSONResponse:
+    stamp = str(_data_stamp(request))
     with _connection(request) as conn:
-        return JSONResponse(api.seasons(conn))
+        return JSONResponse(api.seasons(conn), headers={DATA_HEADER: stamp})
 
 
 def _round(request: Request) -> JSONResponse:
     year, number = request.path_params["year"], request.path_params["number"]
+    stamp = str(_data_stamp(request))
     with _connection(request) as conn:
-        return JSONResponse(api.round_detail(conn, year, number))
+        return JSONResponse(api.round_detail(conn, year, number), headers={DATA_HEADER: stamp})
 
 
 def _ladder(request: Request) -> JSONResponse:
@@ -64,16 +69,26 @@ def _cached(request: Request, name: str, answer) -> JSONResponse:
     """`answer(conn)`, kept until the database changes (awful update, or a new committed
     copy) or the betting odds do (awful update-odds): replaying every season takes a second
     or two."""
-    db_path: Path = request.app.state.db_path
-    game_data = _stamp(db_path)
-    odds_data = (_stamp(odds.historical_db_path(db_path)), _stamp(odds.odds_db_path(db_path)))
-    key = None if game_data is None else (game_data, *odds_data)
+    key = _data_stamp(request)
     cached = request.app.state.cache.get(name)
     if key is None or cached is None or cached[0] != key:
         with _connection(request) as conn:
             cached = (key, answer(conn))
         request.app.state.cache[name] = cached
     return JSONResponse(cached[1])
+
+
+def _data_stamp(request: Request) -> tuple | None:
+    """What changes when the game database or the odds do; None without a database."""
+    db_path: Path = request.app.state.db_path
+    game_data = _stamp(db_path)
+    if game_data is None:
+        return None
+    return (
+        game_data,
+        _stamp(odds.historical_db_path(db_path)),
+        _stamp(odds.odds_db_path(db_path)),
+    )
 
 
 def _stamp(path: Path) -> tuple[int, int] | None:

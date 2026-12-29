@@ -93,6 +93,7 @@ def test_saved_json_matches_the_live_api(db_path, tmp_path):
         for year, number in [(2025, 1), (2026, 2), (2026, 3), (2026, 4)]:
             live = api.round_detail(conn, year, number)
             assert live.pop("explanations") == explanations
+            del live["odds_stale"], live["odds_timing"]  # only saved with odds
             assert read(site / f"data/rounds/{year}/{number}.json") == live
             saved = read(site / f"data/ladder/{year}/{number}.json")
             assert saved == api.ladder_detail(conn, year, number)
@@ -315,3 +316,17 @@ def test_the_scoreboard_links_to_the_adelaide_oval_in_a_new_tab(db_path, tmp_pat
         re.search(r'<a href="https://en.wikipedia.org/wiki/Adelaide_Oval"[^>]*>', info)
     ).group(0)
     assert 'target="_blank"' in link and "noopener" in link
+
+
+def test_rounds_dont_depend_on_the_day_they_were_built(db_path, tmp_path):
+    build(db_path, tmp_path / "site")
+    for path in (tmp_path / "site" / "data" / "rounds").rglob("*.json"):
+        assert not {"odds_stale", "odds_timing"} & read(path).keys()
+
+
+def test_the_font_is_asked_for_by_one_address(db_path, tmp_path):
+    build(db_path, tmp_path / "site")
+    html = (tmp_path / "site" / "index.html").read_text()
+    css = (tmp_path / "site" / "static" / "app.css").read_text()
+    assert 'href="static/barlow-condensed-700.woff2"' in html
+    assert 'url("barlow-condensed-700.woff2")' in css

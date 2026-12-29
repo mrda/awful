@@ -185,19 +185,9 @@ def recency(years: np.ndarray) -> np.ndarray:
     return 0.5 ** ((years.max() - years) / HALF_LIFE)
 
 
-def score_many(
-    cache: Cache, weights: np.ndarray, game_weight: np.ndarray | None = None
-) -> tuple[np.ndarray, np.ndarray, int]:
-    """Score M candidate weight sets (an (M, N) array) over every game at once.
-
-    Returns (correct tips per candidate, mean margin error per candidate, games tipped).
-    With `game_weight` (one per game), correct tips and the margin error are weighted
-    sums and averages, so the correct tips are no longer whole numbers.
-    This reproduces `engines.consensus` and `evaluation.evaluate` exactly: a weighted
-    vote, ties going to the side whose backers predict the bigger margin and then to the
-    home team, and the hybrid consensus margin.
-    """
-    w = weights.T  # (N, M)
+def _vote(cache: Cache, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """For (N, M) weights: whether the home team wins the weighted vote, and the sum of
+    the engines' weighted margins from the home team's side, each (games, M)."""
     home_vote = np.round(cache.home_votes @ w, 9)
     away_vote = np.round(cache.away_votes @ w, 9)
 
@@ -213,6 +203,32 @@ def score_many(
     home = np.where(
         home_vote > away_vote, True, np.where(home_vote < away_vote, False, home_avg >= away_avg)
     )
+    return home, (cache.home_margin_sum - cache.away_margin_sum) @ w
+
+
+def score_many(
+    cache: Cache, weights: np.ndarray, game_weight: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Score M candidate weight sets (an (M, N) array) over every game at once.
+
+    Returns (correct tips per candidate, mean margin error per candidate, games tipped).
+    With `game_weight` (one per game), correct tips and the margin error are weighted
+    sums and averages, so the correct tips are no longer whole numbers.
+    This reproduces `engines.consensus` and `evaluation.evaluate` exactly: a weighted
+    vote, ties going to the side whose backers predict the bigger margin and then to the
+    home team, equal votes for a game only weightless engines tipped, and the hybrid
+    consensus margin.
+    """
+    w = weights.T  # (N, M)
+    home, signed = _vote(cache, w)
+    total = np.broadcast_to(weights.sum(axis=1)[None, :], signed.shape)
+    seen = cache.home_votes + cache.away_votes  # (G, N): the engines that tipped
+    weightless = seen @ w <= 0
+    if weightless.any():
+        equal_home, equal_signed = _vote(cache, np.ones((w.shape[0], 1)))
+        home = np.where(weightless, equal_home, home)
+        signed = np.where(weightless, equal_signed, signed)
+        total = np.where(weightless, np.maximum(seen.sum(axis=1, keepdims=True), 1), total)
     # A side nobody backed can't win (only matters when every backer has no weight).
     home_backers = cache.home_votes.sum(axis=1, keepdims=True) > 0
     away_backers = cache.away_votes.sum(axis=1, keepdims=True) > 0
@@ -228,8 +244,7 @@ def score_many(
 
     # The consensus margin: the weighted average of every engine's margin from the home
     # team's side, scaled and adjusted, which never changes the tip (engines.base).
-    signed = (cache.home_margin_sum - cache.away_margin_sum) @ w
-    home_margin = HOME_ADJUSTMENT + MARGIN_SCALE * signed / weights.sum(axis=1)[None, :]
+    home_margin = HOME_ADJUSTMENT + MARGIN_SCALE * signed / total
     winner_margin = np.maximum(CLOSE_MARGIN, np.where(home, home_margin, -home_margin))
     actual = np.where(home, cache.actual[:, None], -cache.actual[:, None])
     has_margin = tipped & (
@@ -267,8 +282,6 @@ def to_percentages(weights: Sequence[float] | np.ndarray, floor: int) -> np.ndar
     """Whole-percent weights totalling 100, each at least `floor`, close to `weights`."""
     n = len(weights)
     if floor < 1:
-        # An engine with no weight is a case `engines.consensus` treats specially (all
-        # tippers weightless means equal votes), which the scoring here doesn't copy.
         raise ValueError("every engine needs at least 1%")
     if floor * n > TOTAL:
         raise ValueError(f"{n} engines can't each have {floor}% of {TOTAL}%")
@@ -395,7 +408,8 @@ def retune(
         say(f"Checking on {year}")
         held_out = cache.years == year
         train, test = cache.subset(~held_out), cache.subset(held_out)
-        tuned = search(train, [now, equal], floor=floor, restarts=restarts, seed=seed + year)
+        # Not from the current weights: they may have been tuned on the season held out.
+        tuned = search(train, [equal], floor=floor, restarts=restarts, seed=seed + year)
         trials = {
             "Retuned": tuned.weights,
             "Current weights": {n: current.get(n, 0.0) for n in names},
@@ -418,7 +432,7 @@ def retune(
     from awful import walkforward
 
     tuned = walkforward.tune_by_season(
-        cache, current, floor=floor, restarts=restarts, seed=seed, on_step=on_step
+        cache, floor=floor, restarts=restarts, seed=seed, on_step=on_step
     )
     forward = walkforward.check(cache, current, tuned, floor=floor) if tuned else []
     return Outcome(

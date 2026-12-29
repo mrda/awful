@@ -143,7 +143,7 @@ def _walk_forward(
 
     names = [n for n in engine_names if weights.get(n, 0.0) > 0] or engine_names
     made_by_game = [{n: tip for n, tip in made.items() if n in names} for made in made_by_game]
-    tuned = tune_by_season(build_cache(names, games, made_by_game), weights, on_step=on_step)
+    tuned = tune_by_season(build_cache(names, games, made_by_game), on_step=on_step)
     result.walk_forward_seasons = sorted(tuned, reverse=True)
     for game, made in zip(games, made_by_game, strict=True):
         assert game.hteam_id is not None  # scored games have both teams

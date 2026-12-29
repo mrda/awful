@@ -162,6 +162,8 @@ def _write(conn, site: Path, database: str, base_url: str, now: datetime, on_rou
                 on_round(year, number)
             detail = api.round_detail(conn, year, number, engines, predictions)
             del detail["explanations"]  # saved once, in data/engines.json
+            if not seasons["odds"]:  # unused then, and they'd change with the build's date
+                del detail["odds_stale"], detail["odds_timing"]
             write(f"data/rounds/{year}/{number}.json", _json(detail))
             ladder = api.ladder_detail(conn, year, number, engines, predictions)
             write(f"data/ladder/{year}/{number}.json", _json(ladder))

@@ -59,7 +59,8 @@ def sync(
             raise SquiggleError(f"Squiggle returned no games for {season}")
         with conn:
             db.replace_season(conn, season, games)
-        result.years_fetched.append(season)
+        if games:  # next season's fixture may not be out yet
+            result.years_fetched.append(season)
         result.games_stored += len(games)
 
     try:

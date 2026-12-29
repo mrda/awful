@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Self
@@ -37,6 +39,20 @@ class Team:
             debut=data["debut"],
             retirement=data["retirement"],
         )
+
+
+# What every game must have; the rest may be null until it's known.
+_REQUIRED = (
+    "id",
+    "year",
+    "round",
+    "roundname",
+    "is_final",
+    "unixtime",
+    "venue",
+    "complete",
+    "updated",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +101,9 @@ class Game:
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Game:
+        for field in _REQUIRED:
+            if data[field] is None:
+                raise ValueError(f"no {field}")
         return cls(
             id=data["id"],
             year=data["year"],
@@ -150,7 +169,18 @@ class SquiggleClient:
         return data
 
     def teams(self) -> list[Team]:
-        return [Team.from_api(t) for t in self.fetch("teams")["teams"]]
+        with _complete("teams"):
+            return [Team.from_api(t) for t in self.fetch("teams")["teams"]]
 
     def games(self, year: int) -> list[Game]:
-        return [Game.from_api(g) for g in self.fetch("games", year=year)["games"]]
+        with _complete(f"{year} games"):
+            return [Game.from_api(g) for g in self.fetch("games", year=year)["games"]]
+
+
+@contextmanager
+def _complete(what: str) -> Iterator[None]:
+    """Report a record with something missing or malformed as a SquiggleError."""
+    try:
+        yield
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise SquiggleError(f"Squiggle returned incomplete {what}") from exc

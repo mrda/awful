@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 
@@ -31,7 +32,7 @@ from awful.roundinfo import (
 )
 from awful.rounds import Round
 from awful.squiggle import Game, Team
-from awful.streak import STREAK_SUPPORT, StreakRound
+from awful.streak import STREAK_SUPPORT, StreakRound, shown_percent
 from awful.team_results import TeamRound
 
 if TYPE_CHECKING:  # numpy is only loaded when `awful retune` runs
@@ -43,6 +44,11 @@ GOOD = "green"  # correct tips, best results, success
 BAD = "red"  # wrong tips, errors
 WARN = "yellow"  # warnings
 TRACK = "grey30"  # unfilled part of bars
+
+
+def _whole(value: float) -> int:
+    """`value` to a whole number, halves up, as the web page rounds (round() goes to even)."""
+    return math.floor(value + 0.5)
 
 
 def _time(game: Game) -> Text:
@@ -113,7 +119,7 @@ def _tip(tip: Tip, *, strong: bool = True) -> Text:
     """
     text = Text(tip.winner.abbrev if tip.winner else "?", style="bold" if strong else "")
     if tip.margin is not None:
-        text.append(f" by {round(tip.margin)}", style="" if strong else "dim")
+        text.append(f" by {_whole(tip.margin)}", style="" if strong else "dim")
     if tip.correct is not None:
         text.append(" ")
         text.append(*(("✓", GOOD) if tip.correct else ("✗", BAD)))
@@ -197,7 +203,7 @@ def _round_table(
         else:
             tip = _tip(g.consensus)
             support = Text(
-                f"{g.consensus_support:.0%}" if g.consensus_support is not None else "",
+                f"{shown_percent(g.consensus_support)}%" if g.consensus_support is not None else "",
                 style="dim",
             )
         row(
@@ -720,7 +726,7 @@ def team_results_view(
     tipped = [r for r in rounds if r.correct is not None]
     if tipped:
         right = sum(1 for r in tipped if r.correct)
-        share = round(100 * right / len(tipped))
+        share = _whole(100 * right / len(tipped))
         line = Text(f"awful tipped {display_name(team.name)} correctly ")
         line.append(f"{share}%", style=f"bold {GOOD}")
         line.append(" of the time")
@@ -792,7 +798,7 @@ def _team_results_table(
         club = teams.get(r.tip.winner_id)
         text = Text(club.abbrev if club else "?")
         if r.tip.margin is not None:
-            text.append(f" by {round(r.tip.margin)}", style="dim")
+            text.append(f" by {_whole(r.tip.margin)}", style="dim")
         if r.correct is not None:
             text.append(" ")
             text.append(*(("✓", GOOD) if r.correct else ("✗", BAD)))

@@ -326,10 +326,12 @@ def _tally(games: list[GameInfo], names: list[str]) -> list[TallyEntry]:
 
 
 def _span(games: list[Game]) -> str:
-    """e.g. "Fri 23 – Sun 25 Apr", or "Fri 23 Apr – Sun 2 May" across months."""
+    """e.g. "Fri 23 – Sun 25 Apr", "Fri 23 Apr – Sun 2 May" across months, or "Fri 23 Apr"."""
     if not games:
         return ""
     first, last = local_start(games[0]), local_start(games[-1])
+    if first.date() == last.date():
+        return f"{first:%a %-d %b}"
     if first.month == last.month:
         return f"{first:%a %-d} – {last:%a %-d %b}"
     return f"{first:%a %-d %b} – {last:%a %-d %b}"

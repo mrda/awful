@@ -46,7 +46,7 @@ from awful.render import (
     team_results_view,
 )
 from awful.results import season_results, total
-from awful.roundinfo import after_label, tipped_label
+from awful.roundinfo import after_label, display_name, tipped_label
 from awful.rounds import Round, get_round, round_to_show, season_year
 from awful.squiggle import SquiggleClient, Team
 from awful.streak import streak
@@ -405,6 +405,7 @@ RoundYearArg = Annotated[
         metavar="YEAR",
         show_default=False,
         min=0,
+        max=9999,
         help="Season, e.g. 2021 [dim](optional: the current season)[/]",
     ),
 ]
@@ -414,6 +415,7 @@ RoundNumberArg = Annotated[
         metavar="ROUND",
         show_default=False,
         min=0,
+        max=99,
         help="Round number [dim](required; 0 is the Opening Round)[/]",
     ),
 ]
@@ -491,9 +493,11 @@ class _LadderCommand(_Command):
 @app.command("ladder", cls=_LadderCommand)
 def ladder_command(
     ctx: typer.Context,
-    year: Annotated[int | None, typer.Argument(metavar="YEAR", show_default=False, min=0)] = None,
+    year: Annotated[
+        int | None, typer.Argument(metavar="YEAR", show_default=False, min=0, max=9999)
+    ] = None,
     number: Annotated[
-        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0)
+        int | None, typer.Argument(metavar="ROUND", show_default=False, min=0, max=99)
     ] = None,
 ) -> None:
     """Show the premiership ladder for a season.
@@ -691,6 +695,9 @@ def _report_dropped(weights: dict[str, float]) -> None:
         console.print("[dim]  Run [bold]awful update-odds[/bold], then set its share again.[/dim]")
 
 
+WEIGHT_TOLERANCE = 1e-6  # how far from 100% a total may be, for decimals that don't add exactly
+
+
 def _rebalance(current: dict[str, float], updates: dict[str, float]) -> dict[str, float]:
     """Apply `updates`, scaling the engines not mentioned so the total is 100%.
 
@@ -699,6 +706,8 @@ def _rebalance(current: dict[str, float], updates: dict[str, float]) -> dict[str
     """
     others = [name for name in current if name not in updates]
     remaining = 100 - sum(updates.values())
+    if abs(remaining) < WEIGHT_TOLERANCE:  # e.g. 0.4 + 32.2 + 67.4 is a hair over 100
+        remaining = 0
     if not others or remaining < 0:
         return current | updates
     base = sum(current[name] for name in others)
@@ -729,8 +738,10 @@ def consensus_set(
         updates = dict(_parse_rating(conn, r) for r in ratings)
         current = consensus_weights(conn)
         weights = _rebalance(current, updates)
-        total = sum(weights.values())
-        if abs(total - 100) > 1e-6:
+        given = sum(updates.values())
+        # Over 100% there's nothing left to scale the others to: report what was asked for.
+        total = given if given > 100 + WEIGHT_TOLERANCE else sum(weights.values())
+        if abs(total - 100) > WEIGHT_TOLERANCE:
             err_console.print(
                 f"[bold red]✗[/] Weights must total 100%, but these come to {total:g}%."
             )
@@ -775,7 +786,7 @@ def retune(
     restarts: Annotated[
         int, typer.Option(min=0, help="Extra random starting points for the search.")
     ] = 20,
-    seed: Annotated[int, typer.Option(help="Seeds the random starts, so runs repeat.")] = 0,
+    seed: Annotated[int, typer.Option(min=0, help="Seeds the random starts, so runs repeat.")] = 0,
     apply: Annotated[
         bool,
         typer.Option(
@@ -831,12 +842,22 @@ class _GroundsCommand(_Command):
 
 
 def _find_team(teams: list[Team], text: str) -> Team | None:
-    """A club by name, abbreviation or the start of its name, ignoring case."""
+    """A club by name, abbreviation or the start of its name, ignoring case.
+
+    Exits, naming the clubs, if `text` starts several clubs' names."""
     wanted = text.strip().casefold()
     for team in teams:
-        if wanted in (team.name.casefold(), team.abbrev.casefold()):
+        if wanted in (n.casefold() for n in (team.name, team.abbrev, display_name(team.name))):
             return team
-    matches = [t for t in teams if t.name.casefold().startswith(wanted)]
+    matches = [
+        t
+        for t in teams
+        if any(n.casefold().startswith(wanted) for n in (t.name, display_name(t.name)))
+    ]
+    if wanted and len(matches) > 1:
+        names = ", ".join(display_name(t.name) for t in matches)
+        err_console.print(f"[bold red]✗[/] {escape(repr(text))} could be any of: {names}.")
+        raise typer.Exit(1)
     return matches[0] if len(matches) == 1 else None
 
 
@@ -849,7 +870,9 @@ class _TeamCommand(_Command):
 def team_command(
     ctx: typer.Context,
     team: Annotated[str, typer.Argument(metavar="TEAM", show_default=False)],
-    year: Annotated[int | None, typer.Argument(metavar="YEAR", show_default=False, min=0)] = None,
+    year: Annotated[
+        int | None, typer.Argument(metavar="YEAR", show_default=False, min=0, max=9999)
+    ] = None,
 ) -> None:
     """Show one team's season, round by round.
 

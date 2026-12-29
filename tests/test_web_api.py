@@ -9,6 +9,7 @@ from builders import ANTS, BEES, CATS, DOGS, game, store
 from starlette.testclient import TestClient
 
 from awful import db, odds
+from awful.matchup import Record
 from awful.web import api
 from awful.web.app import create_app
 
@@ -375,7 +376,7 @@ def test_tips_carry_every_engines_tip_for_every_home_and_away_game(db_path, clie
             if p is None:
                 assert tip is None  # abstained
             else:
-                margin = None if p.margin is None else round(p.margin, 2)
+                margin = None if p.margin is None else round(p.margin, 6)
                 assert tip == [int(p.winner_id == home), margin]
     first = next(row for row in body["games"] if row[2] == 1 and row[3] == ANTS)
     assert first[5:8] == [100, 60, True]
@@ -453,3 +454,25 @@ def test_new_odds_refresh_the_kept_answers(client, db_path):
         price = odds.GameOdds(1.3, 3.5, -20.5, "book")
         odds._insert(live, [odds._row(g, odds.LIVE_SOURCE, "live", 1, price)])
     assert "Tipping Odds" in client.get("/api/tips").json()["engines"]
+
+
+def test_win_rates_are_left_for_the_page_to_round():
+    # Rounded here too, 5 of 11 (45.45%) became 45.5 and then 46.
+    assert round(api._record(Record(5, 6, 0))["win_rate"]) == 45
+
+
+def test_answers_say_when_the_data_changes(db_path, client):
+    def stamp(path="/api/seasons"):
+        return client.get(path).headers["X-Awful-Data"]
+
+    before = stamp()
+    assert before == stamp("/api/rounds/2026/1")
+    conn = db.connect(db_path)
+    db.set_engine_weights(conn, {"Ladder": 100})
+    conn.close()
+    assert stamp("/api/rounds/2026/1") != before
+
+
+def test_an_enormous_round_number_is_just_missing(client):
+    assert client.get(f"/api/rounds/2026/{10**20}").status_code == 404
+    assert client.get(f"/api/ladder/2026/{10**20}").status_code == 404

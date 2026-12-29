@@ -274,3 +274,8 @@ def test_played_and_total_count_games():
 def test_off_season_is_passed_through():
     assert info([game(2026, 1, ANTS, BEES)], off_season=True).off_season is True
     assert info([game(2026, 1, ANTS, BEES)]).off_season is False
+
+
+def test_a_round_on_one_day_shows_its_date_once():
+    games = [game(2026, 1, ANTS, BEES), game(2026, 1, CATS, DOGS)]
+    assert info(games).span == "Sun 8 Mar"

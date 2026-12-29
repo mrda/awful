@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+import dataclasses
 import io
 import sqlite3
 from contextlib import closing
@@ -564,3 +565,28 @@ def test_consensus_set_says_when_it_drops_tipping_odds(conn, game_db, stored):
     assert first.exit_code == 0, first.output
     assert "Tipping Odds' saved 7% was dropped" in first.output
     assert "was dropped" not in runner.invoke(app, args, env={"COLUMNS": "200"}).output
+
+
+def test_odds_are_found_when_the_database_is_a_link(tmp_path, conn, game_db, stored):
+    link = tmp_path / "elsewhere" / "awful.db"
+    link.parent.mkdir()
+    link.symlink_to(game_db)
+    assert odds.odds_db_path(link) == odds.odds_db_path(game_db)
+    assert odds.historical_db_path(link) == odds.historical_db_path(game_db)
+
+
+def test_a_game_keeps_its_odds_when_it_moves_round(conn, game_db, stored):
+    upcoming = game(2099, 1, ANTS, BEES)
+    store(conn, [stored, upcoming])
+    with closing(odds.connect(odds.odds_db_path(game_db))) as live:
+        odds.store_live(live, conn, [event(upcoming)])
+    moved = dataclasses.replace(upcoming, round=2)
+    engine = TippingOddsEngine(conn)
+    assert engine.odds_for(Matchup.from_game(moved)) is not None
+    assert engine.odds_for(Matchup.from_game(dataclasses.replace(moved, id=10**7))) is None
+
+
+@pytest.mark.parametrize("key", ["“abc123”", "\ufeffabc123", "abc\n123"])
+def test_a_badly_pasted_key_is_named_as_the_problem(key):
+    with pytest.raises(odds.OddsError, match="Your key for The Odds API"):
+        odds.fetch_live(key)

@@ -133,3 +133,8 @@ def test_an_empty_answer_keeps_the_stored_season(conn):
     assert result.error == "Squiggle returned no games for 2027"
     assert len(db.season_games(conn, 2027)) == 218
     assert db.last_sync(conn) == OFF_SEASON
+
+
+def test_only_seasons_with_games_count_as_refreshed(conn):
+    result = run(conn, datetime(2027, 5, 1, tzinfo=UTC))  # no 2028 fixture yet
+    assert 2027 in result.years_fetched and 2028 not in result.years_fetched

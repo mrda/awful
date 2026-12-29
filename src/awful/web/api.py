@@ -106,7 +106,7 @@ def _record(record: Record) -> dict:
         "losses": record.losses,
         "draws": record.draws,
         "played": record.played,
-        "win_rate": None if rate is None else round(100 * rate, 1),
+        "win_rate": None if rate is None else 100 * rate,  # the page rounds it
     }
 
 
@@ -349,7 +349,8 @@ def tips(
     season tally, the predicted ladder and Tipping Results. Each game is
     [id, year, round, home id, away id, home score, away score, played, tips], with a tip
     per engine (in `engines` order): null if it abstained, else [1 if it tips the home
-    team else 0, margin (to 0.01 point) or null]. `predictions` (year -> season_predictions) saves
+    team else 0, margin or null], with margins precise enough (to a millionth) that tied
+    votes are decided as awful decides them. `predictions` (year -> season_predictions) saves
     predicting again.
     """
     if engines is None:
@@ -372,7 +373,7 @@ def tips(
             row = []
             for name in names:
                 p = made.get(name)
-                margin = None if p is None or p.margin is None else round(p.margin, 2)
+                margin = None if p is None or p.margin is None else round(p.margin, 6)
                 row.append(None if p is None else [int(p.winner_id == g.hteam_id), margin])
             games.append(
                 [
@@ -520,7 +521,6 @@ def round_detail(
         "year": info.year,
         "number": info.number,
         "name": info.name,
-        "off_season": info.off_season,
         "span": info.span,
         "played": info.played,
         "total": info.total,

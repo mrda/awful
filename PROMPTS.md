@@ -677,3 +677,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 334. /code-review --help
 
 335. /code-review max --include-pre-existing .
+
+336. fix the remaining lower-ranked issues from the review

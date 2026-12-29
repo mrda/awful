@@ -30,12 +30,21 @@ class Matchup:
     away_id: int
     venue: str
     start: datetime
+    game_id: int | None = None  # the stored game, if it is one
 
     @classmethod
     def from_game(cls, game: Game) -> Matchup:
         if game.hteam_id is None or game.ateam_id is None:
             raise ValueError(f"game {game.id} has no teams yet")
-        return cls(game.year, game.round, game.hteam_id, game.ateam_id, game.venue, game.start)
+        return cls(
+            game.year,
+            game.round,
+            game.hteam_id,
+            game.ateam_id,
+            game.venue,
+            game.start,
+            game.id,
+        )
 
 
 @dataclass(frozen=True, slots=True)

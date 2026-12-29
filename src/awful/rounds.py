@@ -38,6 +38,8 @@ def round_games(conn: sqlite3.Connection, year: int, number: int) -> list[Game]:
 
 
 def get_round(conn: sqlite3.Connection, year: int, number: int) -> Round | None:
+    if max(year, number) >= 2**63:  # more than SQLite can look up
+        return None
     games = round_games(conn, year, number)
     if not games:
         return None

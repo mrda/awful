@@ -306,3 +306,14 @@ def test_retune_help_lists_its_options():
     out = runner.invoke(app, ["retune", "-h"]).output
     for option in ("--min", "--restarts", "--seed", "--apply"):
         assert option in out
+
+
+def test_scoring_matches_the_consensus_when_only_weightless_engines_tip():
+    games, tips = random_world(7)
+    cache = build_cache(NAMES, games, tips)
+    weights = {"A": 100.0, "B": 0.0, "C": 0.0, "D": 0.0}
+    assert any(row and "A" not in row for row in tips)  # so it matters
+    expected = reference(games, tips, weights)
+    result = score(cache, weights)
+    assert (result.tipped, result.correct) == (expected.tips, expected.correct)
+    assert result.margin_error == pytest.approx(expected.mean_margin_error)

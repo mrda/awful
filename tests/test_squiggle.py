@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-from conftest import squiggle_transport
+from conftest import load_fixture, squiggle_transport
 
 from awful import __version__
 from awful.squiggle import SquiggleClient, SquiggleError
@@ -82,3 +82,18 @@ def test_errors_raise_squiggle_error(handler):
     with SquiggleClient(transport=httpx.MockTransport(handler)) as client:
         with pytest.raises(SquiggleError):
             client.teams()
+
+
+@pytest.mark.parametrize("change", [{"venue": None}, {"unixtime": None}, {"hscore": "drop"}])
+def test_an_incomplete_game_is_a_squiggle_error(change):
+    answer = load_fixture("games_2027")
+    for field, value in change.items():
+        if value == "drop":
+            del answer["games"][0][field]
+        else:
+            answer["games"][0][field] = value
+    with (
+        SquiggleClient(transport=squiggle_transport(overrides={"games_2027": answer})) as client,
+        pytest.raises(SquiggleError, match="incomplete 2027 games"),
+    ):
+        client.games(2027)

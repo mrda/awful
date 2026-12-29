@@ -46,8 +46,25 @@ function dataUrl(path) {
   return STATIC ? `data/${path.replace(/^api\//, "")}.json` : path;
 }
 
+let dataStamp = null; // which data the server's answers come from (X-Awful-Data)
+let dataChanged = false; // it has been updated since the page loaded its seasons
+
 async function fetchJson(path) {
-  const response = await fetch(dataUrl(path), { headers: { Accept: "application/json" } });
+  let response;
+  try {
+    response = await fetch(dataUrl(path), { headers: { Accept: "application/json" } });
+  } catch {
+    throw new Error(
+      STATIC
+        ? "Couldn't reach awful. Check your connection, then try again."
+        : "Couldn't reach awful. Check that awful serve is still running, then try again.",
+    );
+  }
+  const stamp = response.headers.get("X-Awful-Data");
+  if (stamp) {
+    dataChanged ||= dataStamp !== null && stamp !== dataStamp;
+    dataStamp = stamp;
+  }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (STATIC && response.status === 404) throw new Error("That isn't in this copy of awful.");
@@ -74,8 +91,11 @@ async function api(path) {
 
 // --- routing: the year and round live in the URL (R31) ------------------------
 
+// The page's address; static hosts also serve each folder's index.html by name.
+const pagePath = () => location.pathname.replace(/\/index\.html$/, "/");
+
 function routeFromPath() {
-  const path = location.pathname;
+  const path = pagePath();
   if (!path.startsWith(BASE)) return null;
   const match = ROUTE.exec(path.slice(BASE.length));
   return match ? { year: Number(match[1]), number: Number(match[2]) } : null;
@@ -397,7 +417,9 @@ function renderRoundScore(detail) {
 }
 
 function renderRoundHead(detail) {
-  const status = detail.off_season
+  // A season for next year, seen once this year's is over (R5).
+  const thisYear = Number(new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", year: "numeric" }).format(new Date()));
+  const status = detail.year > thisYear
     ? "next season"
     : detail.played === detail.total
       ? "all played"
@@ -918,12 +940,19 @@ let tipsData = null; // api/tips, shaped like round games so combine() can use t
 let tipsLoading = null;
 
 function allTips() {
-  tipsLoading ??= api("api/tips")
-    .then((body) => (tipsData = shapeTips(body)))
-    .catch((error) => {
-      tipsLoading = null;
-      throw error;
-    });
+  if (!tipsLoading) {
+    const loading = api("api/tips")
+      .then((body) => {
+        const tips = shapeTips(body);
+        if (tipsLoading === loading) tipsData = tips; // unless the data has changed since
+        return tips;
+      })
+      .catch((error) => {
+        if (tipsLoading === loading) tipsLoading = null;
+        throw error;
+      });
+    tipsLoading = loading;
+  }
   return tipsLoading;
 }
 
@@ -1486,7 +1515,6 @@ function missingOdds(timing) {
 function openStreak() {
   const detail = state.view;
   if (!detail) return; // still loading
-  if (!detail) return;
   const games = streakGames(detail);
   const short = `$${state.shortPrice.toFixed(2)}`;
   $("streak-label").textContent = `${detail.name}, ${detail.year} · ${plural(games.length, "game")}`;
@@ -1686,7 +1714,12 @@ async function showTeamResults() {
     "Each round's game, awful's tip and the ladder after it",
     custom ? weightsChip() : "",
   );
+  const clearSummary = () => { // the last season's, which isn't this one's
+    $("team-results-stat").hidden = true;
+    $("team-results-note").textContent = "";
+  };
   if (!(teamResultsData.get(year)?.rows)) {
+    clearSummary();
     body.replaceChildren(h("p", { class: "ladder-loading" }, "Turning back the fixture…"));
   }
   try {
@@ -1715,6 +1748,7 @@ async function showTeamResults() {
     ].filter(Boolean).join(" ");
   } catch (error) {
     if (request !== teamResultsRequest) return;
+    clearSummary();
     body.replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
@@ -1916,14 +1950,18 @@ document.addEventListener("keydown", (event) => {
 const KONAMI = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
 const crowsDialog = $("crows-dialog");
 let konamiAt = 0; // how much of the code has been typed
+let konamiRound = null; // the round showing when it began: its arrows change rounds too
 
 document.addEventListener("keydown", (event) => {
   // Arrow keys in a field change it (the season and round lists): leave those alone.
   if (event.target.closest?.("input, select, textarea") || document.querySelector("dialog[open]") || !menu.hidden) return;
   const key = event.key.toLowerCase();
   konamiAt = key === KONAMI[konamiAt] ? konamiAt + 1 : key === KONAMI[0] ? 1 : 0;
+  if (konamiAt === 1) konamiRound = { year: state.year, number: state.number };
   if (konamiAt < KONAMI.length) return;
   konamiAt = 0;
+  const { year, number } = konamiRound;
+  if (number !== null && (state.year !== year || state.number !== number)) go(year, number);
   $("crows-crow").src ||= `${BASE}static/crow.jpg`; // fetched the first time only
   crowsDialog.showModal();
   startStreamers();
@@ -2086,6 +2124,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
   showLoading();
   try {
     const detail = await api(`api/rounds/${year}/${number}`);
+    if (dataChanged) await refreshData();
     await sleep(hold - (performance.now() - loadingSince));
     if (state.year !== year || state.number !== number) return; // moved on meanwhile
     state.detail = detail;
@@ -2106,19 +2145,34 @@ function defaultRoute() {
   return { year: latest.year, number: openingRound(latest.year) ?? 1 };
 }
 
+async function loadSeasons() {
+  const body = await api("api/seasons");
+  state.seasons = body.seasons;
+  $("team-results-open").disabled = !state.seasons.length;
+  state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
+  state.saved = body.weights ?? null;
+  state.rules = body.consensus ?? null;
+  state.odds = Boolean(body.odds);
+  state.shortPrice = body.short_price ?? SHORT_PRICE;
+  state.weights = loadWeights();
+  showWeightsButton();
+}
+
+// After awful update (or new odds or weights) with the page open: forget everything kept
+// from the old data, so the pop-ups and drop-downs agree with the round.
+async function refreshData() {
+  resultsData = null;
+  tipsData = null;
+  tipsLoading = null;
+  teamResultsData.clear();
+  await loadSeasons();
+  dataChanged = false; // last, so a failure tries again
+}
+
 async function start() {
   showLoading();
   try {
-    const body = await api("api/seasons");
-    state.seasons = body.seasons;
-    $("team-results-open").disabled = !state.seasons.length;
-    state.defaultRound = body.default ? { year: body.default.year, number: body.default.number } : null;
-    state.saved = body.weights ?? null;
-    state.rules = body.consensus ?? null;
-    state.odds = Boolean(body.odds);
-    state.shortPrice = body.short_price ?? SHORT_PRICE;
-    state.weights = loadWeights();
-    showWeightsButton();
+    await loadSeasons();
     if (STATIC) {
       const build = await api("api/build").catch(() => null); // only a nicety
       state.built = build?.built ? new Date(build.built) : null;
@@ -2141,7 +2195,7 @@ async function start() {
     return;
   }
   const route = routeFromPath();
-  if (STATIC && location.pathname !== BASE && !hasRound(route)) {
+  if (STATIC && pagePath() !== BASE && !hasRound(route)) {
     showNotFound(); // GitHub Pages sends 404.html for any address it doesn't have
     return;
   }
@@ -2182,8 +2236,9 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("popstate", () => {
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close(); // it's about the round being left
   const route = routeFromPath();
-  if (STATIC && !hasRound(route) && location.pathname !== BASE) showNotFound();
+  if (STATIC && !hasRound(route) && pagePath() !== BASE) showNotFound();
   else if (route && seasonFor(route.year)) go(route.year, route.number, { replace: true });
 });
 
