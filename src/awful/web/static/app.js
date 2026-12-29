@@ -1408,18 +1408,32 @@ function resultsTable(data) {
       badge(top.team),
     );
   };
+  // The best anyone tipped that season (R55): undefined in the total row, null if unknown.
+  const bestTipping = (percentage) => {
+    if (percentage === undefined) return null;
+    return percentage === null ? "–" : `${percentage.toFixed(1)}%`;
+  };
   const row = (label, s, extra = {}, colour = grade(s.percentage), top = s.top) =>
     h(
       "tr",
       extra,
       h("td", {}, ...label),
       h("td", { class: "top-cell" }, top === undefined ? null : topBadge(top)),
-      h("td", {}, s.correct.toLocaleString("en-AU")),
-      h("td", {}, s.games.toLocaleString("en-AU")),
-      h("td", { class: "pct" }, `${s.percentage.toFixed(1)}%`),
+      h(
+        "td",
+        { class: "tipped-cell" },
+        h(
+          "span",
+          { class: "tipped" },
+          h("span", { class: "tally" }, `${s.correct.toLocaleString("en-AU")} / ${s.games.toLocaleString("en-AU")}`),
+          " ",
+          h("span", { class: "pct" }, `${s.percentage.toFixed(1)}%`),
+        ),
+      ),
+      h("td", { class: "best-tipping" }, bestTipping(s.best_tipping)),
       h("td", { class: "bar-cell" }, bar(s.percentage, colour)),
     );
-  const labels = ["Season", "Best Team", "Correct", "Games", "%", ""];
+  const labels = ["Season", "Best Team", "awful", "Best Tipper", ""];
   return h(
     "table",
     { class: "ladder-table results-table" },
@@ -1441,6 +1455,7 @@ function resultsTable(data) {
 
 const RESULTS_LABEL = $("results-label").textContent;
 const RESULTS_NOTE = $("results-note").textContent;
+const BEST_TIPPER_NOTE = "Best Tipper is the best tipping record we could find for the season, so it's approximate.";
 
 // --- Streak -----------------------------------------------------------------------
 
@@ -1582,9 +1597,10 @@ async function openResults() {
   const { weights } = state;
   const custom = Boolean(weights);
   $("results-label").replaceChildren(RESULTS_LABEL, custom ? weightsChip() : "");
-  $("results-note").textContent = custom
+  const note = custom
     ? "Home-and-away games, tipped with your weights. Draws count as correct."
     : RESULTS_NOTE;
+  $("results-note").textContent = `${note} ${BEST_TIPPER_NOTE}`;
   if (!resultsData || custom) {
     $("results-body").replaceChildren(h("p", { class: "ladder-loading" }, "Counting the ticks…"));
   }

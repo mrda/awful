@@ -685,3 +685,22 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 338. There's a small bug I just saw: For games in the future where there is a bye, the grammar is incorrect. For example Round 15, 2027. It hasn't happened yet, but it says, "Teams that didn't play this round: Essendon, Hawthorn, Melbourne, Western Bulldogs". It should say "Teams that won't play this round: Essendon, Hawthorn, Melbourne, Western Bulldogs".
 
 339. Review https://www.abc.net.au/news/2025-08-31/computers-algorithms-afl-tipping-random-outcomes/105716120 Is there are ideas here about how we can build another prediction engine?
+
+340. Let's add a table to our database which details best-in-class winning tip prediction percentage against year. I've gathered this data from google searches.
+
+2017 76%
+2018 76.8%
+2019 78%
+2020 79%
+2021 79%
+2022 78%
+2023 79%
+2024 77%
+2025 79.7%
+2026 74.8%
+
+341. Let's display this data on the "awful's tipping record" pop-up as a new column before the bar graph. To neaten things up, let's compress the existing results, i.e. for 2026 let's do "150 / 207 72.5 %" as a single column.
+
+342. Let's add this to the CLI as well.
+
+343. I just noticed when running 'awful results' that the worst season is not displayed in red. i.e. 2022 is in green, so 2017 should be in read because that is the lowest percentage

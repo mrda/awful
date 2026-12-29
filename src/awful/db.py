@@ -13,7 +13,7 @@ from pathlib import Path
 from awful.squiggle import Game, Team
 from awful.venues import ALIASES, canonical
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _SCHEMA_V1 = """
 CREATE TABLE teams (
@@ -89,6 +89,35 @@ ALTER TABLE games ADD COLUMN agoals INTEGER;
 ALTER TABLE games ADD COLUMN abehinds INTEGER;
 """
 
+# The best tipping percentage anyone managed each season, to compare awful with (SPEC R55).
+# Gathered by hand from web searches, so approximate. Correct or add a season with a new
+# migration: databases that have had this one won't run it again.
+_SCHEMA_V6 = """
+CREATE TABLE best_tipping (
+    year        INTEGER PRIMARY KEY,
+    percentage  REAL NOT NULL CHECK (percentage BETWEEN 0 AND 100)
+);
+"""
+_BEST_TIPPING = {
+    2017: 76.0,
+    2018: 76.8,
+    2019: 78.0,
+    2020: 79.0,
+    2021: 79.0,
+    2022: 78.0,
+    2023: 79.0,
+    2024: 77.0,
+    2025: 79.7,
+    2026: 74.8,
+}
+
+
+def _add_best_tipping(conn: sqlite3.Connection) -> None:
+    run_script(conn, _SCHEMA_V6)
+    conn.executemany(
+        "INSERT INTO best_tipping (year, percentage) VALUES (?, ?)", _BEST_TIPPING.items()
+    )
+
 
 def run_script(conn: sqlite3.Connection, script: str) -> None:
     """Run each statement of `script` in the caller's transaction (executescript would
@@ -104,6 +133,7 @@ _MIGRATIONS = {
     3: lambda conn: conn.execute(_SCHEMA_V3),
     4: lambda conn: run_script(conn, _SCHEMA_V4),
     5: lambda conn: run_script(conn, _SCHEMA_V5),
+    6: _add_best_tipping,
 }
 
 
@@ -339,6 +369,12 @@ def season_games(conn: sqlite3.Connection, year: int) -> list[Game]:
 def teams(conn: sqlite3.Connection) -> list[Team]:
     rows = conn.execute("SELECT * FROM teams ORDER BY name").fetchall()
     return [Team(r["id"], r["name"], r["abbrev"], r["debut"], r["retirement"]) for r in rows]
+
+
+def best_tipping(conn: sqlite3.Connection) -> dict[int, float]:
+    """The best tipping percentage anyone managed, by season, oldest first (SPEC R55)."""
+    rows = conn.execute("SELECT year, percentage FROM best_tipping ORDER BY year")
+    return {r["year"]: r["percentage"] for r in rows}
 
 
 def is_season_complete(conn: sqlite3.Connection, year: int) -> bool:

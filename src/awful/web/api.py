@@ -279,8 +279,11 @@ def results(conn: sqlite3.Connection, engines: list[Engine] | None = None) -> di
 
     seasons = season_results(conn, engines)
     overall = total(seasons)
+    best = db.best_tipping(conn)  # the best anyone tipped (R55); None if we don't know
     return {
-        "seasons": [{**row(r), "top": top(r.year)} for r in seasons],
+        "seasons": [
+            {**row(r), "top": top(r.year), "best_tipping": best.get(r.year)} for r in seasons
+        ],
         "total": None
         if overall is None
         else {k: v for k, v in row(overall).items() if k != "year"},

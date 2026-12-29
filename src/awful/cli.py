@@ -571,11 +571,13 @@ def results_command(ctx: typer.Context) -> None:
     """Show how often awful tipped the winner, season by season.
 
     Counts the consensus tip in every played home-and-away game of each stored season,
-    with the weights in force at the time. Draws count as correct.
+    with the weights in force at the time. Draws count as correct. Best Tipper is the
+    best tipping record we could find for each season, to compare awful with.
     """
     with _open(ctx) as conn, console.status("Scoring awful's tips…"):
         seasons = season_results(conn)
-    console.print(results_view(seasons, total(seasons), console))
+        best = db.best_tipping(conn)
+    console.print(results_view(seasons, total(seasons), best, console))
 
 
 engines_app = typer.Typer(

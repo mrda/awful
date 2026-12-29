@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, known, store
+from rich.console import Console
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
@@ -17,6 +18,7 @@ from awful.cli import app
 from awful.engines import Engine, Prediction
 from awful.evaluation import CONSENSUS, evaluate
 from awful.ladder import ladder
+from awful.render import results_view
 from awful.results import SeasonResult, season_results, total
 from awful.static import build
 from awful.web import api
@@ -127,10 +129,26 @@ def test_awful_results(conn, tmp_path, home_then_away, monkeypatch):
     assert result.exit_code == 0, result.output
     lines = result.output.splitlines()
     assert "awful's tipping record" in lines[0]
-    assert any(line.split()[:5] == ["2026", "so", "far", "1", "1"] for line in lines)
-    assert any(line.split()[:4] == ["2025", "4", "4", "100.0%"] for line in lines)
-    assert any(line.split()[:4] == ["All", "5", "5", "100.0%"] for line in lines)
+    assert any(line.split()[:5] == ["2026", "so", "far", "1", "/"] for line in lines)
+    assert any(line.split()[:6] == ["2025", "4", "/", "4", "100.0%", "79.7%"] for line in lines)
+    assert any(line.split()[:5] == ["All", "5", "/", "5", "100.0%"] for line in lines)
     assert "Draws count as correct" in result.output
+
+
+def test_awful_results_colours_the_best_and_worst_seasons():
+    results = [
+        SeasonResult(2027, 1, 10, in_progress=True),  # lowest, but not finished
+        SeasonResult(2026, 7, 10, in_progress=False),
+        SeasonResult(2025, 8, 10, in_progress=False),
+        SeasonResult(2024, 6, 10, in_progress=False),
+    ]
+    console = Console(width=90, force_terminal=True, color_system="standard")
+    with console.capture() as capture:
+        console.print(results_view(results, total(results), {}, console))
+    text = capture.get()
+    green, red = "\x1b[1;32m", "\x1b[1;31m"
+    assert f"{green}80.0%" in text and f"{red}60.0%" in text
+    assert text.count(green) == text.count(red) == 1
 
 
 def test_awful_results_with_nothing_played(tmp_path):
@@ -152,6 +170,7 @@ def _with_engines(real, *classes):
 def test_api_results(conn, home_then_away):
     body = api.results(conn, [Home(conn), Away(conn)])
     tops = [s.pop("top") for s in body["seasons"]]
+    assert [s.pop("best_tipping") for s in body["seasons"]] == [74.8, 79.7]  # R55
     assert body["seasons"] == [
         {"year": 2026, "correct": 1, "games": 1, "percentage": 100.0, "in_progress": True},
         {"year": 2025, "correct": 4, "games": 4, "percentage": 100.0, "in_progress": False},
@@ -254,7 +273,26 @@ def test_awful_results_shows_a_season_in_progress(mid_season):
     result = runner.invoke(app, ["--db", str(path), "results"], env={"COLUMNS": "90"})
     assert result.exit_code == 0, result.output
     row = next(line.split() for line in result.output.splitlines() if line.startswith("2027"))
-    assert row[:5] == ["2027", "so", "far", str(latest.correct), "13"]
+    assert row[:6] == ["2027", "so", "far", str(latest.correct), "/", "13"]
+    assert row[7] == "–"  # no best tipper known yet (R55)
+
+
+def test_awful_results_fits_a_narrow_terminal(mid_season):
+    """The bars go first, then the longer heading; the figures always stay."""
+    _, path = mid_season
+
+    def table(width):
+        result = runner.invoke(app, ["--db", str(path), "results"], env={"COLUMNS": str(width)})
+        lines = result.output.splitlines()
+        rows = [n for n in lines if n.startswith(("Season", "2026"))]
+        assert all(len(n.rstrip()) <= width for n in rows)
+        return rows
+
+    wide, medium, narrow = table(80), table(50), table(36)
+    assert "Best Tipper" in wide[0] and "━" in wide[1]
+    assert "Best Tipper" in medium[0] and "━" not in medium[1]
+    assert "Best Tipper" not in narrow[0] and "Best" in narrow[0]
+    assert "74.8%" in wide[1] and "74.8%" in medium[1] and "74.8%" in narrow[1]
 
 
 def test_web_shows_a_season_in_progress(mid_season, tmp_path):
@@ -266,6 +304,7 @@ def test_web_shows_a_season_in_progress(mid_season, tmp_path):
         "games": 13,
         "percentage": round(latest.percentage, 1),
         "in_progress": True,
+        "best_tipping": None,  # not known yet (R55)
     }
     leader = ladder(conn, 2027)[0]  # on top so far
     served = TestClient(create_app(path)).get("/api/results").json()

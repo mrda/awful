@@ -182,3 +182,24 @@ def test_a_failed_migration_leaves_the_database_as_it_was(tmp_path, monkeypatch)
     assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
     assert db.is_empty(conn)
     conn.close()
+
+
+def test_best_tipping_has_every_season(conn):
+    best = db.best_tipping(conn)
+    assert list(best) == list(range(2017, 2027))
+    assert (best[2017], best[2018], best[2025], best[2026]) == (76.0, 76.8, 79.7, 74.8)
+
+
+def test_migration_adds_best_tipping_to_an_existing_database(tmp_path):
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    for version in range(1, 6):
+        db._MIGRATIONS[version](old)
+    old.execute("INSERT INTO meta (key, value) VALUES ('last_sync', 'kept')")
+    old.execute("PRAGMA user_version = 5")
+    old.commit()
+    old.close()
+
+    conn = db.connect(path)
+    assert len(db.best_tipping(conn)) == 10
+    assert db.get_meta(conn, "last_sync") == "kept"

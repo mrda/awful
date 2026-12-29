@@ -716,31 +716,32 @@ Rd  Home              Away                   Score                  Tip         
 
 ### See awful's tipping record
 
-`awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct.
+`awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct. Best Tipper is the best tipping percentage we could find for each season, gathered by hand from web searches, so it's approximate.
 
 ```
 $ awful results
 awful's tipping record   home-and-away games
 
-Season  Correct  Games      %
-2026        151    207  72.9%  ━━━━━━━━━━━━━━━─────
-2025        153    207  73.9%  ━━━━━━━━━━━━━━━─────
-2024        137    207  66.2%  ━━━━━━━━━━━━━───────
-2023        144    207  69.6%  ━━━━━━━━━━━━━━──────
-2022        148    198  74.7%  ━━━━━━━━━━━━━━━─────
-2021        135    198  68.2%  ━━━━━━━━━━━━━━──────
-2020        110    153  71.9%  ━━━━━━━━━━━━━━──────
-2019        137    198  69.2%  ━━━━━━━━━━━━━━──────
-2018        137    198  69.2%  ━━━━━━━━━━━━━━──────
-2017        129    198  65.2%  ━━━━━━━━━━━━━───────
+Season                 awful  Best Tipper
+2026        150 / 207  72.5%        74.8%  ━━━━━━━━━━━━━━──────
+2025        155 / 207  74.9%        79.7%  ━━━━━━━━━━━━━━━─────
+2024        136 / 207  65.7%        77.0%  ━━━━━━━━━━━━━───────
+2023        147 / 207  71.0%        79.0%  ━━━━━━━━━━━━━━──────
+2022        151 / 198  76.3%        78.0%  ━━━━━━━━━━━━━━━─────
+2021        135 / 198  68.2%        79.0%  ━━━━━━━━━━━━━━──────
+2020        112 / 153  73.2%        79.0%  ━━━━━━━━━━━━━━━─────
+2019        137 / 198  69.2%        78.0%  ━━━━━━━━━━━━━━──────
+2018        140 / 198  70.7%        76.8%  ━━━━━━━━━━━━━━──────
+2017        126 / 198  63.6%        76.0%  ━━━━━━━━━━━━━───────
 
-All       1,381  1,971  70.1%  ━━━━━━━━━━━━━━──────
+All     1,389 / 1,971  70.5%               ━━━━━━━━━━━━━━──────
 
 Each round counts the consensus tip awful showed at the time, with the weights
-in force then. Draws count as correct.
+in force then. Draws count as correct. Best Tipper is the best tipping record we
+could find for the season, so it's approximate.
 ```
 
-On the web page, the **Results** button (beside **Ladder**) shows the same table.
+On the web page, **Tipping Results** in the menu shows the same table.
 
 ### See how the engines have done
 

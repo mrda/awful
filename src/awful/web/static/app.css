@@ -639,7 +639,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ladder-table.results-table .so-far { margin-left: 0.4rem; color: var(--muted); font-weight: 400; font-size: 0.85em; }
 .ladder-table.results-table .is-best .pct { color: var(--good); font-weight: 800; }
 .ladder-table.results-table .is-worst .pct { color: var(--fire); font-weight: 800; }
-.ladder-table.results-table .pct { font-weight: 700; }
+.ladder-table.results-table .pct { display: inline-block; min-width: 3.9em; font-weight: 700; }
+.ladder-table.results-table .tipped-cell { white-space: nowrap; }
+.ladder-table.results-table .tally { color: var(--muted); font-weight: 400; }
+.ladder-table.results-table .best-tipping { font-weight: 600; }
 .ladder-table.results-table .bar-cell { width: 34%; padding-left: 0.9rem; }
 .results-bar { height: 0.55rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .results-bar span {
@@ -1543,8 +1546,11 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .ladder-table .team-name-short { display: inline; }
   .results-table .bar-cell { width: 24%; padding-left: 0.5rem; }
   .results-table .top-team .badge { width: 1.4rem; height: 1.4rem; }
-  /* Room for the bars: the games played can be read from the desktop table. */
-  .ladder-table.results-table th:nth-child(4), .ladder-table.results-table td:nth-child(4) { display: none; }
+  .results-table .top-team::after { max-width: 10rem; } /* or the hidden tip widens the pop-up */
+  /* Room for the bars: the count goes under the percentage. */
+  .ladder-table.results-table .tipped-cell { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+  .results-table .tipped { display: flex; flex-direction: column-reverse; line-height: 1.25; }
+  .ladder-table.results-table .tally { font-size: 0.75rem; }
   .ladder-table.results-table .so-far { display: block; margin: 0.1rem 0 0; font-size: 0.75rem; line-height: 1; }
   .masthead-bar { padding-right: 1rem; gap: 0.5rem; }
   .masthead-bar .brand { padding: 1rem 0 1rem 1rem; gap: 0.6rem; min-width: 0; }
@@ -1572,6 +1578,11 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* The narrowest phones have no room for the tipping record's bars. */
+@media (max-width: 350px) {
+  .ladder-table.results-table th:last-child, .ladder-table.results-table .bar-cell { display: none; }
 }
 
 /* Team Results (R51): one team's season, round by round. */

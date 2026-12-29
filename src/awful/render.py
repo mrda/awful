@@ -1031,9 +1031,13 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
 
 
 def results_view(
-    results: list[SeasonResult], overall: SeasonResult | None, console: Console
+    results: list[SeasonResult],
+    overall: SeasonResult | None,
+    best_tipping: dict[int, float],
+    console: Console,
 ) -> RenderableType:
-    """awful's tipping record, season by season (`awful results`, SPEC R44)."""
+    """awful's tipping record, season by season (`awful results`, SPEC R44), beside the
+    best anyone tipped each season (`best_tipping`, percentages by year, R55)."""
     title = Text("awful's tipping record", style=f"bold {ACCENT}")
     title.append("   home-and-away games", style="dim")
     if not results or overall is None:
@@ -1045,46 +1049,68 @@ def results_view(
                 style="dim",
             ),
         )
-    best = max(r.percentage for r in results)
-    for bars in (True, False):
-        table = _results_table(results, overall, best, bars)
+    # In a narrow terminal the bars go first, then the longer heading.
+    for bars, heading in ((True, "Best Tipper"), (False, "Best Tipper"), (False, "Best")):
+        table = _results_table(results, overall, best_tipping, heading, bars)
         if _fits(console, table):
             break
     note = Text(
         "Each round counts the consensus tip awful showed at the time, with the weights in "
-        "force then. Draws count as correct.",
+        f"force then. Draws count as correct. {heading} is the best tipping record we could "
+        "find for the season, so it's approximate.",
         style="dim",
     )
     return Group(title, Text(), table, Text(), note)
 
 
 def _results_table(
-    results: list[SeasonResult], overall: SeasonResult, best: float, bars: bool
+    results: list[SeasonResult],
+    overall: SeasonResult,
+    best_tipping: dict[int, float],
+    heading: str,
+    bars: bool,
 ) -> Table:
     table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
     table.add_column("Season", no_wrap=True)
-    for header in ("Correct", "Games", "%"):
-        table.add_column(header, justify="right", no_wrap=True)
+    table.add_column("awful", justify="right", no_wrap=True)
+    table.add_column(heading, justify="right", no_wrap=True)
     if bars:
         table.add_column("", no_wrap=True)
+
+    # The best season is green and the worst red, as on the web. A season still being played
+    # can be the best so far, but isn't called the worst.
+    best = max(r.percentage for r in results)
+    worst = min((r.percentage for r in results if not r.in_progress), default=None)
+
+    def style(r: SeasonResult) -> str:
+        if r.percentage == best:
+            return f"bold {GOOD}"
+        if not r.in_progress and r.percentage == worst:
+            return f"bold {BAD}"
+        return "bold"
+
+    def tipped(r: SeasonResult, style: str) -> Text:
+        """Correct tips, games and percentage together, e.g. "150 / 207  72.5%"."""
+        return Text.assemble(
+            (f"{r.correct:,} / {r.games:,}", "dim"), "  ", (f"{r.percentage:.1f}%", style)
+        )
+
     for r in results:
         season = Text(str(r.year), style="bold")
         if r.in_progress:
             season.append(" so far", style="dim")
-        pct = Text(f"{r.percentage:.1f}%", style=f"bold {GOOD}" if r.percentage == best else "")
+        top = best_tipping.get(r.year)
         table.add_row(
             season,
-            str(r.correct),
-            str(r.games),
-            pct,
+            tipped(r, style(r)),
+            Text("–", style="dim") if top is None else f"{top:.1f}%",
             *([_bar(r.percentage / 100)] if bars else []),
         )
     table.add_row()
     table.add_row(
         Text("All", style="bold"),
-        Text(f"{overall.correct:,}", style="bold"),
-        Text(f"{overall.games:,}", style="bold"),
-        Text(f"{overall.percentage:.1f}%", style="bold"),
+        tipped(overall, "bold"),
+        "",
         *([_bar(overall.percentage / 100)] if bars else []),
     )
     return table
