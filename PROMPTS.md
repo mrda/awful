@@ -704,3 +704,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 342. Let's add this to the CLI as well.
 
 343. I just noticed when running 'awful results' that the worst season is not displayed in red. i.e. 2022 is in green, so 2017 should be in read because that is the lowest percentage
+
+344. Bump the version as well. No push.
