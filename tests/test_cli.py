@@ -552,3 +552,32 @@ def test_static_reports_a_damaged_database(tmp_path):
     result = runner.invoke(app, ["--db", str(path), "static", str(tmp_path / "site")])
     assert result.exit_code == 1
     assert "couldn't be read" in result.output
+
+
+def test_read_only_and_locked_databases_fail_clearly(squiggle, monkeypatch):
+    runner.invoke(app, ["update"])
+    connect = db.connect
+
+    def read_only(path):
+        conn = connect(path)
+        conn.execute("PRAGMA query_only = ON")
+        return conn
+
+    monkeypatch.setattr(db, "connect", read_only)
+    for args in (["consensus", "set", "Ladder=50"], ["consensus", "reset"]):
+        result = runner.invoke(app, args)
+        assert result.exit_code == 1 and isinstance(result.exception, SystemExit)
+        assert "Couldn't use the database" in result.output and "readonly" in result.output
+
+
+def test_damaged_pages_fail_clearly(squiggle, tmp_path):
+    runner.invoke(app, ["update"])
+    path = default_db_path()
+    size = path.stat().st_size
+    with path.open("r+b") as f:
+        f.seek(4096)  # the first page, with the schema, stays good
+        f.write(b"\xff" * (size - 4096))
+    for args in ([], ["round", "2026", "1"], ["static", str(tmp_path / "site")]):
+        result = runner.invoke(app, args)
+        assert result.exit_code == 1 and isinstance(result.exception, SystemExit), args
+        assert "Couldn't use the database" in result.output

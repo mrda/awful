@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from awful.engines import Prediction, consensus
-from awful.rounds import Round
+from awful.rounds import Round, dates_unconfirmed
 from awful.squiggle import Game, Team
 from awful.venues import zone
 
@@ -114,6 +114,7 @@ class GameInfo:
     consensus: Tip | None
     consensus_support: float | None
     engines: list[EngineLine]  # [] when the game has no predictions
+    confirmed: bool = True  # False while the start is only a placeholder
 
 
 @dataclass(frozen=True)
@@ -167,8 +168,10 @@ def round_info(
     names = list(engine_names or [])
     if weights is not None and names:
         names = sorted(names, key=lambda name: -weights.get(name, 0.0))
+    confirmed = not dates_unconfirmed(rnd.games)
     games = [
-        _game_info(game, predictions.get(game.id, {}), names, weights, teams) for game in rnd.games
+        _game_info(game, predictions.get(game.id, {}), names, weights, teams, confirmed=confirmed)
+        for game in rnd.games
     ]
     return RoundInfo(
         year=rnd.year,
@@ -178,7 +181,7 @@ def round_info(
         engine_names=names,
         weights=weights,
         tally=_tally(games, names),
-        span=_span(rnd.games),
+        span=_span(rnd.games) if confirmed else "dates to be confirmed",
         played=sum(g.is_complete for g in rnd.games),
         total=len(rnd.games),
         off_season=rnd.off_season,
@@ -227,6 +230,8 @@ def _game_info(
     names: list[str],
     weights: dict[str, float] | None,
     teams: dict[int, Team],
+    *,
+    confirmed: bool = True,
 ) -> GameInfo:
     combined = consensus(game.hteam_id, tips, weights) if game.hteam_id is not None else None
     support = combined.support if combined is not None and combined.engines > 1 else None
@@ -241,8 +246,8 @@ def _game_info(
     return GameInfo(
         game=game,
         status=status(game),
-        day=day_label(game),
-        time=time_label(game),
+        day=day_label(game) if confirmed else "Date to be confirmed",
+        time=time_label(game) if confirmed else "TBC",
         home=_team_info(teams, game.hteam_id),
         away=_team_info(teams, game.ateam_id),
         winner=_team_info(teams, game.winner_id),
@@ -251,6 +256,7 @@ def _game_info(
         consensus=consensus_tip,
         consensus_support=support,
         engines=engines,
+        confirmed=confirmed,
     )
 
 

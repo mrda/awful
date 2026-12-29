@@ -535,3 +535,32 @@ def test_history_isnt_marked_imported_until_the_games_are_all_there(conn, odds_c
 def test_an_import_of_nothing_is_done_again(odds_conn):
     odds.set_meta(odds_conn, "history_imported", "2026-04-01")  # as older versions left it
     assert not odds.history_imported(odds_conn)
+
+
+def test_update_odds_says_when_no_game_is_in_the_fixture(monkeypatch, game_db, stored):
+    missing = game(2099, 1, ANTS, BEES)  # bookmakers have it, the stored fixture doesn't
+    monkeypatch.setattr(odds, "download_history", lambda: spreadsheet([]))
+    monkeypatch.setenv(odds.API_KEY_ENV_VAR, "secret")
+    monkeypatch.setattr(odds, "fetch_live", lambda key: ([event(missing)], "497"))
+    result = runner.invoke(app, ["--db", str(game_db), "update-odds"], env={"COLUMNS": "200"})
+    assert result.exit_code == 0, result.output
+    assert "1 game with odds isn't in the fixture yet" in result.output
+    assert "Run awful update" in result.output and "497 credits left" in result.output
+    assert "No upcoming games have odds" not in result.output
+
+
+def test_update_odds_on_an_older_database_says_to_update(monkeypatch, conn, game_db, stored):
+    conn.execute(f"PRAGMA user_version = {db.SCHEMA_VERSION - 1}")
+    monkeypatch.setattr(odds, "download_history", lambda: pytest.fail("shouldn't get this far"))
+    result = runner.invoke(app, ["--db", str(game_db), "update-odds"])
+    assert result.exit_code == 1
+    assert "older awful" in result.output and "awful update" in result.output
+
+
+def test_consensus_set_says_when_it_drops_tipping_odds(conn, game_db, stored):
+    db.set_engine_weights(conn, {"Tipping Odds": 7, "Ladder": 93})  # and no odds files now
+    args = ["--db", str(game_db), "consensus", "set", "Elo=20"]
+    first = runner.invoke(app, args, env={"COLUMNS": "200"})
+    assert first.exit_code == 0, first.output
+    assert "Tipping Odds' saved 7% was dropped" in first.output
+    assert "was dropped" not in runner.invoke(app, args, env={"COLUMNS": "200"}).output

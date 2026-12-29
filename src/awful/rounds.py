@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from awful import db
 from awful.config import MELBOURNE
 from awful.squiggle import Game
+from awful.venues import zone
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,19 @@ def get_round(conn: sqlite3.Connection, year: int, number: int) -> Round | None:
     if not games:
         return None
     return Round(year, number, games[0].roundname, games)
+
+
+def dates_unconfirmed(games: list[Game]) -> bool:
+    """Whether a round's start times are only placeholders.
+
+    Until the AFL sets a round's dates, Squiggle gives every game in it the same day at
+    noon, ground time, with nothing to say so. No real round has ever looked like that.
+    """
+    if len(games) < 2 or any(g.complete for g in games):
+        return False
+    starts = [g.start.astimezone(zone(g.venue)) for g in games]
+    noon = all((s.hour, s.minute) == (12, 0) for s in starts)
+    return noon and len({s.date() for s in starts}) == 1
 
 
 def current_round_number(conn: sqlite3.Connection, year: int) -> int | None:

@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import datetime
 
 from awful import db
 from awful.config import MELBOURNE
 from awful.engines.base import Engine, Matchup, Prediction, register
+from awful.rounds import dates_unconfirmed, round_games
 
 # A team's first game of the season counts as coming off this many days' rest.
 SEASON_START_REST_DAYS = 10
@@ -44,7 +46,19 @@ class BreakEngine(Engine):
             "Deliberately small: rest has barely predicted results.",
         ),
         ("Level", "Equal rest gives no tip, so the other engines decide that game."),
+        ("Dates", "No tip while a round's dates are still to be confirmed."),
     )
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        super().__init__(conn)
+        self._unconfirmed: dict[tuple[int, int], bool] = {}  # by (year, round)
+
+    def unconfirmed(self, year: int, number: int) -> bool:
+        """Whether the round's dates are only placeholders, so say nothing about rest."""
+        key = (year, number)
+        if key not in self._unconfirmed:
+            self._unconfirmed[key] = dates_unconfirmed(round_games(self.conn, year, number))
+        return self._unconfirmed[key]
 
     def rest_days(self, team_id: int, matchup: Matchup) -> int:
         """Whole days (Melbourne dates) since the team's previous game this season."""
@@ -59,6 +73,8 @@ class BreakEngine(Engine):
         return (_date(matchup.start) - _date(previous[0].start)).days
 
     def predict(self, matchup: Matchup) -> Prediction | None:
+        if self.unconfirmed(matchup.year, matchup.round):
+            return None
         home = self.rest_days(matchup.home_id, matchup)
         away = self.rest_days(matchup.away_id, matchup)
         if home == away:

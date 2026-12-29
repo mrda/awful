@@ -45,6 +45,8 @@ if [[ -e "$dest" && "${1:-}" != "--force" ]] && ! is_blank; then
 fi
 
 mkdir -p "$dest_dir"
+# An interrupted write leaves a journal, which SQLite would apply to the new file.
+rm -f "$dest-journal" "$dest-wal" "$dest-shm"
 cp "$src" "$dest"
 echo "✓ Installed awful's database at $shown"
 echo "  Run awful to see the current round."

@@ -200,7 +200,12 @@ def _round_table(
                 f"{g.consensus_support:.0%}" if g.consensus_support is not None else "",
                 style="dim",
             )
-        row(_time(g.game), game=g, tip=tip, support=support)
+        row(
+            _time(g.game) if g.confirmed else Text(g.time, style="dim"),
+            game=g,
+            tip=tip,
+            support=support,
+        )
         for line in g.engines:
             engine_tip = (
                 _tip(line.tip, strong=False) if line.tip is not None else Text("–", style="dim")
@@ -208,8 +213,8 @@ def _round_table(
             label = Text(ENGINE_INDENT + line.name, style="dim")
             if line.note:
                 label.append("  ")
-                for text, short in note_parts(line.note):
-                    label.append(text, style="bold not dim" if short else "dim italic")
+                for text, short_price in note_parts(line.note):
+                    label.append(text, style="bold not dim" if short_price else "dim italic")
             row(
                 label,
                 tip=Text(ENGINE_INDENT) + engine_tip,

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import dataclasses
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, known, store
@@ -86,3 +86,16 @@ def test_ignores_games_at_or_after_kickoff(conn):
     store(conn, [g])
     # Its own result isn't "last game": both teams count as a first game (10 days), so level.
     assert BreakEngine(conn).rest_days(ANTS, Matchup.from_game(g)) == 10
+
+
+def test_no_tip_while_dates_are_placeholders(conn):
+    noon = datetime(2026, 7, 6, 2, tzinfo=UTC)  # 12pm in Melbourne
+    last = game(2026, 17, ANTS, BEES, 90, 80)
+    placeholders = [
+        dataclasses.replace(game(2026, 18, home, away), start=noon)
+        for home, away in ((ANTS, CATS), (BEES, DOGS))
+    ]
+    store(conn, [last, *placeholders])
+    matchup = Matchup.from_game(placeholders[0])
+    assert BreakEngine(conn).rest_days(ANTS, matchup) != BreakEngine(conn).rest_days(CATS, matchup)
+    assert BreakEngine(conn).predict(matchup) is None

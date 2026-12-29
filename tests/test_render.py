@@ -251,3 +251,25 @@ def test_scores_show_goals_and_behinds_with_the_dashes_lined_up():
     # Too narrow for goals and behinds: points only.
     narrow = render(Round(2026, 1, "Round 1", [first, second]), 40)
     assert "76–64" in narrow and "12.4" not in narrow
+
+
+def test_odds_notes_dont_change_how_later_games_are_drawn():
+    first = replace(played(80, 60), hteam_id=2, ateam_id=1)
+    rnd = Round(2026, 1, "Round 1", [first, replace(played(80, 60), id=2)])
+    # The first note ends in a short price, the second in a long one.
+    tips = {
+        1: {"Tipping Odds": Prediction(1, 20, note="$3.40 v $1.30")},
+        2: {"Tipping Odds": Prediction(1, 20, note="$1.30 v $3.40")},
+    }
+    wide = render(rnd, 200, tips, ["Tipping Odds"])
+    assert wide.count("GWS Giants") == 2
+    narrow = render(rnd, 60, tips, ["Tipping Odds"])
+    assert "…" not in narrow and narrow.count("ADE ✓") == 4
+
+
+def test_a_round_with_placeholder_dates_says_so():
+    noon = datetime(2026, 7, 6, 2, tzinfo=UTC)  # 12pm in Melbourne
+    games = [replace(make(noon, "M.C.G."), id=i) for i in (1, 2)]
+    text = render(Round(2026, 1, "Round 1", games), 100)
+    assert "dates to be confirmed" in text and "Date to be confirmed" in text
+    assert text.count("TBC") == 2 and "12pm" not in text

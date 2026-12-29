@@ -12,17 +12,14 @@
 #   - a database (new results or fixtures) that differs from the one the live site was
 #     built from (its hash is in the site's data/build.json), whatever the version.
 # Comparing with the live site rather than the previous commit means a failed deploy is
-# retried on the next push. The "Run workflow" button always publishes.
+# retried on the next push, whatever that push changes (so don't filter pushes by path).
+# The "Run workflow" button always publishes.
 
 name: Publish the static site
 
 on:
   push:
     branches: [main]
-    paths:
-      - data/awful.db
-      - pyproject.toml
-      - .github/workflows/pages.yml
   workflow_dispatch: # the "Run workflow" button: always publishes
 
 permissions:

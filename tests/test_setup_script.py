@@ -61,3 +61,16 @@ def test_leaves_an_unreadable_file_alone():
     default_db_path().write_text("not a database")
     assert "leaving it alone" in setup()
     assert default_db_path().read_text() == "not a database"
+
+
+def test_force_drops_an_interrupted_write():
+    conn = db.connect(default_db_path())
+    store(conn, [game(2026, 1, ANTS, BEES, 90, 60)])
+    conn.commit()
+    conn.close()
+    leftovers = [Path(f"{default_db_path()}{end}") for end in ("-journal", "-wal", "-shm")]
+    for path in leftovers:
+        path.write_text("half a write")
+    setup("--force")
+    assert installed()
+    assert not any(path.exists() for path in leftovers)

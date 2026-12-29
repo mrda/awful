@@ -9,7 +9,13 @@ from builders import ANTS, BEES, CATS, DOGS, game, known, store
 from conftest import load_fixture
 
 from awful import db
-from awful.rounds import current_round_number, first_round_number, get_round, round_to_show
+from awful.rounds import (
+    current_round_number,
+    dates_unconfirmed,
+    first_round_number,
+    get_round,
+    round_to_show,
+)
 from awful.squiggle import Game
 
 
@@ -104,3 +110,13 @@ def test_real_off_season_shows_2027_round_one(conn):
     assert (rnd.year, rnd.number, rnd.name, rnd.off_season) == (2027, 1, "Round 1", True)
     assert len(rnd.games) == 9
     assert [g.start for g in rnd.games] == sorted(g.start for g in rnd.games)
+
+
+def test_placeholder_dates():
+    # The bundled 2027 fixture: Squiggle has real times up to Round 16.
+    games = [Game.from_api(g) for g in load_fixture("games_2027")["games"]]
+    by_round = {n: [g for g in games if g.round == n and not g.is_final] for n in range(1, 25)}
+    assert [n for n, r in by_round.items() if dates_unconfirmed(r)] == list(range(17, 25))
+    assert not dates_unconfirmed(by_round[17][:1])  # one game alone may well be at noon
+    started = [dataclasses.replace(by_round[17][0], complete=50), *by_round[17][1:]]
+    assert not dates_unconfirmed(started)

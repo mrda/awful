@@ -14,7 +14,7 @@ const STATIC = document.querySelector('meta[name="awful-data"]')?.content === "s
 const BASE = new URL(document.baseURI).pathname.replace(/\/?$/, "/");
 const ROUTE = /^(\d{4})\/(\d+)\/?$/;
 
-const state = { seasons: [], year: null, number: null, detail: null, built: null };
+const state = { seasons: [], year: null, number: null, detail: null, explanations: null, built: null };
 
 // --- small helpers ----------------------------------------------------------
 
@@ -197,6 +197,8 @@ function showNotFound() {
   showAlert("", null);
   $("alert").hidden = true;
   $("not-found").hidden = false;
+  state.detail = null; // no round is showing
+  state.view = null;
   document.title = "Not found · awful";
   const home = defaultRoute();
   if (home) {
@@ -387,7 +389,8 @@ function renderRoundScore(detail) {
         h("span", { class: "sb-dot" }, "·"),
         h("span", { class: "sb-tab navy" }, String(detail.year)),
       ),
-      h("div", { class: "sb-rows" }, rows),
+      // Three-digit season totals need smaller tiles to fit a phone.
+      h("div", { class: `sb-rows${season?.tipped >= 100 ? " is-wide" : ""}` }, rows),
       h("div", { class: "sb-headline" }, headline),
     ),
   );
@@ -458,7 +461,7 @@ function placePopover(row) {
 }
 
 function showEngine(row, name) {
-  const rows = state.detail?.explanations?.[name];
+  const rows = state.explanations?.[name];
   if (!rows) return;
   activeRow = row;
   popover.replaceChildren(
@@ -564,7 +567,7 @@ function gameScore(game, live, decided) {
 function gameCard(game) {
   const played = game.status === "played";
   const live = game.status === "live";
-  const decided = (played || live) && !game.is_draw;
+  const decided = played && !game.is_draw; // a live game has no winner yet
   const home = game.home ? teamSide(game.home, {
     game,
     side: "home",
@@ -741,9 +744,12 @@ window.addEventListener("resize", () => {
   if (ladderDialog.open) placeLadder();
 });
 
+let ladderRequest = 0; // the latest opening: answers to earlier ones are ignored
+
 async function openLadder() {
   if (state.year === null || state.number === null) return; // the Opening Round is 0
-  const { year, number } = state;
+  const { year, number, weights } = state;
+  const request = ++ladderRequest;
   $("ladder-title").textContent = `${year} · Premiership table`;
   $("ladder-label").textContent = "";
   $("ladder-banner").hidden = true;
@@ -753,19 +759,20 @@ async function openLadder() {
   try {
     let data = await api(`api/ladder/${year}/${number}`);
     // A predicted table depends on the weights: with the reader's, tip it in the browser.
-    const custom = data.predicted && state.weights;
+    const custom = data.predicted && weights;
     if (custom) {
-      const tipped = customLadder(await allTips(), state.weights, year, number);
+      const tipped = customLadder(await allTips(), weights, year, number);
       const games = `${tipped.tipped} game${tipped.tipped === 1 ? "" : "s"}`;
       data = { ...data, rows: tipped.rows, label: `${data.after} · ${games} tipped with your weights` };
     }
-    if (!ladderDialog.open || state.year !== year || state.number !== number) return;
+    if (request !== ladderRequest) return;
     $("ladder-title").textContent = `${data.year} · ${data.predicted ? "Predicted table" : "Premiership table"}`;
     $("ladder-label").replaceChildren(data.label, custom ? weightsChip() : "");
     $("ladder-banner-text").textContent = custom ? "If every game goes as your weights tip" : "If every game goes as awful tips";
     $("ladder-banner").hidden = !data.predicted;
     $("ladder-body").replaceChildren(ladderTable(data.rows, { predicted: data.predicted }));
   } catch (error) {
+    if (request !== ladderRequest) return;
     $("ladder-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
@@ -1142,7 +1149,7 @@ function weightRows(weights) {
 function openWeights() {
   if (!state.saved) return;
   weightsOrder = Object.keys(state.saved).sort((a, b) => state.saved[b] - state.saved[a]);
-  const explain = state.detail?.explanations ?? {};
+  const explain = state.explanations ?? {};
   $("weights-body").replaceChildren(
     ...weightsOrder.map((name) => {
       const id = `weight-${name.replace(/\W+/g, "-").toLowerCase()}`;
@@ -1478,6 +1485,7 @@ function missingOdds(timing) {
 
 function openStreak() {
   const detail = state.view;
+  if (!detail) return; // still loading
   if (!detail) return;
   const games = streakGames(detail);
   const short = `$${state.shortPrice.toFixed(2)}`;
@@ -1533,9 +1541,13 @@ streakDialog.addEventListener("click", (event) => {
   if (event.target === streakDialog) streakDialog.close(); // a click on the backdrop
 });
 
+let resultsRequest = 0; // as ladderRequest
+
 async function openResults() {
   resultsDialog.showModal();
-  const custom = Boolean(state.weights);
+  const request = ++resultsRequest;
+  const { weights } = state;
+  const custom = Boolean(weights);
   $("results-label").replaceChildren(RESULTS_LABEL, custom ? weightsChip() : "");
   $("results-note").textContent = custom
     ? "Home-and-away games, tipped with your weights. Draws count as correct."
@@ -1546,13 +1558,15 @@ async function openResults() {
   try {
     resultsData ??= await api("api/results");
     // With the reader's weights, score every season again in the browser (R47).
-    const data = custom ? customResults(await allTips(), state.weights, resultsData) : resultsData;
+    const data = custom ? customResults(await allTips(), weights, resultsData) : resultsData;
+    if (request !== resultsRequest) return;
     $("results-body").replaceChildren(
       data.seasons.length
         ? resultsTable(data)
         : h("p", { class: "ladder-loading" }, "No played games to score yet."),
     );
   } catch (error) {
+    if (request !== resultsRequest) return;
     $("results-body").replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
@@ -1626,7 +1640,7 @@ function rememberedTeam() {
 
 async function openTeamResults() {
   if (!state.seasons.length) return;
-  teamPick.year ??= state.year ?? state.seasons.at(-1).year;
+  teamPick.year = state.year ?? state.seasons.at(-1).year; // the season being shown
   teamPick.team ??= rememberedTeam();
   $("team-results-year").replaceChildren(
     ...[...state.seasons].reverse().map((s) => h("option", { value: s.year, selected: s.year === teamPick.year }, s.year)),
@@ -1636,15 +1650,15 @@ async function openTeamResults() {
 }
 
 // With the reader's weights, tip unplayed games and predict the ladder in the browser.
-async function teamRows(data, teamId) {
+async function teamRows(data, teamId, weights) {
   const rows = data.rows[String(teamId)] ?? [];
-  if (!state.weights) return rows;
+  if (!weights) return rows;
   const tips = await allTips();
   const games = new Map((tips.byYear.get(data.year) ?? []).map((g) => [g.id, g]));
   const ladders = new Map();
   const positionAfter = (number) => {
     if (!ladders.has(number)) {
-      const table = customLadder(tips, state.weights, data.year, number);
+      const table = customLadder(tips, weights, data.year, number);
       ladders.set(number, new Map(table.rows.map((r) => [r.team.id, r.position])));
     }
     return ladders.get(number).get(teamId) ?? null;
@@ -1652,7 +1666,7 @@ async function teamRows(data, teamId) {
   return rows.map((row) => {
     let { game } = row;
     if (game && games.has(game.id)) {
-      const tip = combine(games.get(game.id), state.weights);
+      const tip = combine(games.get(game.id), weights);
       const winner = tip && (tip.winner.id === game.home?.id ? game.home : game.away);
       game = { ...game, consensus: tip && { winner, margin: tip.margin, correct: tip.correct } };
     }
@@ -1660,10 +1674,14 @@ async function teamRows(data, teamId) {
   });
 }
 
+let teamResultsRequest = 0; // as ladderRequest
+
 async function showTeamResults() {
   const year = teamPick.year;
+  const request = ++teamResultsRequest;
   const body = $("team-results-body");
-  const custom = Boolean(state.weights);
+  const { weights } = state;
+  const custom = Boolean(weights);
   $("team-results-label").replaceChildren(
     "Each round's game, awful's tip and the ladder after it",
     custom ? weightsChip() : "",
@@ -1674,7 +1692,7 @@ async function showTeamResults() {
   try {
     const data = await teamSeason(year);
     teamResultsData.set(year, data);
-    if (!teamResultsDialog.open || teamPick.year !== year) return;
+    if (request !== teamResultsRequest) return;
     if (!data.teams.some((t) => t.id === teamPick.team)) teamPick.team = data.teams[0]?.id ?? null;
     $("team-results-team").replaceChildren(
       ...data.teams.map((t) => h("option", { value: t.id, selected: t.id === teamPick.team }, t.display)),
@@ -1685,8 +1703,8 @@ async function showTeamResults() {
       return;
     }
     const team = data.teams.find((t) => t.id === teamPick.team);
-    const rows = await teamRows(data, team.id);
-    if (!teamResultsDialog.open || teamPick.year !== year || teamPick.team !== team.id) return;
+    const rows = await teamRows(data, team.id, weights);
+    if (request !== teamResultsRequest) return;
     body.replaceChildren(teamResultsTable(team, rows));
     showTeamTipping(team, rows);
     const predicted = rows.some((r) => r.predicted);
@@ -1696,6 +1714,7 @@ async function showTeamResults() {
       predicted ? `Ladder positions in italics are predicted: games still to play count as ${custom ? "your weights tip" : "awful tips"} them.` : "",
     ].filter(Boolean).join(" ");
   } catch (error) {
+    if (request !== teamResultsRequest) return;
     body.replaceChildren(h("p", { class: "ladder-error" }, error.message));
   }
 }
@@ -1864,10 +1883,14 @@ function setMenu(open) {
 }
 
 menuButton.addEventListener("click", () => setMenu(menu.hidden));
-// Choosing an item closes the menu; the item's own handler opens its pop-up.
+// Choosing an item closes the menu; the item's own handler opens its pop-up. This runs
+// first (it captures the click), so the pop-up opens with the menu button focused and
+// gives it back the focus on closing: the item itself is hidden by then.
 menu.addEventListener("click", (event) => {
-  if (event.target.closest(".menu-item")) setMenu(false);
-});
+  if (!event.target.closest(".menu-item")) return;
+  setMenu(false);
+  menuButton.focus();
+}, true);
 document.addEventListener("click", (event) => {
   if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
 });
@@ -2056,6 +2079,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function go(year, number, { replace = false, hold = 0 } = {}) {
   state.year = year;
   state.number = number;
+  state.detail = null; // so nothing redraws the old round while this one loads, or if it fails
+  state.view = null;
   fillControls();
   setUrl(year, number, { replace });
   showLoading();
@@ -2064,6 +2089,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
     await sleep(hold - (performance.now() - loadingSince));
     if (state.year !== year || state.number !== number) return; // moved on meanwhile
     state.detail = detail;
+    state.explanations = detail.explanations; // the same for every round
     render(state.detail);
   } catch (error) {
     if (state.year !== year || state.number !== number) return; // moved on meanwhile
@@ -2077,7 +2103,7 @@ function defaultRoute() {
   const opening = state.defaultRound;
   if (opening) return opening;
   const latest = state.seasons[state.seasons.length - 1];
-  return { year: latest.year, number: latest.rounds[0]?.number ?? 1 };
+  return { year: latest.year, number: openingRound(latest.year) ?? 1 };
 }
 
 async function start() {
@@ -2124,12 +2150,13 @@ async function start() {
 }
 
 // The round a season opens on (R31): this season's current round; a past season's last
-// round, where its story ends; otherwise (a season still to come) its first.
+// round, where its story ends; otherwise (a season still to come) its first. With no
+// current round, between seasons, every stored season is a past one.
 function openingRound(year) {
   const rounds = seasonFor(year)?.rounds ?? [];
   const current = state.defaultRound;
   if (current && year === current.year) return current.number;
-  if (current && year < current.year) return rounds.at(-1)?.number;
+  if (!current || year < current.year) return rounds.at(-1)?.number;
   return rounds[0]?.number;
 }
 

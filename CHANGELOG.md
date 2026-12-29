@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.21 | 2026-12-30 | Fix 15 bugs, including cut-off tips with odds, the page's off-season start and the phone scoreboard.                |
 | 0.99.20 | 2026-12-29 | A little extra polish for the web page's scoreboard.                                                                |
 | 0.99.19 | 2026-12-29 | Fix 20 bugs, including an empty Squiggle answer wiping a season, and make first-run setup reliable.                 |
 | 0.99.18 | 2026-12-22 | Only awful update contacts Squiggle; plain awful says when the data was last updated.                               |

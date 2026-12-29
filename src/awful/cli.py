@@ -190,12 +190,23 @@ def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
         err_console.print(f"[dim]  {_reason(exc)}[/dim]")
         err_console.print("[dim]  Choose another file with [bold]--db FILE[/bold].[/dim]")
         raise typer.Exit(1) from None
-    with closing(conn):
+    with closing(conn), _database_errors(state.db_path):
         yield conn
 
 
+@contextmanager
+def _database_errors(path: Path) -> Iterator[None]:
+    """Report a database that opened but then failed: read-only, locked or damaged."""
+    try:
+        yield
+    except sqlite3.Error as exc:
+        err_console.print(f"[bold red]✗[/] Couldn't use the database at {_home_relative(path)}.")
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        raise typer.Exit(1) from None
+
+
 def _reason(exc: Exception) -> str:
-    """A short, human description of why opening the database failed, as rich markup."""
+    """A short, human description of what went wrong, as rich markup."""
     text = exc.strerror if isinstance(exc, OSError) and exc.strerror else str(exc)
     return escape(text[:1].upper() + text[1:] + ("" if text.endswith(".") else "."))
 
@@ -349,8 +360,20 @@ def update_odds(ctx: typer.Context) -> None:
         err_console.print(f"[dim]  {_reason(exc)}[/dim]")
         raise typer.Exit(1) from None
     left = f" · {credits} credits left this month" if credits else ""
+    if live.unmatched:
+        count = len(live.unmatched)
+        unmatched = (
+            f"[yellow]⚠[/] {count} game{'s' if count != 1 else ''} with odds "
+            f"{'aren' if count != 1 else 'isn'}'t in the fixture yet, "
+            f"e.g. {escape(live.unmatched[0])}. Run [bold]awful update[/bold] and try again."
+        )
+    else:
+        unmatched = None
     if not live.games:
-        console.print(f"[green]✓[/] No upcoming games have odds yet{left}")
+        if unmatched:
+            console.print(f"{unmatched}{left}")
+        else:
+            console.print(f"[green]✓[/] No upcoming games have odds yet{left}")
         return
     changes = []
     if live.moved:
@@ -362,11 +385,8 @@ def update_odds(ctx: typer.Context) -> None:
         f"[green]✓[/] Current odds · {odds.describe_rounds(live.rounds)} · "
         f"{live.games} game{'s' if live.games != 1 else ''}{detail}{left}"
     )
-    if live.unmatched:
-        console.print(
-            f"[yellow]⚠[/] {len(live.unmatched)} games with odds aren't in the fixture yet, "
-            f"e.g. {escape(live.unmatched[0])}. Run [bold]awful update[/bold] and try again."
-        )
+    if unmatched:
+        console.print(unmatched)
 
 
 class _RoundCommand(_Command):
@@ -650,6 +670,27 @@ class _SetCommand(_Command):
         return ["ENGINE=PERCENT..."]
 
 
+def _hidden_weights(conn: sqlite3.Connection) -> dict[str, float]:
+    """Saved weights of engines that can't tip at the moment (Tipping Odds without its
+    odds), which saving new weights drops."""
+    available = {c.name for c in engine_classes(conn)}
+    known = {c.name for c in engine_classes()}
+    return {
+        name: weight
+        for name, weight in db.engine_weights(conn).items()
+        if weight and name in known - available
+    }
+
+
+def _report_dropped(weights: dict[str, float]) -> None:
+    for name, weight in weights.items():  # only ever Tipping Odds
+        console.print(
+            f"[yellow]⚠[/] {name}' saved {percent(weight)} was dropped: "
+            "there are no betting odds to use."
+        )
+        console.print("[dim]  Run [bold]awful update-odds[/bold], then set its share again.[/dim]")
+
+
 def _rebalance(current: dict[str, float], updates: dict[str, float]) -> dict[str, float]:
     """Apply `updates`, scaling the engines not mentioned so the total is 100%.
 
@@ -694,12 +735,14 @@ def consensus_set(
                 f"[bold red]✗[/] Weights must total 100%, but these come to {total:g}%."
             )
             raise typer.Exit(1)
+        dropped = _hidden_weights(conn)
         change_weights(conn, weights)
         console.print("[green]✓[/] Consensus weights saved")
         adjusted = [n for n in weights if n not in updates and weights[n] != current[n]]
         if adjusted:
             names = ", ".join(f"{n} to {percent(weights[n])}" for n in adjusted)
             console.print(f"[dim]  Adjusted {names} so the total is 100%.[/dim]")
+        _report_dropped(dropped)
         console.print()
         _show_consensus(conn)
 
@@ -768,10 +811,16 @@ def retune(
                 seed=seed,
                 on_step=lambda text: status.update(f"{text}…"),
             )
+        dropped = _hidden_weights(conn)
         if apply:
-            change_weights(conn, {n: float(w) for n, w in outcome.best.weights.items()})
+            try:
+                change_weights(conn, {n: float(w) for n, w in outcome.best.weights.items()})
+            except sqlite3.Error:
+                console.print(retune_view(outcome, saved=False))  # the search took a while
+                raise
         console.print(retune_view(outcome, saved=apply))
         if apply:
+            _report_dropped(dropped)
             console.print()
             _show_consensus(conn)
 
@@ -955,7 +1004,10 @@ def static_command(
         raise typer.Exit(1)
     started = time.monotonic()
     try:
-        with console.status("Consulting the engines…") as status:
+        with (
+            _database_errors(state.db_path),
+            console.status("Consulting the engines…") as status,
+        ):
             result = build(
                 state.db_path,
                 folder,

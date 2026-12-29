@@ -109,10 +109,15 @@ def connect(path: Path) -> sqlite3.Connection:
 
 @contextmanager
 def read_games(game_db: Path) -> Iterator[sqlite3.Connection]:
-    """The game database, opened read-only: updating odds never changes it."""
+    """The game database, opened read-only: updating odds never changes it, so one an
+    older awful made has to be brought up to date first."""
+    from awful import db
+
     conn = sqlite3.connect(f"{game_db.resolve().as_uri()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     with closing(conn):
+        if conn.execute("PRAGMA user_version").fetchone()[0] < db.SCHEMA_VERSION:
+            raise OddsError("The game database is from an older awful; run awful update first")
         yield conn
 
 

@@ -673,3 +673,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 332. /code-review
 
 333. /code-review --include-pre-existing .
+
+334. /code-review --help
+
+335. /code-review max --include-pre-existing .

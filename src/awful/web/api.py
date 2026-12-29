@@ -180,8 +180,9 @@ def _game(info: GameInfo, forms: dict[str, dict] | None = None) -> dict:
         "form": forms,
         "id": game.id,
         "status": info.status,
-        "start": game.start.isoformat(),
-        "day": f"{info.day}, {local_start(game).year}",  # e.g. "Wed 17 Mar, 2027"
+        "start": game.start.isoformat() if info.confirmed else None,
+        # e.g. "Wed 17 Mar, 2027"
+        "day": f"{info.day}, {local_start(game).year}" if info.confirmed else info.day,
         "time": info.time,
         "venue": game.venue,
         "home": _team(info.home),
