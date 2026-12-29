@@ -388,7 +388,7 @@ Every idea is judged by the walk-forward score (R39), against the H3 baseline: *
 3. **Tune engine constants walk-forward. (Done, see Results below.)** The honest-evaluation plan kept engine constants fixed (Decision 2) and chose them using every stored season. Tuning them on earlier seasons only gives a truer score and may lift Elo and Margin Rating: Elo's K and season carry-over, the home and travel bonuses, and the Form window.
 4. **Early-season handling.** In the first few rounds the ratings rest on only a few games. Pull each team towards its previous season's rating by a share that shrinks round by round, rather than a fixed carry-over.
 5. **Weights that change through the season.** Ladder and Percentage mean little in the first few rounds of the season and a lot by July. Retune separate weight sets for early, middle and late season (each found walk-forward) and use the one for the game's round.
-6. **Big wins count for less.** Cap or squash large margins in Elo and Margin Rating, so a 100-point thrashing of a weak side doesn't move a rating five times as much as a 20-point win.
+6. **Big wins count for less. (Tried in Margin Rating: failed, see Results below.)** Cap or squash large margins in Elo and Margin Rating, so a 100-point thrashing of a weak side doesn't move a rating five times as much as a 20-point win.
 7. **A benchmark, not an input.** Squiggle's public leaderboard of computer models is the yardstick for how well awful tips. Feeding those models' tips into the consensus would mean awful no longer tips on its own, so they're used only for comparison.
 
 ## Considered and left out
@@ -431,6 +431,29 @@ Each engine's constants that change its tips were searched on a grid: Elo (K, ma
 - **Fixed constants are flattered:** they were chosen with every season's results, so tuned honestly the consensus would have tipped about 14–21 fewer games right (about 1%). The last three seasons follow change slightly better than all earlier seasons, but neither beats the fixed constants overall.
 - **Form is the exception:** a longer window tips better than its 8 games. On the games where the two differ, last-3 tuning beat 8 games 119 to 94 (p = 0.10), and 12 games beat 8 games 115 to 97 (p = 0.24): consistent but not conclusive. Last-3 tuning chose 8, 12, 12, 12, 10, 20, 20 and 20 games for 2019–2026.
 - **Outcome:** Form now uses 12 games, with its margin factor refitted to 0.74. Every other engine keeps its fixed constants.
+
+## Results (T2: away-ground effect, and capping big wins) — failed experiments
+
+Prompted by an [ABC article on tipping models](https://www.abc.net.au/news/2025-08-31/computers-algorithms-afl-tipping-random-outcomes/105716120), in which Tony Corke (Matter of Stats) allows for some teams playing worse at particular grounds when away. Its other ideas (home ground, percentage, scoring shots, weights tuned on past seasons) are already in awful.
+
+- **Away-ground effect:** Margin Rating's margin, adjusted by the visitors' average past result at that ground against what Margin Rating expected, pulled towards 0 by K games. "Both" adjusts for the home team's record there too.
+- **Capping big wins (idea 6):** Margin Rating learning from margins capped at 40 or 60 points. Not tried in Elo.
+
+2019–2026, 1,575 games. Each engine alone, then the walk-forward consensus with it added, over three search seeds (0, 1000, 2000):
+
+| | Correct alone | Margin error | Sign test against Margin Rating | Consensus with it added |
+|---|---|---|---|---|
+| Margin Rating (baseline) | **1,112** | **26.07** | | 1,105 / 1,108 / 1,111 |
+| Away-ground, K = 20 | 1,094 | 26.11 | p = 0.06 | 1,112 / 1,117 / 1,108 |
+| Away-ground, K = 10 | 1,081 | 26.27 | p < 0.01 | 1,100 / 1,105 / 1,107 |
+| Away-ground, K = 5 | 1,071 | 26.57 | p < 0.01 | 1,092 / 1,102 / 1,103 |
+| Both, K = 10 | 1,070 | 26.75 | p < 0.01 | 1,108 / 1,105 / 1,101 |
+| Scoring Shots with away-ground, K = 10 | 1,082 | 26.05 | p = 0.01 | 1,104 / 1,102 / 1,097 |
+| Margins capped at 60 | 1,091 | 26.44 | p < 0.01 | 1,102 / 1,109 / 1,107 |
+| Margins capped at 40 | 1,070 | 27.03 | p < 0.01 | 1,103 / 1,111 / 1,111 |
+
+- **Caveat:** Margin Rating's constants were chosen on these same seasons and weren't re-tuned for the variants, which slightly favours the baseline.
+- **Outcome:** no change. Every variant tips fewer games right on its own, and the consensus differences are within the noise between seeds. Of the article's ideas, only team selection would bring new information, and Corke puts a star's absence at three or four points, six at most; it still needs a source whose terms allow its use.
 
 ## Investigation: a harder weight search
 

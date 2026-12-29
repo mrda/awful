@@ -683,3 +683,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 337. Let's add some new LOADING_LINES entries: "Recruiting the 19th Man at Adelaide Oval…"  "Invoking the spirit of old '46'…" "Searching for tips as brilliant as Barry Robran…" "Tipping winners is almost as tough as Garry McIntosh…" "Our tips don't suffer from the Colliwobbles…"
 
 338. There's a small bug I just saw: For games in the future where there is a bye, the grammar is incorrect. For example Round 15, 2027. It hasn't happened yet, but it says, "Teams that didn't play this round: Essendon, Hawthorn, Melbourne, Western Bulldogs". It should say "Teams that won't play this round: Essendon, Hawthorn, Melbourne, Western Bulldogs".
+
+339. Review https://www.abc.net.au/news/2025-08-31/computers-algorithms-afl-tipping-random-outcomes/105716120 Is there are ideas here about how we can build another prediction engine?
