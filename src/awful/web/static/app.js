@@ -183,6 +183,11 @@ const LOADING_LINES = [
   "Asking Elo nicely…",
   "Counting Streak's wins and losses…",
   "Reading the ladder upside down…",
+  "Recruiting the 19th Man at Adelaide Oval…",
+  "Invoking the spirit of old '46'…",
+  "Searching for tips as brilliant as Barrie Robran…",
+  "Tipping winners is almost as tough as Garry McIntosh…",
+  "Our tips don't suffer from the Colliwobbles…",
 ];
 const LOADING_LINE_MS = 2800; // how long each line stays up: longer than FIRST_LOAD_MS
 // On the first load the tumbling ball stays up at least this long, so there's time to

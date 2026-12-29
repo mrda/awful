@@ -679,3 +679,5 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 335. /code-review max --include-pre-existing .
 
 336. fix the remaining lower-ranked issues from the review
+
+337. Let's add some new LOADING_LINES entries: "Recruiting the 19th Man at Adelaide Oval…"  "Invoking the spirit of old '46'…" "Searching for tips as brilliant as Barry Robran…" "Tipping winners is almost as tough as Garry McIntosh…" "Our tips don't suffer from the Colliwobbles…"
