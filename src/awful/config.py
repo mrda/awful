@@ -25,8 +25,9 @@ HISTORY_SEASONS = 10
 
 
 def is_email(text: str) -> bool:
-    """Whether `text` looks like a single email address (you@example.com)."""
-    return _EMAIL.fullmatch(text) is not None
+    """Whether `text` looks like a single email address (you@example.com). ASCII only, as
+    it's sent in an HTTP header."""
+    return text.isascii() and _EMAIL.fullmatch(text) is not None
 
 
 def user_file_folder() -> Path:

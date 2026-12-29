@@ -14,7 +14,7 @@ from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from awful import __version__
+from awful import __version__, odds
 from awful.web import api
 from awful.web.api import ApiError
 from awful.web.page import index_html
@@ -62,19 +62,27 @@ def _team_results(request: Request) -> JSONResponse:
 
 def _cached(request: Request, name: str, answer) -> JSONResponse:
     """`answer(conn)`, kept until the database changes (awful update, or a new committed
-    copy): replaying every season takes a second or two."""
+    copy) or the betting odds do (awful update-odds): replaying every season takes a second
+    or two."""
     db_path: Path = request.app.state.db_path
-    try:
-        stat = db_path.stat()
-        key = (stat.st_mtime_ns, stat.st_size)
-    except OSError:
-        key = None
+    game_data = _stamp(db_path)
+    odds_data = (_stamp(odds.historical_db_path(db_path)), _stamp(odds.odds_db_path(db_path)))
+    key = None if game_data is None else (game_data, *odds_data)
     cached = request.app.state.cache.get(name)
     if key is None or cached is None or cached[0] != key:
         with _connection(request) as conn:
             cached = (key, answer(conn))
         request.app.state.cache[name] = cached
     return JSONResponse(cached[1])
+
+
+def _stamp(path: Path) -> tuple[int, int] | None:
+    """What changes when a file does; None if it isn't there."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
 
 
 def _results(request: Request) -> JSONResponse:
@@ -118,5 +126,5 @@ def create_app(db_path: Path) -> Starlette:
         exception_handlers={ApiError: _api_error},
     )
     app.state.db_path = db_path
-    app.state.cache = {}  # name -> (database stat, answer), for /api/results and /api/tips
+    app.state.cache = {}  # name -> (the databases' stamps, answer), for /api/results and /api/tips
     return app

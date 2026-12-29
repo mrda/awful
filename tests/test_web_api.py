@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+from contextlib import closing
 from dataclasses import replace
 
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 from starlette.testclient import TestClient
 
-from awful import db
+from awful import db, odds
 from awful.web import api
 from awful.web.app import create_app
 
@@ -428,3 +429,27 @@ def test_team_results_unknown_season_is_a_friendly_404(client):
     response = client.get("/api/teams/1999")
     assert response.status_code == 404
     assert "1999" in response.json()["error"]
+
+
+def test_a_database_path_with_uri_characters_opens(db_path, tmp_path):
+    folder = tmp_path / "a#b?c%25"
+    folder.mkdir()
+    path = db_path.rename(folder / "awful.db")
+    assert TestClient(create_app(path)).get("/api/seasons").status_code == 200
+
+
+def test_a_damaged_database_is_reported(tmp_path):
+    path = tmp_path / "bad.db"
+    path.write_text("not a database")
+    response = TestClient(create_app(path)).get("/api/seasons")
+    assert response.status_code == 503
+    assert "couldn't be read" in response.json()["error"]
+
+
+def test_new_odds_refresh_the_kept_answers(client, db_path):
+    assert "Tipping Odds" not in client.get("/api/tips").json()["engines"]
+    with closing(odds.connect(odds.odds_db_path(db_path))) as live, live:
+        g = game(2026, 4, ANTS, CATS)
+        price = odds.GameOdds(1.3, 3.5, -20.5, "book")
+        odds._insert(live, [odds._row(g, odds.LIVE_SOURCE, "live", 1, price)])
+    assert "Tipping Odds" in client.get("/api/tips").json()["engines"]

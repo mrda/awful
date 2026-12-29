@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+import hashlib
 import json
 import re
 from dataclasses import replace
@@ -75,6 +76,7 @@ def test_builds_every_round_with_its_page_and_data(db_path, tmp_path):
     assert read(site / "data/build.json") == {
         "built": "2026-12-16T03:54:00+00:00",
         "version": __version__,
+        "database": hashlib.sha256(db_path.read_bytes()).hexdigest(),
     }
 
 

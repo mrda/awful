@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
+import socket
 import time
 from datetime import UTC, datetime
 
@@ -58,6 +59,7 @@ def test_default_without_data_says_how_to_get_it(squiggle, monkeypatch):
     result = runner.invoke(app, [])
     assert result.exit_code == 1
     assert "No AFL data yet" in result.output and "awful update" in result.output
+    assert not default_db_path().exists()  # an empty one would get in setup.sh's way
 
 
 def test_default_never_contacts_squiggle(squiggle, monkeypatch):
@@ -489,8 +491,13 @@ def test_updated_note_says_how_long_ago(last, expected, melbourne_time):
     assert f"Data last updated {expected} (" in note and "awful update" in note
 
 
-def test_updated_note_without_a_record():
-    assert "Data last updated: unknown" in awful.cli._updated_note(None)
+def test_default_warns_when_the_first_download_didnt_finish(squiggle):
+    squiggle.overrides = {"games_2026": httpx.ConnectError("offline")}
+    assert runner.invoke(app, ["update"]).exit_code == 1
+    result = runner.invoke(app, [], env={"COLUMNS": "100"})
+    assert result.exit_code == 0, result.output
+    assert "Some seasons are missing" in result.output and "awful update" in result.output
+    assert "Data last updated" not in result.output
 
 
 def test_default_says_when_data_was_last_updated(squiggle):
@@ -498,3 +505,50 @@ def test_default_says_when_data_was_last_updated(squiggle):
     result = runner.invoke(app, [], env={"COLUMNS": "100"})
     assert result.exit_code == 0, result.output
     assert "Data last updated today" in result.output
+
+
+def test_retune_minimum_too_big_for_the_engines(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["retune", "--min", "10"])
+    assert result.exit_code == 1
+    assert "can't each have at least 10%" in result.output and "--min 8" in result.output
+
+
+def test_no_weight_for_an_engine_without_its_data(squiggle):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, ["consensus", "set", "Tipping Odds=20"])
+    assert result.exit_code == 2
+    assert "update-odds" in result.output
+    conn = db.connect(default_db_path())
+    assert db.engine_weights(conn) == {}
+    conn.close()
+
+
+@pytest.mark.parametrize("args", [["team"], ["grounds"], ["engines", "explain"]])
+def test_square_brackets_in_a_name_are_shown_as_typed(squiggle, args):
+    runner.invoke(app, ["update"])
+    result = runner.invoke(app, [*args, "[/x]"], env={"COLUMNS": "200"})
+    assert result.exit_code == 1
+    assert "'[/x]'" in result.output
+
+
+def test_serve_listens_on_ipv6(squiggle, monkeypatch):
+    try:
+        with socket.create_server(("::1", 0), family=socket.AF_INET6) as free:
+            port = free.getsockname()[1]
+    except OSError:
+        pytest.skip("no IPv6 here")
+    runner.invoke(app, ["update"])
+    served = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: served.append(options["host"]))
+    result = runner.invoke(app, ["serve", "--host", "::1", "--port", str(port)])
+    assert result.exit_code == 0, result.output
+    assert served == ["::1"] and f"http://[::1]:{port}" in result.output
+
+
+def test_static_reports_a_damaged_database(tmp_path):
+    path = tmp_path / "bad.db"
+    path.write_text("not a database")
+    result = runner.invoke(app, ["--db", str(path), "static", str(tmp_path / "site")])
+    assert result.exit_code == 1
+    assert "couldn't be read" in result.output

@@ -71,6 +71,11 @@ def shown_percent(share: float | None) -> int:
     return math.floor((share or 0.0) * 100 + 0.5)
 
 
+def _short(home_price: float, away_price: float) -> bool:
+    """Whether the favourite's price, to the cent as shown, is SHORT_PRICE or shorter."""
+    return round(min(home_price, away_price), 2) <= SHORT_PRICE
+
+
 def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
     """The round's Streak games, by the rule that applies to this database."""
     engines = load_engines(conn)
@@ -94,7 +99,7 @@ def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
         if o is None or not o.home_price or not o.away_price:
             continue
         priced += 1
-        if sure >= STREAK_SUPPORT * 100 and min(o.home_price, o.away_price) <= SHORT_PRICE:
+        if sure >= STREAK_SUPPORT * 100 and _short(o.home_price, o.away_price):
             picked.append(StreakGame(g, sure, o))
     return StreakRound(
         info.year,

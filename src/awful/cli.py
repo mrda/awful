@@ -14,6 +14,7 @@ from typing import Annotated, NoReturn
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from typer.core import TyperCommand, TyperGroup
 
 from awful import __version__, db, odds
@@ -102,9 +103,15 @@ def _format_time(when: datetime) -> str:
 
 
 def _updated_note(last: datetime | None, now: datetime | None = None) -> str:
-    """When the data was last updated from Squiggle, for plain `awful` (which never checks)."""
+    """When the data was last updated from Squiggle, for plain `awful` (which never checks).
+
+    `last` is only recorded once a download finishes, so None means the first one didn't.
+    """
     if last is None:
-        return "[dim]Data last updated: unknown · run [bold]awful update[/bold] to refresh.[/dim]"
+        return (
+            "[yellow]⚠[/] Some seasons are missing: the first download didn't finish.\n"
+            "[dim]  Run [bold]awful update[/bold] to resume it.[/dim]"
+        )
     days = ((now or datetime.now(UTC)).astimezone().date() - last.astimezone().date()).days
     ago = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
     date = last.astimezone().strftime("%-d %b %Y")
@@ -162,12 +169,13 @@ def _report_offline(conn: sqlite3.Connection, result: SyncResult) -> None:
     """Explain a failed sync; exit if there's nothing local to fall back on (SPEC R11)."""
     if db.is_empty(conn):
         err_console.print("[bold red]✗[/] Couldn't download AFL data.")
-        err_console.print(f"[dim]  {result.error}[/dim]")
+        err_console.print(f"[dim]  {escape(result.error or '')}[/dim]")
         err_console.print("[dim]  Check your connection, then run [bold]awful update[/bold].[/dim]")
         raise typer.Exit(1)
     last = db.last_sync(conn)
     since = f"last updated {_format_time(last)}" if last else "may be incomplete"
-    err_console.print(f"[yellow]⚠[/] Stale data — couldn't reach Squiggle; {since}.")
+    err_console.print(f"[yellow]⚠[/] Stale data — couldn't update from Squiggle; {since}.")
+    err_console.print(f"[dim]  {escape(result.error or '')}.[/dim]")
 
 
 @contextmanager
@@ -187,9 +195,9 @@ def _open(ctx: typer.Context) -> Iterator[sqlite3.Connection]:
 
 
 def _reason(exc: Exception) -> str:
-    """A short, human description of why opening the database failed."""
+    """A short, human description of why opening the database failed, as rich markup."""
     text = exc.strerror if isinstance(exc, OSError) and exc.strerror else str(exc)
-    return text[:1].upper() + text[1:] + ("" if text.endswith(".") else ".")
+    return escape(text[:1].upper() + text[1:] + ("" if text.endswith(".") else "."))
 
 
 def _teams(conn: sqlite3.Connection) -> dict[int, Team]:
@@ -205,7 +213,8 @@ def _show_round(conn: sqlite3.Connection, rnd: Round) -> None:
 
 
 def _home_relative(path: Path) -> str:
-    return str(path).replace(str(Path.home()), "~", 1)
+    """`path` with ~ for the home folder, as rich markup (so any [ in it is escaped)."""
+    return escape(str(path).replace(str(Path.home()), "~", 1))
 
 
 def _version_callback(value: bool) -> None:
@@ -242,6 +251,9 @@ def main(
     """Show the current round and each engine's predictions."""
     ctx.obj = State(db_path=db_path or default_db_path())
     if ctx.invoked_subcommand is None:
+        # Checked before opening, which would create an empty database.
+        if not ctx.obj.db_path.exists():
+            _report_no_data()
         with _open(ctx) as conn:
             # Only `awful update` contacts Squiggle (R2); plain `awful` shows what's stored.
             if db.is_empty(conn):
@@ -295,6 +307,12 @@ def update_odds(ctx: typer.Context) -> None:
         raise typer.Exit(1)
     path = odds.historical_db_path(game_db)
     try:
+        with odds.read_games(game_db) as games:
+            empty = db.is_empty(games)
+        if empty:  # nothing to match odds with
+            err_console.print("[bold red]✗[/] No AFL data yet.")
+            err_console.print("[dim]  Run [bold]awful update[/bold] first.[/dim]")
+            raise typer.Exit(1)
         with closing(odds.connect(path)) as past, odds.read_games(game_db) as games:
             if not odds.history_imported(past):
                 with console.status("Importing past seasons' odds (once)…"):
@@ -306,7 +324,7 @@ def update_odds(ctx: typer.Context) -> None:
                 if history.unmatched:
                     console.print(
                         f"[yellow]⚠[/] {len(history.unmatched)} games in the spreadsheet "
-                        f"didn't match a stored game, e.g. {history.unmatched[0]}."
+                        f"didn't match a stored game, e.g. {escape(history.unmatched[0])}."
                     )
             key = odds.api_key()
             if key is None:
@@ -322,7 +340,7 @@ def update_odds(ctx: typer.Context) -> None:
                 events, credits = odds.fetch_live(key)
                 live = odds.store_live(current, games, events)
     except odds.OddsError as exc:
-        err_console.print(f"[bold red]✗[/] {exc}.")
+        err_console.print(f"[bold red]✗[/] {escape(str(exc))}.")
         raise typer.Exit(1) from None
     except (OSError, sqlite3.Error) as exc:
         err_console.print(
@@ -347,7 +365,7 @@ def update_odds(ctx: typer.Context) -> None:
     if live.unmatched:
         console.print(
             f"[yellow]⚠[/] {len(live.unmatched)} games with odds aren't in the fixture yet, "
-            f"e.g. {live.unmatched[0]}. Run [bold]awful update[/bold] and try again."
+            f"e.g. {escape(live.unmatched[0])}. Run [bold]awful update[/bold] and try again."
         )
 
 
@@ -573,7 +591,7 @@ def engines_explain(
         found = None if name is None else find_engine(name, conn)
     if name is not None:
         if found is None:
-            err_console.print(f"[bold red]✗[/] No engine called {name!r}.")
+            err_console.print(f"[bold red]✗[/] No engine called {escape(repr(name))}.")
             err_console.print(
                 "[dim]  Run [bold]awful engines explain[/bold] to see them all.[/dim]"
             )
@@ -607,11 +625,16 @@ def consensus_show(ctx: typer.Context) -> None:
             _show_consensus(conn)
 
 
-def _parse_rating(text: str) -> tuple[str, float]:
+def _parse_rating(conn: sqlite3.Connection, text: str) -> tuple[str, float]:
     name, sep, value = text.rpartition("=")
-    engine = find_engine(name.strip()) if sep else None
+    engine = find_engine(name.strip(), conn) if sep else None
     if engine is None:
-        known = ", ".join(f'"{c.name}"' for c in engine_classes())
+        if sep and (known_engine := find_engine(name.strip())) is not None:
+            # Only Tipping Odds: a share for it now would count for nothing.
+            raise typer.BadParameter(
+                f"{known_engine.name} has no betting odds to use yet; run awful update-odds first"
+            )
+        known = ", ".join(f'"{c.name}"' for c in engine_classes(conn))
         raise typer.BadParameter(f"{text!r} — expected ENGINE=PERCENT; engines: {known}")
     try:
         weight = float(value.strip().removesuffix("%"))
@@ -661,8 +684,8 @@ def consensus_set(
     Engines you don't mention are scaled to make the total 100%, e.g.
     [bold]awful consensus set Ladder=80[/] gives the other engines 20% between them.
     """
-    updates = dict(_parse_rating(r) for r in ratings)
     with _open(ctx) as conn:
+        updates = dict(_parse_rating(conn, r) for r in ratings)
         current = consensus_weights(conn)
         weights = _rebalance(current, updates)
         total = sum(weights.values())
@@ -722,6 +745,13 @@ def retune(
 
     with _open(ctx) as conn:
         current = consensus_weights(conn)
+        most = 100 // len(current)
+        if minimum > most:
+            err_console.print(
+                f"[bold red]✗[/] {len(current)} engines can't each have at least {minimum}%."
+            )
+            err_console.print(f"[dim]  Use [bold]--min {most}[/bold] or less.[/dim]")
+            raise typer.Exit(1)
         with console.status("Running the engines…") as status:
             cache = tuning.collect(
                 conn, on_season=lambda year: status.update(f"Running the engines · {year}")
@@ -792,7 +822,9 @@ def team_command(
             seasons = team_results(conn, year)
         found = _find_team(seasons.teams, team)
         if found is None:
-            err_console.print(f"[bold red]✗[/] No team called {team!r} played in {year}.")
+            err_console.print(
+                f"[bold red]✗[/] No team called {escape(repr(team))} played in {year}."
+            )
             names = ", ".join(t.name for t in seasons.teams)
             if names:
                 err_console.print(f"[dim]  Teams: {names}.[/dim]")
@@ -822,7 +854,9 @@ def grounds_command(
         if team is not None:
             found = _find_team(clubs, team)
             if found is None:
-                err_console.print(f"[bold red]✗[/] No club called {team!r} has home grounds.")
+                err_console.print(
+                    f"[bold red]✗[/] No club called {escape(repr(team))} has home grounds."
+                )
                 names = ", ".join(t.name for t in clubs)
                 if names:
                     err_console.print(f"[dim]  Clubs: {names}.[/dim]")
@@ -859,17 +893,23 @@ def serve(
         err_console.print("[dim]  Run [bold]awful update[/bold] (or ./setup.sh) first.[/dim]")
         raise typer.Exit(1)
     try:
-        with socket.create_server((host, port)):
+        family = socket.AF_INET6 if ":" in host else socket.AF_INET
+        with socket.create_server((host, port), family=family):
             pass
     except OSError:
-        err_console.print(f"[bold red]✗[/] Couldn't listen on {host}:{port}.")
+        err_console.print(f"[bold red]✗[/] Couldn't listen on {escape(host)}:{port}.")
         err_console.print("[dim]  Something else may be using it. Try [bold]--port[/bold].[/dim]")
         raise typer.Exit(1) from None
-    url_host = "127.0.0.1" if host in ("", "0.0.0.0", "::") else host
-    console.print(f"[green]✓[/] awful is serving at [bold]http://{host}:{port}[/bold]")
+    # Where this machine reaches it: "::" listens on IPv6 only, so not at 127.0.0.1.
+    url_host = {"": "127.0.0.1", "0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+
+    def url(name: str) -> str:
+        return f"http://[{name}]:{port}" if ":" in name else f"http://{name}:{port}"
+
+    console.print(f"[green]✓[/] awful is serving at [bold]{escape(url(host))}[/bold]")
     console.print("[dim]  Press Ctrl-C to stop.[/dim]")
     if open_browser:
-        _open_when_ready(f"http://{url_host}:{port}", url_host, port)
+        _open_when_ready(url(url_host), url_host, port)
     uvicorn.run(
         create_app(state.db_path), host=host, port=port, log_level="warning", access_log=False
     )
@@ -923,7 +963,7 @@ def static_command(
                 on_round=lambda year, number: status.update(f"Building {year} round {number}…"),
             )
     except StaticError as exc:
-        err_console.print(f"[bold red]✗[/] {exc}")
+        err_console.print(f"[bold red]✗[/] {escape(str(exc))}")
         raise typer.Exit(1) from None
     except OSError as exc:
         err_console.print(f"[bold red]✗[/] Couldn't write the site to {_home_relative(folder)}.")

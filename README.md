@@ -65,7 +65,7 @@ Install the bundled database so awful has data straight away, without downloadin
 ./setup.sh
 ```
 
-This copies `data/awful.db` to `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME`). If you already have a database it's left alone; `./setup.sh --force` replaces it, along with any consensus weights you've saved. Run `awful update` to bring it up to date.
+This copies `data/awful.db` to `~/.local/share/awful/awful.db` (or under `$XDG_DATA_HOME`). If you already have a database with games or saved consensus weights in it, it's left alone; `./setup.sh --force` replaces it, along with any consensus weights you've saved. Run `awful update` to bring it up to date.
 
 Run awful through uv:
 
@@ -250,7 +250,7 @@ Each game's line shows the **consensus**: the team backed by the greater share o
 
 Start times are shown in the local time at each ground, so a Perth game reads AWST and an Adelaide game ACDT. Games are listed in the order they actually start.
 
-Plain `awful` never contacts Squiggle: it shows what's stored, and its last line says when the data was last updated. Run `awful update` to fetch new results and fixture changes; without `./setup.sh`, the first `awful update` downloads about 11 seasons, which takes around 10 seconds.
+Plain `awful` never contacts Squiggle: it shows what's stored, and its last line says when the data was last updated (or, if the first download was interrupted, that some seasons are missing). Run `awful update` to fetch new results and fixture changes; without `./setup.sh`, the first `awful update` downloads about 11 seasons, which takes around 10 seconds.
 
 ### Look up any round
 
@@ -613,7 +613,7 @@ $ awful static --base-url /awful/
 
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
-This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` changes the database or brings a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
+This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` brings a database other than the one the live site was built from (its hash is in the site's `data/build.json`) or a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
 
 ### See the premiership table
 
@@ -934,7 +934,8 @@ If Squiggle can't be reached, awful keeps working from its local data and tells 
 
 ```
 $ awful update
-⚠ Stale data — couldn't reach Squiggle; last updated 8 Dec 2026, 8:43am.
+⚠ Stale data — couldn't update from Squiggle; last updated 8 Dec 2026, 8:43am.
+  Could not reach Squiggle: <reason>.
 ```
 
 If there's no local data yet, plain `awful` says how to get some and exits:

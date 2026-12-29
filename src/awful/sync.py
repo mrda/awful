@@ -41,8 +41,8 @@ def sync(
     and behinds. Each season is committed as it arrives, so an
     interrupted load resumes where it left off.
 
-    Network failures are reported in the result rather than raised; whatever was stored
-    beforehand is left intact.
+    Network failures, and an empty answer for a season already stored, are reported in the
+    result rather than raised; whatever was stored beforehand is left intact.
     """
     now = now or datetime.now(UTC)
     year = now.astimezone(MELBOURNE).year
@@ -54,6 +54,9 @@ def sync(
         if on_season:
             on_season(season)
         games = client.games(season)
+        if not games and db.has_season(conn, season):
+            # Storing this would delete the season: more likely a fault than the truth.
+            raise SquiggleError(f"Squiggle returned no games for {season}")
         with conn:
             db.replace_season(conn, season, games)
         result.years_fetched.append(season)

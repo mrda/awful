@@ -313,3 +313,9 @@ def test_consensus_of_nothing():
 def test_consensus_correctness():
     combined = combine(ANTS, {"a": Prediction(ANTS)})
     assert combined.is_correct(game(2026, 1, ANTS, BEES, 90, 80)) is True
+
+
+def test_consensus_margin_with_only_weightless_engines_is_an_equal_vote():
+    tips = {"a": Prediction(ANTS, margin=30), "b": Prediction(ANTS, margin=30)}
+    combined = combine(ANTS, tips, {"a": 0, "b": 0, "Travel": 100})
+    assert combined.margin == pytest.approx(combine(ANTS, tips).margin)

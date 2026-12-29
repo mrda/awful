@@ -120,6 +120,7 @@ def test_history_import_matches_games_and_flips_swapped_teams(conn, odds_conn, g
     swapped = game(2026, 2, CATS, DOGS, 50, 80)
     upcoming = game(2026, 3, ANTS, CATS)
     store(conn, [straight, swapped, upcoming])
+    db.set_last_sync(conn, datetime(2026, 4, 1, tzinfo=UTC))
     conn.commit()
     content = spreadsheet(
         [
@@ -447,6 +448,7 @@ def test_engine_abstains_for_an_in_memory_database():
 def stored(conn):
     played = game(2026, 1, ANTS, BEES, 90, 60)
     store(conn, [played])
+    db.set_last_sync(conn, datetime(2026, 4, 1, tzinfo=UTC))
     conn.commit()
     return played
 
@@ -505,3 +507,31 @@ def test_update_odds_reports_a_failure(monkeypatch, game_db, stored):
     result = runner.invoke(app, ["--db", str(game_db), "update-odds"])
     assert result.exit_code == 1
     assert "Could not reach AusSportsBetting" in result.output
+
+
+def test_update_odds_needs_stored_games(monkeypatch, conn, game_db):
+    monkeypatch.setattr(odds, "download_history", lambda: pytest.fail("nothing to match"))
+    result = runner.invoke(app, ["--db", str(game_db), "update-odds"])  # an empty database
+    assert result.exit_code == 1
+    assert "No AFL data yet" in result.output and "awful update" in result.output
+
+
+def test_history_isnt_marked_imported_until_the_games_are_all_there(conn, odds_conn, game_db):
+    played = game(2026, 1, ANTS, BEES, 90, 60)
+    content = spreadsheet([sheet_row(played, "Ants", "Bees")])
+    with odds.read_games(game_db) as games:
+        odds.import_history(odds_conn, games, content)
+        assert not odds.history_imported(odds_conn)  # no games
+        store(conn, [played])
+        conn.commit()
+        assert odds.import_history(odds_conn, games, content).games == 1
+        assert not odds.history_imported(odds_conn)  # the first download never finished
+        db.set_last_sync(conn, datetime(2026, 4, 1, tzinfo=UTC))
+        conn.commit()
+        odds.import_history(odds_conn, games, content)
+        assert odds.history_imported(odds_conn)
+
+
+def test_an_import_of_nothing_is_done_again(odds_conn):
+    odds.set_meta(odds_conn, "history_imported", "2026-04-01")  # as older versions left it
+    assert not odds.history_imported(odds_conn)

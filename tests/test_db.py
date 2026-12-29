@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Michael Davies
 
 import dataclasses
+import sqlite3
 
 import pytest
 from builders import known
@@ -163,4 +164,21 @@ def test_migration_adds_goals_and_behinds(tmp_path):
     game = db.season_games(conn, 2019)[0]
     assert (game.hscore, game.hgoals, game.has_shots) == (80, None, False)
     assert not db.has_shots(conn, 2019)
+    conn.close()
+
+
+def test_a_failed_migration_leaves_the_database_as_it_was(tmp_path, monkeypatch):
+    path = tmp_path / "awful.db"
+    good = dict(db._MIGRATIONS)
+
+    def fails_part_way(conn):
+        db.run_script(conn, "ALTER TABLE games ADD COLUMN hgoals INTEGER; NOT SQL")
+
+    monkeypatch.setitem(db._MIGRATIONS, 5, fails_part_way)
+    with pytest.raises(sqlite3.OperationalError):
+        db.connect(path)
+    monkeypatch.setitem(db._MIGRATIONS, 5, good[5])
+    conn = db.connect(path)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    assert db.is_empty(conn)
     conn.close()

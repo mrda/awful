@@ -12,7 +12,15 @@ from typer.testing import CliRunner
 from awful import db, odds
 from awful.cli import app
 from awful.rounds import get_round
-from awful.streak import SOON, STALE, odds_out_of_date, odds_timing, shown_percent, streak
+from awful.streak import (
+    SOON,
+    STALE,
+    _short,
+    odds_out_of_date,
+    odds_timing,
+    shown_percent,
+    streak,
+)
 
 runner = CliRunner()
 NAMES = {ANTS: "Ants", BEES: "Bees", CATS: "Cats", DOGS: "Dogs"}
@@ -219,3 +227,8 @@ def test_odds_but_none_for_the_round_says_so(conn, game_db):
     out = runner.invoke(app, ["--db", str(game_db), "streak", "2026", "4"]).output
     assert "No betting odds" in out
     assert "sit this one out" not in out
+
+
+def test_short_prices_are_judged_to_the_cent_as_shown():
+    assert _short(1.3533, 3.2)  # shown as $1.35, as on the web page
+    assert not _short(1.356, 3.2)

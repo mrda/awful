@@ -62,9 +62,15 @@ def open_readonly(path: Path) -> sqlite3.Connection:
     """Open the database without creating or migrating it (the CLI owns both)."""
     if not path.exists():
         raise ApiError(503, "No database yet. Run awful update (or ./setup.sh) first.")
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    conn = None
+    try:
+        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+    except sqlite3.Error as exc:
+        if conn is not None:
+            conn.close()
+        raise ApiError(503, f"The database couldn't be read: {exc}.") from exc
     if version != db.SCHEMA_VERSION:
         conn.close()
         raise ApiError(503, "The database is from an older awful. Run awful update first.")

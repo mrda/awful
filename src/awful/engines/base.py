@@ -81,6 +81,7 @@ def consensus(
     weight = {name: 1.0 if weights is None else weights.get(name, 0.0) for name in predictions}
     if not any(weight.values()):  # nothing carries weight: fall back to equal votes
         weight = dict.fromkeys(predictions, 1.0)
+        weights = None  # and the margin is averaged over those votes too
 
     votes: dict[int, float] = {}
     margin_sums: dict[int, list[float]] = {}  # team -> [weighted margin sum, weight sum]

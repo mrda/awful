@@ -89,12 +89,21 @@ ALTER TABLE games ADD COLUMN agoals INTEGER;
 ALTER TABLE games ADD COLUMN abehinds INTEGER;
 """
 
+
+def run_script(conn: sqlite3.Connection, script: str) -> None:
+    """Run each statement of `script` in the caller's transaction (executescript would
+    commit it first, so a failure part way couldn't be undone). No ";" inside a statement."""
+    for statement in script.split(";"):
+        if statement.strip():
+            conn.execute(statement)
+
+
 _MIGRATIONS = {
-    1: lambda conn: conn.executescript(_SCHEMA_V1),
+    1: lambda conn: run_script(conn, _SCHEMA_V1),
     2: _canonicalise_venues,
     3: lambda conn: conn.execute(_SCHEMA_V3),
-    4: lambda conn: conn.executescript(_SCHEMA_V4),
-    5: lambda conn: conn.executescript(_SCHEMA_V5),
+    4: lambda conn: run_script(conn, _SCHEMA_V4),
+    5: lambda conn: run_script(conn, _SCHEMA_V5),
 }
 
 
@@ -108,11 +117,19 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
-    current = conn.execute("PRAGMA user_version").fetchone()[0]
-    for version in range(current + 1, SCHEMA_VERSION + 1):
-        with conn:
+    """Apply the migrations the database hasn't had, all or nothing."""
+    if _version(conn) >= SCHEMA_VERSION:
+        return
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")  # sqlite3 doesn't start one for CREATE or ALTER
+        # Read again now it's locked: another awful may have just done this.
+        for version in range(_version(conn) + 1, SCHEMA_VERSION + 1):
             _MIGRATIONS[version](conn)
             conn.execute(f"PRAGMA user_version = {version}")
+
+
+def _version(conn: sqlite3.Connection) -> int:
+    return conn.execute("PRAGMA user_version").fetchone()[0]
 
 
 # --- meta -------------------------------------------------------------------
@@ -345,6 +362,10 @@ def has_shots(conn: sqlite3.Connection, year: int) -> bool:
 
 def stored_years(conn: sqlite3.Connection) -> list[int]:
     return [r[0] for r in conn.execute("SELECT DISTINCT year FROM games ORDER BY year")]
+
+
+def has_season(conn: sqlite3.Connection, year: int) -> bool:
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM games WHERE year = ?)", (year,)).fetchone()[0]
 
 
 def is_empty(conn: sqlite3.Connection) -> bool:

@@ -129,3 +129,7 @@ def test_user_file_folder_is_the_current_folder(monkeypatch, tmp_path):
     monkeypatch.undo()  # drop conftest's redirect for this one check
     monkeypatch.chdir(tmp_path)
     assert config.user_file_folder() == tmp_path
+
+
+def test_an_address_that_cant_go_in_a_header_isnt_used():
+    assert not is_email("josé@example.com")

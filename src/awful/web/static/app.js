@@ -742,7 +742,7 @@ window.addEventListener("resize", () => {
 });
 
 async function openLadder() {
-  if (!state.year || !state.number) return;
+  if (state.year === null || state.number === null) return; // the Opening Round is 0
   const { year, number } = state;
   $("ladder-title").textContent = `${year} · Premiership table`;
   $("ladder-label").textContent = "";
@@ -824,7 +824,8 @@ function combine(game, weights) {
   const tips = (game.engines || []).filter((e) => !e.abstained && e.tip?.winner);
   if (!tips.length || homeId === undefined) return null;
   let weight = Object.fromEntries(tips.map((e) => [e.name, weights[e.name] ?? 0]));
-  if (!Object.values(weight).some((w) => w)) weight = Object.fromEntries(tips.map((e) => [e.name, 1]));
+  const equal = !Object.values(weight).some((w) => w); // nothing carries weight: equal votes
+  if (equal) weight = Object.fromEntries(tips.map((e) => [e.name, 1]));
   const votes = new Map(); // team id -> weight behind it, in the engines' order
   const sums = new Map(); // team id -> [weighted margin sum, weight sum]
   for (const e of tips) {
@@ -851,8 +852,7 @@ function combine(game, weights) {
 
   let margin = null;
   if (tips.some((e) => e.tip.margin !== null)) {
-    const given = Object.values(weights);
-    const total = given.some((w) => w) ? given.reduce((a, b) => a + b, 0) : Object.values(weight).reduce((a, b) => a + b, 0);
+    const total = sum(equal ? weight : weights);
     const signed = tips
       .filter((e) => e.tip.margin !== null)
       .reduce((sum, e) => sum + weight[e.name] * e.tip.margin * (e.tip.winner.id === homeId ? 1 : -1), 0);
@@ -1986,6 +1986,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
     state.detail = detail;
     render(state.detail);
   } catch (error) {
+    if (state.year !== year || state.number !== number) return; // moved on meanwhile
     showAlert(error.message, () => go(year, number, { replace: true }));
   }
   fillControls();
@@ -2067,7 +2068,8 @@ window.addEventListener("scroll", followEngine, { passive: true });
 window.addEventListener("resize", followEngine);
 
 document.addEventListener("keydown", (event) => {
-  if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey || !menu.hidden) return;
+  if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (!menu.hidden || document.querySelector("dialog[open]")) return; // the arrows are theirs
   if (event.key === "ArrowLeft") step(-1);
   if (event.key === "ArrowRight") step(1);
 });

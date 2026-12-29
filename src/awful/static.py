@@ -14,6 +14,7 @@ complete. A target that isn't empty is replaced only if an earlier build left it
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -115,7 +116,8 @@ def build(
         out.parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
         try:
-            result = _write(conn, work, base_url, now or datetime.now(UTC), on_round)
+            digest = hashlib.sha256(db_path.read_bytes()).hexdigest()
+            result = _write(conn, work, digest, base_url, now or datetime.now(UTC), on_round)
             _swap(work, out)
         except BaseException:
             shutil.rmtree(work, ignore_errors=True)
@@ -125,7 +127,7 @@ def build(
     return BuildResult(out, result.seasons, result.rounds, result.bytes)
 
 
-def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildResult:
+def _write(conn, site: Path, database: str, base_url: str, now: datetime, on_round) -> BuildResult:
     def write(relative: str, text: str) -> None:
         path = site / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +139,13 @@ def _write(conn, site: Path, base_url: str, now: datetime, on_round) -> BuildRes
     write(MARKER, "Made by awful static. awful static may replace this whole folder.\n")
     write(
         "data/build.json",
-        _json({"built": now.isoformat(timespec="seconds"), "version": __version__}),
+        _json(
+            {
+                "built": now.isoformat(timespec="seconds"),
+                "version": __version__,
+                "database": database,  # which data this is, for the publishing workflow
+            }
+        ),
     )
     write("data/seasons.json", _json(seasons))
     write("data/engines.json", _json(api.explanations(engines)))

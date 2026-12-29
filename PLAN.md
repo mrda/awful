@@ -197,7 +197,7 @@ site/
   2026/6/index.html        one page per round, so /2026/6/ links and bookmarks work
   404.html                 friendly "not found", linking back to the current round
   static/app.css, app.js
-  data/build.json          build time and awful version
+  data/build.json          build time, awful version and the database's hash
   data/seasons.json        = /api/seasons
   data/rounds/2026/6.json  = /api/rounds/2026/6, minus the engine explanations
   data/ladder/2026/6.json  = /api/ladder/2026/6

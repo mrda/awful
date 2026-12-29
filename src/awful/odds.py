@@ -90,13 +90,20 @@ def historical_db_path(game_db: Path) -> Path:
 
 def connect(path: Path) -> sqlite3.Connection:
     """Open (creating if needed) an odds database."""
+    from awful import db
+
+    def outdated() -> bool:
+        return conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION
+
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
-    if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
-        with conn:
-            conn.executescript(_SCHEMA)
-            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    if outdated():
+        with conn:  # all or nothing
+            conn.execute("BEGIN IMMEDIATE")
+            if outdated():  # still, now it's locked
+                db.run_script(conn, _SCHEMA)
+                conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return conn
 
 
@@ -277,7 +284,10 @@ def import_history(
     games_conn: sqlite3.Connection,
     content: bytes,
 ) -> HistoryResult:
-    """Store the spreadsheet's odds for every completed game in the game database."""
+    """Store the spreadsheet's odds for every completed game in the game database.
+
+    It only counts as imported, and so isn't fetched again, once the game database has had
+    a complete download: before that, seasons still to come would never get their odds."""
     from awful import db  # the game database's row helpers; read-only use
 
     resolve = team_resolver(db.teams(games_conn))
@@ -315,7 +325,8 @@ def import_history(
     with odds_conn:
         odds_conn.execute("DELETE FROM odds WHERE source = ?", (HISTORY_SOURCE,))
         _insert(odds_conn, rows)
-        set_meta(odds_conn, "history_imported", datetime.now(UTC).isoformat())
+        if db.last_sync(games_conn) is not None:
+            set_meta(odds_conn, "history_imported", datetime.now(UTC).isoformat())
     result.games = len(matched)
     result.years = sorted({g.year for g in stored if g.id in matched})
     return result
@@ -337,7 +348,11 @@ def download_history(transport: httpx.BaseTransport | None = None) -> bytes:
 
 
 def history_imported(odds_conn: sqlite3.Connection) -> bool:
-    return get_meta(odds_conn, "history_imported") is not None
+    """Whether past odds are in. An import that stored nothing doesn't count."""
+    stored = odds_conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM odds WHERE source = ?)", (HISTORY_SOURCE,)
+    ).fetchone()[0]
+    return bool(stored) and get_meta(odds_conn, "history_imported") is not None
 
 
 # --- upcoming games: The Odds API -------------------------------------------

@@ -124,3 +124,12 @@ def test_update_refetches_seasons_stored_without_goals_and_behinds(conn):
     requests = []
     run(conn, OFF_SEASON + timedelta(days=2), requests)
     assert 2026 not in requested_years(requests)
+
+
+def test_an_empty_answer_keeps_the_stored_season(conn):
+    run(conn, OFF_SEASON)
+    later = OFF_SEASON + timedelta(days=1)
+    result = run(conn, later, overrides={"games_2027": {"games": []}})
+    assert result.error == "Squiggle returned no games for 2027"
+    assert len(db.season_games(conn, 2027)) == 218
+    assert db.last_sync(conn) == OFF_SEASON
