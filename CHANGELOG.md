@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.24 | 2026-12-30 | Say teams with a bye "won't play" until the round is finished, not "didn't play".                                   |
 | 0.99.23 | 2026-12-30 | Add five footy loading lines, and stop the page scrolling sideways on narrow phones.                                |
 | 0.99.22 | 2026-12-30 | Fix 25 smaller bugs, so the terminal and page round alike, open pages notice updates and team names match.          |
 | 0.99.21 | 2026-12-30 | Fix 15 bugs, including cut-off tips with odds, the page's off-season start and the phone scoreboard.                |

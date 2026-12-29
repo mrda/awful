@@ -299,12 +299,12 @@ function celebrate(detail) {
   setTimeout(() => layer.remove(), 4800);
 }
 
-function renderResting(teams) {
+function renderResting({ resting: teams, played, total }) {
   const line = $("resting");
   line.hidden = !teams || teams.length === 0;
   line.textContent = line.hidden
     ? ""
-    : `Teams that didn't play this round: ${teams.map((team) => team.display).join(", ")}`;
+    : `Teams that ${played === total ? "didn't" : "won't"} play this round: ${teams.map((team) => team.display).join(", ")}`;
 }
 
 // --- the round score, as a scoreboard (R35) -----------------------------------
@@ -2109,7 +2109,7 @@ function render(source) {
   renderRoundScore(detail);
   renderRoundHead(detail);
   renderGames(detail.games);
-  renderResting(detail.resting);
+  renderResting(detail);
   renderTally(detail.tally);
   celebrate(detail);
 }
