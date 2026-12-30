@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.27 | 2026-12-30 | awful social: preview a round's tips as a post with a picture card, and post it to Bluesky.                         |
 | 0.99.26 | 2026-12-30 | awful calendar: a calendar file of tipping reminders, 8am on the workday before each round, for Google Calendar.    |
 | 0.99.25 | 2026-12-30 | Show the best tipper each season beside awful's record, on the web and in awful results; worst season in red.       |
 | 0.99.24 | 2026-12-30 | Say teams with a bye "won't play" until the round is finished, not "didn't play".                                   |

@@ -10,9 +10,11 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from rich.box import ROUNDED
 from rich.console import Console, Group, RenderableType
 from rich.measure import Measurement
 from rich.padding import Padding
+from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
@@ -33,6 +35,7 @@ from awful.roundinfo import (
     time_parts,
 )
 from awful.rounds import Round
+from awful.social import Post
 from awful.squiggle import Game, Team
 from awful.streak import STREAK_SUPPORT, StreakRound, shown_percent
 from awful.team_results import TeamRound
@@ -1030,6 +1033,24 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
             )
         )
     return Group(*parts)
+
+
+def post_view(post: Post) -> RenderableType:
+    """A social media post, as it will read, with its picture's description (R57)."""
+    before, link, after = post.text.rpartition(post.link_text)
+    text = Text.assemble(before, (link, f"underline {ACCENT}"), after)
+    picture = Panel(
+        Text(post.picture.description),
+        box=ROUNDED,
+        border_style="dim",
+        padding=(0, 1),
+        expand=False,
+        title="Picture",
+        title_align="left",
+    )
+    return Panel(
+        Group(text, Text(), picture), box=ROUNDED, border_style="dim", padding=(1, 2), expand=False
+    )
 
 
 def day_and_time(moment: datetime) -> str:

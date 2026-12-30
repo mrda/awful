@@ -40,6 +40,7 @@ from awful.render import (
     explain_view,
     grounds_view,
     percent,
+    post_view,
     results_view,
     retune_view,
     round_view,
@@ -48,8 +49,16 @@ from awful.render import (
     team_results_view,
 )
 from awful.results import season_results, total
-from awful.roundinfo import after_label, display_name, tipped_label
+from awful.roundinfo import after_label, display_name, round_info, tipped_label
 from awful.rounds import Round, get_round, round_to_show, season_year
+from awful.social import (
+    DEFAULT_PLATFORM,
+    PLATFORMS,
+    Post,
+    SocialError,
+    account,
+    predictions_post,
+)
 from awful.squiggle import SquiggleClient, Team
 from awful.streak import streak
 from awful.sync import SyncResult, sync
@@ -555,6 +564,123 @@ def _report_missing_season(conn: sqlite3.Connection, year: int) -> NoReturn:
             f"stored: {_format_years(years)}.[/dim]"
         )
     raise typer.Exit(1)
+
+
+social_app = typer.Typer(
+    cls=_Group,
+    help="Share awful's tips on social media.",
+    no_args_is_help=True,
+    rich_markup_mode="rich",
+)
+app.add_typer(social_app, name="social")
+
+
+def _predictions(conn: sqlite3.Connection, rnd: Round) -> Post:
+    """The post of awful's tips for a round, or exit saying why there isn't one."""
+    engines = load_engines(conn)
+    info = round_info(
+        rnd,
+        _teams(conn),
+        predict_games(engines, rnd.games),
+        [e.name for e in engines],
+        consensus_weights(conn, at=round_start(rnd.games)),
+    )
+    try:
+        return predictions_post(info)
+    except SocialError as exc:
+        _report_social(exc)
+
+
+def _report_social(exc: SocialError) -> NoReturn:
+    err_console.print(f"[bold red]✗[/] {escape(str(exc))}")
+    for line in exc.hint.splitlines():
+        err_console.print(f"[dim]  {escape(line)}[/dim]")
+    raise typer.Exit(1)
+
+
+def _has_started(rnd: Round) -> bool:
+    return any(g.complete or g.start <= datetime.now(UTC) for g in rnd.games)
+
+
+@social_app.command("predict", cls=_RoundCommand)
+def social_predict(
+    ctx: typer.Context,
+    first: RoundYearArg = None,
+    second: RoundNumberArg = None,
+) -> None:
+    """Show the post of awful's tips for a round, without posting it.
+
+    [bold]awful social predict 2027 1[/] shows the post for round 1 of 2027, and saves
+    its picture as awful-2027-round-1.png in the current folder for you to check.
+    """
+    with _open(ctx) as conn:
+        rnd = _find_round(ctx, conn, first, second)
+        post = _predictions(conn, rnd)
+    path = Path(f"awful-{rnd.year}-round-{rnd.number}.png")
+    try:
+        path.write_bytes(post.picture.png)
+    except OSError as exc:
+        err_console.print(f"[bold red]✗[/] Couldn't write {_home_relative(path)}.")
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        raise typer.Exit(1) from None
+    console.print(post_view(post))
+    console.print(f"[green]✓[/] Saved the picture as [bold]{_home_relative(path)}[/bold].")
+    if _has_started(rnd):
+        console.print("[yellow]![/] This round has started, so awful won't post it.")
+    else:
+        console.print(
+            f"[dim]  Not posted. To post it: [bold]awful social post {DEFAULT_PLATFORM} "
+            f"{rnd.year} {rnd.number}[/bold][/dim]"
+        )
+
+
+class _SocialPostCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return ["PLATFORM [YEAR] ROUND"]
+
+
+@social_app.command("post", cls=_SocialPostCommand)
+def social_post(
+    ctx: typer.Context,
+    platform_name: Annotated[
+        str,
+        typer.Argument(
+            metavar="PLATFORM", show_default=False, help=f"Where to post: {', '.join(PLATFORMS)}"
+        ),
+    ],
+    first: RoundYearArg = None,
+    second: RoundNumberArg = None,
+) -> None:
+    """Post awful's tips for a round, straight away.
+
+    [bold]awful social post bluesky 2027 1[/] posts round 1 of 2027 to Bluesky, with the
+    account in socials.yaml in the current folder. See it first with
+    [bold]awful social predict 2027 1[/].
+    """
+    name = platform_name.casefold()
+    platform = PLATFORMS.get(name)
+    if platform is None:
+        err_console.print(f"[bold red]✗[/] awful can't post to {escape(repr(platform_name))}.")
+        err_console.print(f"[dim]  It can post to: {', '.join(PLATFORMS)}.[/dim]")
+        raise typer.Exit(1)
+    with _open(ctx) as conn:
+        rnd = _find_round(ctx, conn, first, second)
+        if _has_started(rnd):
+            err_console.print(
+                f"[bold red]✗[/] {escape(rnd.name)}, {rnd.year} has started, "
+                "so it's too late to post predictions."
+            )
+            raise typer.Exit(1)
+        post = _predictions(conn, rnd)
+    try:
+        details = account(name)
+        with console.status(f"Posting to {platform.label}…"):
+            url = platform.send(details, post)
+    except SocialError as exc:
+        _report_social(exc)
+    console.print(post_view(post))
+    console.print(f"[green]✓[/] Posted to {platform.label} as {escape(details.username)}:")
+    console.print(f"  {escape(url)}", soft_wrap=True)
 
 
 def _show_engines(conn: sqlite3.Connection) -> None:

@@ -22,6 +22,13 @@ site/
 .awful_user
 .awful-user
 
+# Pictures from awful social predict
+awful-*-round-*.png
+
+# Social media accounts and passwords for awful social (never commit)
+socials.yaml
+socials.yml
+
 # Betting odds: AusSportsBetting data is for personal use only (never commit)
 odds.db
 odds-historical.db

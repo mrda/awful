@@ -26,6 +26,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Pick your streak games](#pick-your-streak-games)
   - [Follow one team's season](#follow-one-teams-season)
   - [Put tipping reminders in your calendar](#put-tipping-reminders-in-your-calendar)
+  - [Share tips on social media](#share-tips-on-social-media)
   - [See awful's tipping record](#see-awfuls-tipping-record)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
@@ -118,6 +119,7 @@ $ awful --help
 │ engines      Show how each prediction engine would have tipped past seasons. │
 │ consensus    Show or change how much each engine counts towards the          │
 │              consensus.                                                      │
+│ social       Share awful's tips on social media.                             │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -748,6 +750,43 @@ To start afresh, delete the calendar in Google Calendar and the `.ics` files, th
 
 `--output FILE` (or `-o`) writes the file somewhere else. Apple Calendar and Outlook can import it too.
 
+### Share tips on social media
+
+`awful social predict [YEAR] ROUND` shows a post of awful's tips for a round and saves its picture, `awful-2027-round-1.png`, in the current folder for you to check. Nothing is sent:
+
+```
+$ awful social predict 2027 1
+╭───────────────────────────────────────────────────────────╮
+│                                                           │
+│  🏉 Footy Tip Predictions for Round 1, 2027               │
+│                                                           │
+│  Brought to you by Awful mrda.github.io/awful             │
+│                                                           │
+│  ╭─ Picture ───────────────────────────────────────────╮  │
+│  │ Awful's footy tip predictions for Round 1, 2027.    │  │
+│  │ Sydney to beat Geelong by 11 points.                │  │
+│  │ Fremantle to beat Western Bulldogs by 25 points.    │  │
+│  │ ...                                                 │  │
+│  ╰─────────────────────────────────────────────────────╯  │
+│                                                           │
+╰───────────────────────────────────────────────────────────╯
+✓ Saved the picture as awful-2027-round-1.png.
+```
+
+The picture is a card with every game, the predicted winners in bold and each team's colours. The words in the Picture box go with it as its description, for people using a screen reader.
+
+To post it, put your account in a file called `socials.yaml` in the folder you run awful from:
+
+```yaml
+bluesky:
+  username: awful-footytips.bsky.social
+  password: 'your-app-password'
+```
+
+Use an app password, not your main one: in Bluesky, go to Settings → Privacy and security → App passwords. You can revoke it there at any time. Git ignores `socials.yaml`; never commit or share it.
+
+Then `awful social post bluesky 2027 1` posts it **straight away**, publicly, and prints a link to the post. It won't post a round that has started. It doesn't remember what it has posted, so running it twice posts twice.
+
 ### See awful's tipping record
 
 `awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct. Best Tipper is the best tipping percentage we could find for each season, gathered by hand from web searches, so it's approximate.
@@ -1142,7 +1181,7 @@ Project layout:
 
 ```
 src/awful/
-  cli.py        commands: awful, update, round, ladder, calendar, engines, consensus, retune, serve, static
+  cli.py        commands: awful, update, round, ladder, calendar, social, engines, consensus, retune, serve, static
   squiggle.py   Squiggle API client
   db.py         SQLite schema, migrations and storage
   sync.py       initial load and incremental updates
@@ -1154,6 +1193,7 @@ src/awful/
   evaluation.py replays engines over past games to score them
   render.py     terminal views
   calendar_file.py  tipping reminders as an iCalendar file (awful calendar)
+  social/       builds a post of a round's tips, draws its picture (card.py) and sends it (bluesky.py) (awful social)
   roundinfo.py  round data shared by the terminal views and the web page
   web/          the web page (static/) and its read-only JSON API, for awful serve
   static.py     builds the static site (awful static)

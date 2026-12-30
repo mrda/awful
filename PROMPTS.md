@@ -717,3 +717,11 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 
 349. Let's make sure those ics files don't get committed accidentally. 
 And let's also do a detection, if a file exists, for example "awful-2027.ics", and we run "awful calendar 2027" again, create another calendar file "awful-2027-2.ics" with the confirmed later rounds.
+
+350. Let's create a new feature: post to social media. Let's create a YAML file, socials.yaml, with account, and nested username, password. Let's add this to .gitignore. We'll start with Bluesky, awful has an account awful-footytips.bsky.social Write an integration that builds a Bluesky post and displays it in the CLI when you do a "awful social predict <year> <round>". That will build a post consisting of a simple list of games with the predicted result, i.e. Footy Tip Predictions for Round 1, 2027.  SYD vs GEEL. Sydney by 11 points. <other games>. Brought to you by Awful <https://mrda.github.io/awful>.  And then "awful social post bluesky <year> <round>" will post that to bluesky using the credentials in the socials.yaml file. We'll implement Bluesky first, but likely to add X (was Twitter) and others later.
+
+351. Let's jazz up that post a little! Maybe bold face the predicted winner.  Maybe make "Footy Tip Predictions for Round 1, 2027" a real heading? Maybe use the team flag circles? Show me what you've got!
+
+352. Build the picture card
+
+353. one small update, use the SVG football we already have been using.
