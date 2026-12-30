@@ -24,6 +24,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [Build a static site](#build-a-static-site)
   - [See the premiership table](#see-the-premiership-table)
   - [Pick your streak games](#pick-your-streak-games)
+  - [Run the Gauntlet](#run-the-gauntlet)
   - [Follow one team's season](#follow-one-teams-season)
   - [Put tipping reminders in your calendar](#put-tipping-reminders-in-your-calendar)
   - [Share tips on social media](#share-tips-on-social-media)
@@ -104,6 +105,8 @@ $ awful --help
 │ update-odds  Fetch betting odds for the Tipping Odds engine.                 │
 │ round        Show a round and its predictions.                               │
 │ streak       Show a round's safest games, for streak tipping.                │
+│ gauntlet     Show the team to pick in a round of a Gauntlet, and the plan    │
+│              ahead.                                                          │
 │ ladder       Show the premiership ladder for a season.                       │
 │ results      Show how often awful tipped the winner, season by season.       │
 │ retune       Search for the consensus weights that tip the most games right. │
@@ -580,6 +583,7 @@ For each round you'll see:
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right.
 - **Menu:** the menu button at the top right (☰) holds Ladder, Team Results, Tipping Results and Consensus; the theme switch sits beside it.
 - **Streak:** a Streak button beside the round's title lists the round's safest games, with awful's tip in bold. Without betting odds, these are the games awful is 100% sure of. With odds in your own copy (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), they're the games awful is at least 90% sure of where the bookmakers' favourite is $1.20 or shorter, shown with the odds. At the top is the season's running total of right tips in a row, and any free hit is marked. The ‹ and › buttons there (or the arrow keys) step through the rounds.
+- **Gauntlet:** a Gauntlet button beside Streak shows the team to pick this round when you can use each team only once, the teams used, and the plan for the rounds ahead. See [Run the Gauntlet](#run-the-gauntlet).
 - **Team Results:** Team Results in the menu shows one team's season round by round: each game and its score, awful's tip (ticked or crossed once played), the result and the team's ladder position after the round (in italics while predicted), plus how often awful tipped the team's games correctly. Choose the team and season from the drop-downs.
 - **Team pop-up:** click a team's name on a card to see its form going into the game: its place on the ladder before the round, its record against the opponent and at the ground, its last three results (in the first rounds of a season, only this season's), and its last three games against the opponent. Records count every stored game since the first stored season, finals included.
 - **Consensus:** Consensus in the menu lets you set how much each engine counts, and hovering over an engine's name there shows how it works. Lower a slider to free up points into the Unassigned pool, then give them to another engine; the rest stay put, and the total never passes 100%. Cards, the round and season tallies, the predicted Ladder and Tipping Results all follow your weights, for every round, and a "Your weights" chip shows they're in use. Your weights are kept in your browser only: `awful consensus` and the CLI aren't affected. "Randomise!" picks random weights for fun (still 100% in all, with no more than a third of the engines at 0%), and "Reset to default weights" puts things back.
@@ -699,6 +703,49 @@ is.
 - **Free hits:** with the total at zero there's nothing to lose, so awful tips the next game however unsure it is, and marks it as a free hit. That's the first game to start after the final siren of the one it got wrong, so games already under way don't count. If the free hit is right the streak is under way; if it's wrong, there's another.
 - If you collect odds and they're more than a day old (or missing a game) for a round that's under way or starts within a week, Streak tells you to run `awful update-odds`. The web page's Streak pop-up says the same.
 - If you collect odds but have none for any of a round's games, Streak says so rather than listing nothing: within a week of the round it tells you to run `awful update-odds`; further off, it says bookmakers usually post odds in the week before.
+
+### Run the Gauntlet
+
+In a Gauntlet you pick one team to win each round, and you can use each team only once. A loss or a draw knocks you out. `awful gauntlet [YEAR] ROUND` shows the team to pick, and the plan for every round after it, the same way as the web page's Gauntlet button.
+
+```
+$ awful gauntlet 2026 14
+2026 · Round 14 · Gauntlet
+Survived: 8 rounds
+
+  Rd  Pick                    Chance
+   7  St Kilda v WCE             89%  ✓
+   8  Geelong v NOR              82%  ✓
+   9  Melbourne v WCE            87%  ✓
+  10  Adelaide v NOR             80%  ✓
+  11  Collingwood v WCE          92%  ✓
+  12  Sydney v RIC               96%  ✓
+  13  Fremantle v NOR            83%  ✓
+▸ 14  Brisbane Lions v RIC       92%  ✓
+  15  North Melbourne v RIC      68%
+  16  Carlton v WCE              88%
+  17  Port Adelaide v NOR        73%
+  18  Western Bulldogs v WCE     90%
+  19  Gold Coast v WBD           66%
+  20  Hawthorn v ESS             90%
+  21  Richmond v WCE             54%
+  22  West Coast v COL           27%
+  23  GWS Giants v WCE           89%
+  24  Essendon v POR             46%
+
+Teams left after this round: CAR, ESS, GCS, GWS, HAW, NOR, POR, RIC, WCE, WBD
+
+One team to win each round, each team once only; a draw or a loss knocks you
+out. Chances come from awful's Scoring Shots ratings and the ground. Dimmed
+picks are planned, and may change as results come in.
+```
+
+- **When it runs:** the last rounds of the home-and-away season, one for each team. In 2027 that's Rounds 7 to 24.
+- **How awful picks:** it plans every round left at once, to survive as many as it can, so it won't use up a strong team it will need later. It plans afresh each round, and a pick doesn't change once its round has started (importing past odds is the one exception, below).
+- **Chances** come from the Scoring Shots engine's ratings and the ground. With betting odds (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), the round being picked uses those instead. Importing past seasons' odds picks the rounds already played again, using closing prices, so earlier picks can change. Your consensus weights make no difference.
+- **After a wrong pick**, awful shows the round it went out in, but keeps picking in case you're still in.
+
+Competitions differ, so check yours for when it starts and what a draw does.
 
 ### Follow one team's season
 
@@ -1225,6 +1272,7 @@ src/awful/
   evaluation.py replays engines over past games to score them
   render.py     terminal views
   streak_run.py  Streak's running total and free hits, season by season
+  gauntlet.py   picks each round's Gauntlet team and plans the rest of the season
   calendar_file.py  tipping reminders as an iCalendar file (awful calendar)
   social/       builds a post of a round's tips, draws its picture (card.py) and sends it (bluesky.py) (awful social)
   roundinfo.py  round data shared by the terminal views and the web page

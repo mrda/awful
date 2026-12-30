@@ -65,6 +65,11 @@ def _team_results(request: Request) -> JSONResponse:
     return _cached(request, f"teams/{year}", lambda conn: api.team_results(conn, year))
 
 
+def _gauntlet(request: Request) -> JSONResponse:
+    year = request.path_params["year"]
+    return _cached(request, f"gauntlet/{year}", lambda conn: api.gauntlet_season(conn, year))
+
+
 def _cached(request: Request, name: str, answer) -> JSONResponse:
     """`answer(conn)`, kept until the database changes (awful update, or a new committed
     copy) or the betting odds do (awful update-odds): replaying every season takes a second
@@ -136,6 +141,7 @@ def create_app(db_path: Path) -> Starlette:
             Route("/api/results", _results),
             Route("/api/tips", _tips),
             Route("/api/teams/{year:int}", _team_results),
+            Route("/api/gauntlet/{year:int}", _gauntlet),
             Mount("/static", StaticFiles(directory=_static_dir()), name="static"),
         ],
         exception_handlers={ApiError: _api_error},

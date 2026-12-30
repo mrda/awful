@@ -13,7 +13,7 @@ import sqlite3
 from dataclasses import asdict
 from pathlib import Path
 
-from awful import db, teams
+from awful import db, gauntlet, teams
 from awful.engines import (
     Engine,
     Prediction,
@@ -407,6 +407,49 @@ def tips(
         "seasons": seasons,
         "teams": {str(t.id): _team(TeamInfo(t.id, t.name, t.abbrev)) for t in db.teams(conn)},
         "games": games,
+    }
+
+
+def gauntlet_season(
+    conn: sqlite3.Connection, year: int, engines: list[Engine] | None = None
+) -> dict:
+    """What the Gauntlet pop-up needs to pick `year`'s teams (SPEC R56).
+
+    The page does the picking, as awful.gauntlet does.
+    """
+    season = gauntlet.season(conn, year, engines)
+    if season is None:
+        raise ApiError(404, f"No {year} season in the local data.")
+    teams = {t.id: t for t in db.teams(conn)}
+    return {
+        "year": year,
+        "odds": season.with_odds,
+        "slope": gauntlet.SLOPE,
+        "start": season.start,  # these two are positions in "rounds"
+        "current": season.current,
+        "teams": [
+            _team(TeamInfo(t.id, t.name, t.abbrev))
+            for t in (teams[team_id] for team_id in season.team_ids)
+        ],
+        "rounds": [
+            {
+                "number": r.number,
+                "name": r.name,
+                "ratings": {str(t): rating for t, rating in r.ratings.items()},
+                "games": [
+                    {
+                        "home": f.game.hteam_id,
+                        "away": f.game.ateam_id,
+                        "venue": f.game.venue,
+                        "edge": f.edge,
+                        "chance": f.chance,
+                        "scores": [f.game.hscore, f.game.ascore] if f.game.is_complete else None,
+                    }
+                    for f in r.fixtures
+                ],
+            }
+            for r in season.rounds
+        ],
     }
 
 

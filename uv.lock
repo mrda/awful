@@ -35,7 +35,7 @@ wheels = [
 
 [[package]]
 name = "awful"
-version = "0.99.30"
+version = "0.99.31"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

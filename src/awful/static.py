@@ -169,6 +169,7 @@ def _write(conn, site: Path, database: str, base_url: str, now: datetime, on_rou
             write(f"data/ladder/{year}/{number}.json", _json(ladder))
             write(f"{year}/{number}/index.html", html)
             rounds += 1
+        write(f"data/gauntlet/{year}.json", _json(api.gauntlet_season(conn, year, engines)))
         write(f"data/teams/{year}.json", _json(api.team_results(conn, year, engines, predictions)))
     write("data/tips.json", _json(api.tips(conn, engines, by_year)))
     write("index.html", html)

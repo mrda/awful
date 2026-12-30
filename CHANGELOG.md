@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.31 | 2026-12-30 | Gauntlet: a team to win each round, each used once, with a plan for the season; awful gauntlet and a web pop-up.    |
 | 0.99.30 | 2026-12-30 | Stop the page scrolling sideways on phones; awful social predict can post a started round with --force.             |
 | 0.99.29 | 2026-12-30 | Streak: a running total, free hits after a wrong tip, round buttons and a $1.20 limit; best streak each season.     |
 | 0.99.28 | 2026-12-30 | Mark played tips by hand, on the web and in awful social score; post with --post, replacing awful social post.      |

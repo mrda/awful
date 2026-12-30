@@ -151,9 +151,14 @@
       <section class="round-head" id="round-head" hidden>
         <h2 id="round-title"></h2>
         <p id="round-summary" class="muted"></p>
-        <button type="button" class="streak-open" id="streak-open" aria-haspopup="dialog" hidden>
-          <span aria-hidden="true">🔥</span> Streak
-        </button>
+        <div class="round-extras">
+          <button type="button" class="streak-open" id="streak-open" aria-haspopup="dialog" hidden>
+            <span aria-hidden="true">🔥</span> Streak
+          </button>
+          <button type="button" class="streak-open" id="gauntlet-open" aria-haspopup="dialog" hidden>
+            <span aria-hidden="true">🛡️</span> Gauntlet
+          </button>
+        </div>
       </section>
 
       <section class="not-found" id="not-found" aria-labelledby="not-found-title" hidden>
@@ -216,6 +221,19 @@
       </div>
       <div class="ladder-body" id="streak-body"></div>
       <p class="results-note muted" id="streak-note"></p>
+    </dialog>
+
+    <dialog class="ladder-dialog streak-dialog" id="gauntlet-dialog" aria-labelledby="gauntlet-title" aria-describedby="gauntlet-label">
+      <div class="ladder-head">
+        <h2 id="gauntlet-title">Gauntlet</h2>
+        <p id="gauntlet-label" class="muted" role="status"></p>
+        <div class="stepper streak-stepper" role="group" aria-label="Step through rounds">
+          <button type="button" id="gauntlet-prev" aria-label="Previous round">‹</button>
+          <button type="button" id="gauntlet-next" aria-label="Next round">›</button>
+        </div>
+        <button type="button" class="ladder-close" id="gauntlet-close" aria-label="Close Gauntlet">✕</button>
+      </div>
+      <div class="ladder-body" id="gauntlet-body"></div>
     </dialog>
 
     <dialog class="ladder-dialog" id="results-dialog" aria-labelledby="results-title" aria-describedby="results-label">

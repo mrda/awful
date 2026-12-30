@@ -17,7 +17,7 @@ from rich.console import Console
 from rich.markup import escape
 from typer.core import TyperCommand, TyperGroup
 
-from awful import __version__, db, odds
+from awful import __version__, db, gauntlet, odds
 from awful.config import USER_ENV_VAR, awful_user, default_db_path
 from awful.engines import (
     CONSENSUS_EXPLANATION,
@@ -38,6 +38,7 @@ from awful.render import (
     day_and_time,
     engines_view,
     explain_view,
+    gauntlet_view,
     grounds_view,
     percent,
     post_view,
@@ -486,6 +487,32 @@ def streak_(
     with _open(ctx) as conn:
         rnd = _find_round(ctx, conn, first, second)
         console.print(streak_view(streak(conn, rnd), console))
+
+
+@app.command("gauntlet", cls=_RoundCommand)
+def gauntlet_(
+    ctx: typer.Context,
+    first: RoundYearArg = None,
+    second: RoundNumberArg = None,
+) -> None:
+    """Show the team to pick in a round of a Gauntlet, and the plan ahead.
+
+    In a Gauntlet you pick one team to win each round, and each team once only; a pick
+    that doesn't win knocks you out. It covers the last rounds of the season, one for each
+    team. awful plans every round left at once, so good teams aren't used up too early.
+    [bold]awful gauntlet 9[/] uses round 9 of the current season; [bold]awful gauntlet 2026 9[/]
+    round 9 of 2026.
+    """
+    with _open(ctx) as conn:
+        rnd = _find_round(ctx, conn, first, second)
+        season = gauntlet.season(conn, rnd.year)
+        view = season and next(
+            (i for i, r in enumerate(season.rounds) if r.number == rnd.number), None
+        )
+        if season is None or view is None:
+            err_console.print("[bold red]✗[/] A Gauntlet has only home-and-away rounds.")
+            raise typer.Exit(1)
+        console.print(gauntlet_view(season, view, _teams(conn)))
 
 
 def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> NoReturn:

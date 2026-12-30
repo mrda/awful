@@ -18,6 +18,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from awful import gauntlet
 from awful.calendar_file import Reminder
 from awful.engines import Prediction
 from awful.engines.tipping_odds import SHORT_PRICE, note_parts
@@ -1274,6 +1275,81 @@ def _missing_odds(timing: str) -> Text:
     text.append("awful update-odds", style="bold")
     text.append(" then.")
     return text
+
+
+def gauntlet_view(season: gauntlet.Season, view: int, teams: dict[int, Team]) -> RenderableType:
+    """A round's Gauntlet pick and the plan around it (`awful gauntlet`, SPEC R56)."""
+    rnd = season.rounds[view]
+    title = Text(f"{season.year} · {rnd.name} · Gauntlet", style=f"bold {ACCENT}")
+    picks = gauntlet.run(season, view)
+    status = _gauntlet_status(season, view, picks, teams)
+    parts: list[RenderableType] = [title, status, Text()]
+    table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+    table.add_column("Rd", justify="right", no_wrap=True)
+    table.add_column("Pick")  # the only one to shrink: its text is cut, not wrapped
+    table.add_column("Chance", justify="right", no_wrap=True)
+    table.add_column("", no_wrap=True)
+    for p in picks:
+        table.add_row(*_gauntlet_row(season, p, p.index == view, teams))
+    parts.append(table)
+    gone = {p.team_id for p in picks if p.index <= view and not p.planned}
+    planned = any(p.index == view and p.planned for p in picks) or view < season.start
+    left = [teams[t].abbrev for t in season.team_ids if t not in gone]
+    if left:
+        label = "Teams not used yet: " if planned else "Teams left after this round: "
+        parts += [Text(), Text.assemble((label, "dim"), ", ".join(left))]
+    source = (
+        "This round's chances come from the bookmakers' odds, where there are any; later ones "
+        if season.with_odds
+        else "Chances "
+    )
+    note = (
+        "One team to win each round, each team once only; a draw or a loss knocks you out. "
+        f"{source}come from awful's Scoring Shots ratings and the ground. Dimmed picks are "
+        "planned, and may change as results come in."
+    )
+    return Group(*parts, Text(), Text(note, style="dim italic"))
+
+
+def _gauntlet_status(
+    season: gauntlet.Season, view: int, picks: list[gauntlet.Pick], teams: dict[int, Team]
+) -> Text:
+    """How awful's own run stands as of the round being shown."""
+    if min(view, season.current) < season.start:
+        return Text(f"Starts in {season.rounds[season.start].name}", style="dim")
+    count, out = gauntlet.survived(picks)
+    rounds = f"{count} round{'' if count == 1 else 's'}"
+    if out is None:
+        return Text.assemble(("Survived: ", "dim"), (rounds, f"bold {GOOD if count else 'dim'}"))
+    text = Text.assemble(("Survived: ", "dim"), (rounds, "bold"))
+    fixture = season.rounds[out.index].fixture(out.team_id)
+    assert fixture is not None and out.team_id is not None  # it was played
+    margin = abs(fixture.game.hscore - fixture.game.ascore)
+    text.append(f" · out in {season.rounds[out.index].name}", style=f"bold {BAD}")
+    result = f"lost by {margin}" if margin else "drew"
+    text.append(f" ({display_name(teams[out.team_id].name)} {result})", style="dim")
+    return text
+
+
+def _gauntlet_row(
+    season: gauntlet.Season, pick: gauntlet.Pick, here: bool, teams: dict[int, Team]
+) -> list[Text]:
+    rnd = season.rounds[pick.index]
+    base = "bold" if here else "dim" if pick.planned else ""
+    number = Text(f"▸ {rnd.number}" if here else str(rnd.number), style=base)
+    fixture = rnd.fixture(pick.team_id)
+    if fixture is None or pick.team_id is None:
+        return [number, Text("No team left plays", style="dim"), Text(), Text()]
+    g = fixture.game
+    opponent = teams[(g.ateam_id if g.hteam_id == pick.team_id else g.hteam_id) or 0]
+    match = Text(
+        display_name(teams[pick.team_id].name), style=base, no_wrap=True, overflow="ellipsis"
+    )
+    match.append(f" v {opponent.abbrev}", style="dim")
+    mark = Text()
+    if pick.correct is not None:
+        mark = Text("✓", style=f"bold {GOOD}") if pick.correct else Text("✗", style=f"bold {BAD}")
+    return [number, match, Text(f"{_whole(pick.chance * 100)}%", style=base), mark]
 
 
 def streak_view(streak: StreakRound, console: Console) -> RenderableType:

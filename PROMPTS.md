@@ -765,3 +765,11 @@ Let's also add in "best streak" for each year to awful's tipping record popup di
 367. Investigate the power rankings available at https://api.squiggle.com.au/#section_power and consider whether there's any value incoporating that into awful, either as a new prediction engine, or to augment another engine.
 
 368. Investigate whether the strength of a team's draw impacts their win-loss ration. i.e. if a team plays many tough teams in a row, does that mean it's less likely to win a close game this week? Is there publicly available pressure data for games? Does playing weaker teams mean you are more likely to win close games? Can we derive a metric from ladder position, closeness of previous week's scorelines, or ELO comparisons?
+
+369. Let's build a Gauntlet capability, which would sit alongside Streak. In Gauntlet you get to pick each team once only, and they must win to remain in the competition. Plan out how you would determine which team to pick in each round.
+
+370. Something strange is going on when I click "Use my own" in the Gauntlet. It reverts to round 1. What's going on?
+
+371. What's you've got for "use my own" isn't very intuitive, so let's just remove it completely. Only use awful's gauntlet pick.
+
+372. Apply these 4 code-review findings with the minimal edits. Don't re-run the review. (The four were: a postponed game holding up the next Gauntlet pick; planned teams shown as used; narrow terminals losing the round number and results; and importing past odds changing earlier picks.)

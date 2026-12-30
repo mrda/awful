@@ -158,8 +158,9 @@ function fillControls() {
   select.disabled = rounds.length === 0;
 
   const index = rounds.findIndex((r) => r.number === state.number);
-  $("prev").disabled = $("streak-prev").disabled = index <= 0;
-  $("next").disabled = $("streak-next").disabled = index < 0 || index >= rounds.length - 1;
+  $("prev").disabled = $("streak-prev").disabled = $("gauntlet-prev").disabled = index <= 0;
+  $("next").disabled = $("streak-next").disabled = $("gauntlet-next").disabled =
+    index < 0 || index >= rounds.length - 1;
 }
 
 function roundLabel(round) {
@@ -438,6 +439,7 @@ function renderRoundHead(detail) {
   $("round-title").textContent = `${detail.year} · ${detail.name}`;
   $("round-summary").replaceChildren(parts.join(" · "), detail.custom_weights ? weightsChip() : "");
   $("streak-open").hidden = false;
+  $("gauntlet-open").hidden = false;
   $("round-head").hidden = false;
 }
 
@@ -1653,8 +1655,8 @@ function openStreak() {
 }
 
 // The pop-up's own ‹ and ›: the page behind moves too, and render() redraws the pop-up.
-function stepStreak(delta) {
-  const [used, other] = delta < 0 ? ["streak-prev", "streak-next"] : ["streak-next", "streak-prev"];
+function stepPopUp(name, delta) {
+  const [used, other] = delta < 0 ? [`${name}-prev`, `${name}-next`] : [`${name}-next`, `${name}-prev`];
   const focused = document.activeElement === $(used);
   step(delta);
   // At either end the button just used is disabled, so hand its focus to the other one.
@@ -1725,10 +1727,300 @@ function showStreak(detail) {
 
 $("streak-open").addEventListener("click", openStreak);
 $("streak-close").addEventListener("click", () => streakDialog.close());
-$("streak-prev").addEventListener("click", () => stepStreak(-1));
-$("streak-next").addEventListener("click", () => stepStreak(1));
+$("streak-prev").addEventListener("click", () => stepPopUp("streak", -1));
+$("streak-next").addEventListener("click", () => stepPopUp("streak", 1));
 streakDialog.addEventListener("click", (event) => {
   if (event.target === streakDialog) streakDialog.close(); // a click on the backdrop
+});
+
+// --- Gauntlet (R56) ---------------------------------------------------------------
+
+// One team to win each round, each team once only. awful.gauntlet explains the method;
+// planGauntlet() and gauntletRun() do as its plan() and run() do.
+const GAUNTLET_REFINEMENTS = 6;
+const GAUNTLET_NEVER = 1e-6; // stands in for no chance: a team with no game that round
+const gauntletDialog = $("gauntlet-dialog");
+const gauntletData = new Map(); // year -> api/gauntlet/{year}
+let gauntletRequest = 0; // as ladderRequest
+
+// The column for each row that gives the least total cost, as awful.gauntlet.assign.
+function assignColumns(cost) {
+  const rows = cost.length;
+  const columns = cost[0].length;
+  const u = Array(rows + 1).fill(0);
+  const v = Array(columns + 1).fill(0);
+  const rowOf = Array(columns + 1).fill(0);
+  for (let row = 1; row <= rows; row++) {
+    rowOf[0] = row;
+    let column = 0;
+    const least = Array(columns + 1).fill(Infinity);
+    const previous = Array(columns + 1).fill(0);
+    const seen = Array(columns + 1).fill(false);
+    while (rowOf[column]) {
+      seen[column] = true;
+      const current = rowOf[column];
+      let delta = Infinity;
+      let following = 0;
+      for (let j = 1; j <= columns; j++) {
+        if (seen[j]) continue;
+        const reduced = cost[current - 1][j - 1] - u[current] - v[j];
+        if (reduced < least[j]) {
+          least[j] = reduced;
+          previous[j] = column;
+        }
+        if (least[j] < delta) {
+          delta = least[j];
+          following = j;
+        }
+      }
+      for (let j = 0; j <= columns; j++) {
+        if (seen[j]) {
+          u[rowOf[j]] += delta;
+          v[j] -= delta;
+        } else least[j] -= delta;
+      }
+      column = following;
+    }
+    while (column) {
+      rowOf[column] = rowOf[previous[column]];
+      column = previous[column];
+    }
+  }
+  const result = Array(rows).fill(0);
+  for (let j = 1; j <= columns; j++) if (rowOf[j]) result[rowOf[j] - 1] = j - 1;
+  return result;
+}
+
+// Each team's chance of winning in round `index`, as judged when round `asOf` began.
+function gauntletChances(season, index, asOf) {
+  const ratings = season.rounds[asOf].ratings;
+  const chances = new Map();
+  for (const game of season.rounds[index].games) {
+    const margin = (ratings[game.home] ?? 0) - (ratings[game.away] ?? 0) + game.edge;
+    const home = index === asOf && game.chance !== null ? game.chance : 1 / (1 + Math.exp(-season.slope * margin));
+    chances.set(game.home, home).set(game.away, 1 - home);
+  }
+  return chances;
+}
+
+function planGauntlet(season, asOf, start, used) {
+  const teams = season.teams.map((team) => team.id).filter((id) => !used.has(id));
+  const indexes = season.rounds.map((_, i) => i).slice(start, start + teams.length);
+  if (!indexes.length) return [];
+  const chances = indexes.map((i) => gauntletChances(season, i, asOf));
+  const cost = chances.map((p) => teams.map((id) => -Math.log(Math.max(p.get(id) ?? 0, GAUNTLET_NEVER))));
+  let weights = cost.map(() => 1);
+  let chosen = [];
+  for (let n = 0; n < GAUNTLET_REFINEMENTS; n++) {
+    chosen = assignColumns(cost.map((row, i) => row.map((c) => weights[i] * c)));
+    let alive = 1;
+    const survival = cost.map((row, i) => (alive *= Math.exp(-row[chosen[i]])));
+    const ahead = survival.map((_, i) => survival.slice(i).reduce((sum, x) => sum + x, 0));
+    weights = ahead.map((x) => Math.max(x / ahead[0], 1e-4));
+  }
+  return indexes.map((index, i) => {
+    const team = teams[chosen[i]];
+    const plays = chances[i].has(team);
+    return { index, team: plays ? team : null, chance: plays ? chances[i].get(team) : 0, planned: index > start };
+  });
+}
+
+// awful's own Gauntlet as round `view` shows it: a pick for every round, with the result
+// of those played by then. It keeps picking after a wrong one.
+function gauntletRun(season, view) {
+  const now = Math.min(view, season.current);
+  let picks = [];
+  for (let index = season.start; index <= now; index++) {
+    const used = new Set(picks.map((p) => p.team));
+    const plan = planGauntlet(season, index, index, used);
+    if (index === now) picks.push(...plan);
+    else picks.push(plan[0] ?? { index, team: null, chance: 0, planned: false });
+  }
+  if (now < season.start) {
+    picks = planGauntlet(season, now, season.start, new Set()).map((p) => ({ ...p, planned: true }));
+  }
+  return picks.map((p) => {
+    const game = p.index <= view ? gauntletGame(season, p) : null;
+    return { ...p, correct: game?.scores ? gauntletMargin(game, p.team) > 0 : null };
+  });
+}
+
+const gauntletGame = (season, pick) =>
+  season.rounds[pick.index].games.find((g) => pick.team !== null && (g.home === pick.team || g.away === pick.team)) ?? null;
+
+const gauntletMargin = (game, team) => (game.scores[0] - game.scores[1]) * (game.home === team ? 1 : -1);
+
+function openGauntlet() {
+  if (!state.view) return; // still loading
+  $("gauntlet-body").replaceChildren(h("p", { class: "streak-empty muted" }, "Running the gauntlet…"));
+  showGauntlet();
+  gauntletDialog.showModal();
+}
+
+async function showGauntlet() {
+  const { year, number } = state;
+  const request = ++gauntletRequest;
+  $("gauntlet-label").textContent = `${seasonFor(year)?.rounds.find((r) => r.number === number)?.name ?? "Round"}, ${year}`;
+  let season = gauntletData.get(year);
+  if (!season) {
+    try {
+      season = await api(`api/gauntlet/${year}`);
+      gauntletData.set(year, season);
+    } catch (error) {
+      if (request !== gauntletRequest) return;
+      const retry = h("button", { type: "button", class: "button" }, "Kick it again");
+      retry.addEventListener("click", showGauntlet);
+      $("gauntlet-body").replaceChildren(h("div", { class: "streak-empty muted", role: "alert" }, h("p", {}, error.message), retry));
+      $("gauntlet-body").removeAttribute("aria-busy");
+      return;
+    }
+  }
+  if (request !== gauntletRequest) return; // moved on meanwhile
+  drawGauntlet(season, number);
+}
+
+function drawGauntlet(season, number) {
+  const body = $("gauntlet-body");
+  body.removeAttribute("aria-busy");
+  const view = season.rounds.findIndex((r) => r.number === number);
+  if (view < 0) {
+    body.replaceChildren(h("p", { class: "streak-empty muted" }, "The Gauntlet is over: it has only home-and-away rounds."));
+    return;
+  }
+  const picks = gauntletRun(season, view);
+  const here = picks.find((p) => p.index === view);
+  const used = new Set(picks.filter((p) => p.index < view && !p.planned).map((p) => p.team));
+  const teams = new Map(season.teams.map((team) => [team.id, team]));
+  const note =
+    "One team to win each round, each team once only: a draw or a loss knocks you out. Faded picks are planned, and may " +
+    `change. Chances come from ${season.odds ? "betting odds for the round itself, and otherwise from " : ""}awful's Scoring Shots ratings.`;
+  body.replaceChildren(
+    gauntletStatus(season, view, picks, teams),
+    ...(here ? [gauntletPick(season, here, teams)] : []),
+    gauntletTeams(season, used, here?.team),
+    h(
+      "section",
+      { class: "gauntlet-plan" },
+      h("h3", {}, "Round by round"),
+      h("ol", {}, ...picks.map((p) => gauntletRow(season, p, p.index === view, teams))),
+    ),
+    h("p", { class: "gauntlet-note muted" }, note),
+  );
+}
+
+// How awful's own run stands: a big number of rounds survived, and what happened.
+function gauntletStatus(season, view, picks, teams) {
+  const starting = Math.min(view, season.current) < season.start;
+  const outAt = picks.findIndex((p) => p.correct === false);
+  const survived = (outAt < 0 ? picks : picks.slice(0, outAt)).filter((p) => p.correct).length;
+  let line = "awful is still in";
+  if (starting) line = `Starts in ${season.rounds[season.start].name}`;
+  else if (outAt >= 0) {
+    const out = picks[outAt];
+    const margin = -gauntletMargin(gauntletGame(season, out), out.team);
+    const result = margin ? `lost by ${margin}` : "drew";
+    line = `Out in ${season.rounds[out.index].name}: ${teams.get(out.team).display} ${result}`;
+    if (out.index < view) line += ". Still picking, in case you're in";
+  }
+  return h(
+    "div",
+    { class: `streak-total${survived && outAt < 0 ? " is-running" : ""}` },
+    h("span", { class: "streak-count" }, String(survived)),
+    h(
+      "span",
+      { class: "streak-count-label" },
+      h("strong", {}, `${survived === 1 ? "round" : "rounds"} survived`),
+      h("span", { class: `muted${outAt >= 0 ? " is-out" : ""}` }, line),
+    ),
+  );
+}
+
+function gauntletMark(correct) {
+  if (correct === null) return h("span", { class: "streak-mark", "aria-hidden": "true" });
+  return h(
+    "span",
+    { class: `streak-mark ${correct ? "is-right" : "is-wrong"}`, role: "img", "aria-label": correct ? "right" : "wrong" },
+    correct ? "✓" : "✗",
+  );
+}
+
+function gauntletPick(season, pick, teams) {
+  if (pick.team === null) return h("p", { class: "streak-empty muted" }, "No team that's left plays this round.");
+  const game = gauntletGame(season, pick);
+  const team = teams.get(pick.team);
+  const opponent = teams.get(game.home === pick.team ? game.away : game.home);
+  const result = pick.correct === null ? null : gauntletMargin(game, pick.team);
+  const outcome = result === null ? null : result ? `${result > 0 ? "Won" : "Lost"} by ${Math.abs(result)}` : "Drew";
+  return h(
+    "div",
+    { class: "gauntlet-pick" },
+    badge(team),
+    h(
+      "div",
+      { class: "gauntlet-pick-team" },
+      h("span", { class: "gauntlet-eyebrow" }, pick.planned ? "Planned pick" : "This round's pick"),
+      h("strong", {}, team.display),
+      h("span", { class: "muted" }, `v ${opponent.display} at ${game.venue}`),
+    ),
+    h(
+      "div",
+      { class: "gauntlet-chance" },
+      h("strong", {}, pct(pick.chance)),
+      outcome
+        ? h("span", { class: pick.correct ? "is-right" : "is-wrong" }, outcome)
+        : h("span", { class: "muted" }, "to win"),
+    ),
+  );
+}
+
+// Every team, with those used faded and this round's pick ringed.
+function gauntletTeams(season, used, picked) {
+  const chips = season.teams.map((team) => {
+    const isUsed = used.has(team.id);
+    const about = isUsed ? "used" : team.id === picked ? "this round's pick" : "left";
+    return h(
+      "li",
+      {
+        class: `gauntlet-team${isUsed ? " is-used" : ""}${team.id === picked ? " is-picked" : ""}`,
+        title: team.display,
+      },
+      badge(team),
+      h("span", { "aria-hidden": "true" }, team.abbrev),
+      h("span", { class: "visually-hidden" }, `${team.display}, ${about}`),
+    );
+  });
+  return h("section", { class: "gauntlet-teams" }, h("h3", {}, "Teams used"), h("ul", {}, ...chips));
+}
+
+function gauntletRow(season, pick, here, teams) {
+  const round = season.rounds[pick.index];
+  const classes = `gauntlet-row${here ? " is-here" : ""}${pick.planned && !here ? " is-planned" : ""}`;
+  const label = h("span", { class: "gauntlet-round" }, round.name.replace(/^Round /, "R"));
+  if (pick.team === null) return h("li", { class: classes }, label, h("span", { class: "muted" }, "No team left plays"));
+  const game = gauntletGame(season, pick);
+  const opponent = teams.get(game.home === pick.team ? game.away : game.home);
+  return h(
+    "li",
+    { class: classes, "aria-current": here ? "true" : null },
+    label,
+    badge(teams.get(pick.team)),
+    h(
+      "span",
+      { class: "gauntlet-match" },
+      h("strong", {}, teams.get(pick.team).display),
+      h("span", { class: "muted" }, ` v ${opponent.abbrev}`),
+    ),
+    h("span", { class: "streak-sure" }, pct(pick.chance)),
+    gauntletMark(pick.correct),
+  );
+}
+
+$("gauntlet-open").addEventListener("click", openGauntlet);
+$("gauntlet-close").addEventListener("click", () => gauntletDialog.close());
+$("gauntlet-prev").addEventListener("click", () => stepPopUp("gauntlet", -1));
+$("gauntlet-next").addEventListener("click", () => stepPopUp("gauntlet", 1));
+gauntletDialog.addEventListener("click", (event) => {
+  if (event.target === gauntletDialog) gauntletDialog.close(); // a click on the backdrop
 });
 
 let resultsRequest = 0; // as ladderRequest
@@ -2270,6 +2562,7 @@ function render(source) {
   renderResting(detail);
   renderTally(detail.tally);
   if (streakDialog.open) showStreak(detail);
+  if (gauntletDialog.open) showGauntlet();
   celebrate(detail);
 }
 
@@ -2286,7 +2579,9 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
   fillControls();
   setUrl(year, number, { replace });
   showLoading();
-  if (streakDialog.open) $("streak-body").setAttribute("aria-busy", "true"); // until render()
+  for (const name of ["streak", "gauntlet"]) {
+    if ($(`${name}-dialog`).open) $(`${name}-body`).setAttribute("aria-busy", "true"); // until render()
+  }
   try {
     const detail = await api(`api/rounds/${year}/${number}`);
     if (dataChanged) await refreshData();
@@ -2299,6 +2594,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
     if (state.year !== year || state.number !== number) return; // moved on meanwhile
     showAlert(error.message, () => go(year, number, { replace: true }));
     streakDialog.close(); // the page behind says what went wrong, and offers to try again
+    gauntletDialog.close();
   }
   fillControls();
 }
@@ -2331,6 +2627,7 @@ async function refreshData() {
   tipsData = null;
   tipsLoading = null;
   teamResultsData.clear();
+  gauntletData.clear();
   await loadSeasons();
   dataChanged = false; // last, so a failure tries again
 }
@@ -2396,8 +2693,10 @@ window.addEventListener("resize", followEngine);
 
 document.addEventListener("keydown", (event) => {
   if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey || event.altKey) return;
-  const move = streakDialog.open ? stepStreak : step; // Streak steps through the rounds too
-  if (!menu.hidden || (!streakDialog.open && document.querySelector("dialog[open]"))) return; // the arrows are theirs
+  // Streak and Gauntlet step through the rounds too.
+  const popUp = ["streak", "gauntlet"].find((name) => $(`${name}-dialog`).open);
+  const move = popUp ? (delta) => stepPopUp(popUp, delta) : step;
+  if (!menu.hidden || (!popUp && document.querySelector("dialog[open]"))) return; // the arrows are theirs
   if (event.key === "ArrowLeft") move(-1);
   if (event.key === "ArrowRight") move(1);
 });
