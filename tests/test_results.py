@@ -78,8 +78,8 @@ def home_then_away(monkeypatch):
 def test_each_round_uses_the_weights_in_force_then(conn, home_then_away):
     results = season_results(conn, [Home(conn), Away(conn)])
     assert results == [
-        SeasonResult(2026, 1, 1, in_progress=True),  # the draw
-        SeasonResult(2025, 4, 4, in_progress=False),  # right in both rounds
+        SeasonResult(2026, 1, 1, in_progress=True, best_streak=1),  # the draw
+        SeasonResult(2025, 4, 4, in_progress=False, best_streak=4),  # right in both rounds
     ]
     assert results[1].percentage == 100
 
@@ -105,9 +105,10 @@ def test_shares_its_scoring_with_awful_engines(conn):
 
 def test_total():
     assert total([]) is None
-    overall = known(total([SeasonResult(2026, 3, 4, True), SeasonResult(2025, 6, 8, False)]))
+    overall = known(total([SeasonResult(2026, 3, 4, True, 2), SeasonResult(2025, 6, 8, False, 5)]))
     assert (overall.correct, overall.games, overall.in_progress) == (9, 12, True)
     assert overall.percentage == 75
+    assert overall.best_streak == 5  # the longest of all
 
 
 def test_no_played_games(tmp_path):
@@ -171,6 +172,8 @@ def test_api_results(conn, home_then_away):
     body = api.results(conn, [Home(conn), Away(conn)])
     tops = [s.pop("top") for s in body["seasons"]]
     assert [s.pop("best_tipping") for s in body["seasons"]] == [74.8, 79.7]  # R55
+    assert [s.pop("best_streak") for s in body["seasons"]] == [1, 4]  # R54
+    assert body["total"].pop("best_streak") == 4
     assert body["seasons"] == [
         {"year": 2026, "correct": 1, "games": 1, "percentage": 100.0, "in_progress": True},
         {"year": 2025, "correct": 4, "games": 4, "percentage": 100.0, "in_progress": False},
@@ -278,7 +281,7 @@ def test_awful_results_shows_a_season_in_progress(mid_season):
 
 
 def test_awful_results_fits_a_narrow_terminal(mid_season):
-    """The bars go first, then the longer heading; the figures always stay."""
+    """Longer headings go first, then the bars, then the counts; the percentages stay."""
     _, path = mid_season
 
     def table(width):
@@ -288,10 +291,12 @@ def test_awful_results_fits_a_narrow_terminal(mid_season):
         assert all(len(n.rstrip()) <= width for n in rows)
         return rows
 
-    wide, medium, narrow = table(80), table(50), table(36)
-    assert "Best Tipper" in wide[0] and "━" in wide[1]
-    assert "Best Tipper" in medium[0] and "━" not in medium[1]
+    full, wide, medium, narrow = table(90), table(68), table(50), table(36)
+    assert "Best Tipper" in full[0] and "Best Streak" in full[0] and "━" in full[1]
+    assert "Best Tipper" not in wide[0] and "━" in wide[1]
+    assert "/" in medium[1] and "━" not in medium[1]
     assert "Best Tipper" not in narrow[0] and "Best" in narrow[0]
+    assert "Streak" in narrow[0] and "/" not in narrow[1]
     assert "74.8%" in wide[1] and "74.8%" in medium[1] and "74.8%" in narrow[1]
 
 
@@ -304,6 +309,7 @@ def test_web_shows_a_season_in_progress(mid_season, tmp_path):
         "games": 13,
         "percentage": round(latest.percentage, 1),
         "in_progress": True,
+        "best_streak": latest.best_streak,
         "best_tipping": None,  # not known yet (R55)
     }
     leader = ladder(conn, 2027)[0]  # on top so far

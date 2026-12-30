@@ -530,6 +530,24 @@ Can past margin errors improve future tips or margins? Home-and-away games 2019�
 - **Caveat:** today's weights were chosen on these same seasons, which slightly favours the baseline and could hide a small gain.
 - **Outcome:** no change. MAE stays a yardstick: it's steadier than counting tips, so check new engines against it as well as correct tips.
 
+## Results: a looser Streak price limit early in the season (not adopted)
+
+The idea: let Streak (SPEC R54) take favourites up to $1.35 in rounds up to 10, then $1.20 for the rest of the season, to win more streak tips. Replayed over 2017–2026 (home-and-away, closing odds, the weights in force at the time), free hits included:
+
+| Limit | Right | Wrong | Accuracy | Average best streak |
+|---|---|---|---|---|
+| $1.20 all year (current) | 262 | 44 | 86% | 16.2 |
+| $1.35 to round 10, then $1.20 | 334 | 68 | 83% | 15.8 |
+| $1.20 to round 10, then $1.35 | 344 | 71 | 83% | 17.7 |
+| $1.30 all year | 380 | 80 | 83% | 17.7 |
+| $1.35 all year | 416 | 95 | 81% | 17.3 |
+
+- **More right tips, but no longer streaks.** The best streak was longer in 2 seasons, shorter in 3 and the same in 5.
+- **Early rounds aren't safer.** Of the games awful was at least 90% sure of, favourites at $1.21–$1.35 won 77% of the time up to round 10 and 76% after it, against 91% and 90% at $1.20 or shorter. Each extra tip has about a 1 in 4 chance of ending the streak.
+- **Other versions did no better.** Switching after round 3, 5, 8, 12 or 15, or starting at $1.25 or $1.30, gave average best streaks of 15.5 to 16.6. The differences between all these limits are small enough, over ten seasons, to be luck.
+
+**Decision:** keep $1.20 all year. A looser limit only makes sense if the aim is the most right tips in total, whatever the resets.
+
 ## Future investigation: follow short-priced favourites (once 2027 is well under way)
 
 - **Idea:** when the bookmakers' favourite is at or under a short price (try $1.25–$1.40), tip the favourite whatever the consensus says, perhaps only when the consensus vote is split.

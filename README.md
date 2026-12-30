@@ -579,7 +579,7 @@ For each round you'll see:
 - **Game cards:** the teams in their club colours (as stripes, with no logos), the score written the standard way, goals.behinds (points), e.g. `9.11 (65)`, and the consensus tip with its margin and how sure it is. Once the game is played, the tip is marked by hand: a tick or cross, with the tipped margin crossed out and the real one written beside it.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right.
 - **Menu:** the menu button at the top right (☰) holds Ladder, Team Results, Tipping Results and Consensus; the theme switch sits beside it.
-- **Streak:** a Streak button beside the round's title lists the round's safest games, with awful's tip in bold. Without betting odds, these are the games awful is 100% sure of. With odds in your own copy (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), they're the games awful is at least 90% sure of where the bookmakers' favourite is $1.20 or shorter, shown with the odds.
+- **Streak:** a Streak button beside the round's title lists the round's safest games, with awful's tip in bold. Without betting odds, these are the games awful is 100% sure of. With odds in your own copy (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), they're the games awful is at least 90% sure of where the bookmakers' favourite is $1.20 or shorter, shown with the odds. At the top is the season's running total of right tips in a row, and any free hit is marked. The ‹ and › buttons there (or the arrow keys) step through the rounds.
 - **Team Results:** Team Results in the menu shows one team's season round by round: each game and its score, awful's tip (ticked or crossed once played), the result and the team's ladder position after the round (in italics while predicted), plus how often awful tipped the team's games correctly. Choose the team and season from the drop-downs.
 - **Team pop-up:** click a team's name on a card to see its form going into the game: its place on the ladder before the round, its record against the opponent and at the ground, its last three results (in the first rounds of a season, only this season's), and its last three games against the opponent. Records count every stored game since the first stored season, finals included.
 - **Consensus:** Consensus in the menu lets you set how much each engine counts, and hovering over an engine's name there shows how it works. Lower a slider to free up points into the Unassigned pool, then give them to another engine; the rest stay put, and the total never passes 100%. Cards, the round and season tallies, the predicted Ladder and Tipping Results all follow your weights, for every round, and a "Your weights" chip shows they're in use. Your weights are kept in your browser only: `awful consensus` and the CLI aren't affected. "Randomise!" picks random weights for fun (still 100% in all, with no more than a third of the engines at 0%), and "Reset to default weights" puts things back.
@@ -681,16 +681,22 @@ Predicted: games still to play count as awful tips them.
 ```
 $ awful streak 2026 5
 2026 · Round 5 · Streak   1 game
+Streak after Round 5: 3
 
-Game                   Sure   
+Game                   Sure
 GWS Giants v Richmond  100%  ✓
 
-Games awful is 100% sure of: every engine with a say backs the same team. awful's tip is in bold.
+Games awful is 100% sure of: every engine with a say backs the same team.
+awful's tip is in bold. A wrong tip resets the streak to zero, and the first
+game to start after its final siren is a free hit, tipped however unsure awful
+is.
 ```
 
 - **Without betting odds:** only the games awful is 100% sure of: every engine with a say backs the same team.
 - **With odds** (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)): the games awful is at least 90% sure of where the bookmakers' favourite is $1.20 or shorter, with the odds. Odds come only from your own copy, so they're never shown here.
 - awful's tip is in bold, and played games get a ✓ or ✗.
+- **Running total:** at the top is how many Streak tips awful has got right in a row this season, as of the round's latest game (or right now, if the round hasn't started). Every season starts at zero, and a wrong tip sends it back there.
+- **Free hits:** with the total at zero there's nothing to lose, so awful tips the next game however unsure it is, and marks it as a free hit. That's the first game to start after the final siren of the one it got wrong, so games already under way don't count. If the free hit is right the streak is under way; if it's wrong, there's another.
 - If you collect odds and they're more than a day old (or missing a game) for a round that's under way or starts within a week, Streak tells you to run `awful update-odds`. The web page's Streak pop-up says the same.
 - If you collect odds but have none for any of a round's games, Streak says so rather than listing nothing: within a week of the round it tells you to run `awful update-odds`; further off, it says bookmakers usually post odds in the week before.
 
@@ -814,29 +820,30 @@ The web page marks played games the same way, in the same handwriting, using you
 
 ### See awful's tipping record
 
-`awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct. Best Tipper is the best tipping percentage we could find for each season, gathered by hand from web searches, so it's approximate.
+`awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct. Best Tipper is the best tipping percentage we could find for each season, gathered by hand from web searches, so it's approximate. Best Streak is the most [Streak tips](#pick-your-streak-games) awful got right in a row, free hits included; it differs if you have betting odds, as Streak then picks different games.
 
 ```
 $ awful results
 awful's tipping record   home-and-away games
 
-Season                 awful  Best Tipper
-2026        150 / 207  72.5%        74.8%  ━━━━━━━━━━━━━━──────
-2025        155 / 207  74.9%        79.7%  ━━━━━━━━━━━━━━━─────
-2024        136 / 207  65.7%        77.0%  ━━━━━━━━━━━━━───────
-2023        147 / 207  71.0%        79.0%  ━━━━━━━━━━━━━━──────
-2022        151 / 198  76.3%        78.0%  ━━━━━━━━━━━━━━━─────
-2021        135 / 198  68.2%        79.0%  ━━━━━━━━━━━━━━──────
-2020        112 / 153  73.2%        79.0%  ━━━━━━━━━━━━━━━─────
-2019        137 / 198  69.2%        78.0%  ━━━━━━━━━━━━━━──────
-2018        140 / 198  70.7%        76.8%  ━━━━━━━━━━━━━━──────
-2017        126 / 198  63.6%        76.0%  ━━━━━━━━━━━━━───────
+Season                 awful  Best Tipper  Best Streak
+2026        150 / 207  72.5%        74.8%           13  ━━━━━━━━━━━━━━──────
+2025        155 / 207  74.9%        79.7%           11  ━━━━━━━━━━━━━━━─────
+2024        136 / 207  65.7%        77.0%            6  ━━━━━━━━━━━━━───────
+2023        147 / 207  71.0%        79.0%           13  ━━━━━━━━━━━━━━──────
+2022        151 / 198  76.3%        78.0%           11  ━━━━━━━━━━━━━━━─────
+2021        135 / 198  68.2%        79.0%           13  ━━━━━━━━━━━━━━──────
+2020        112 / 153  73.2%        79.0%            8  ━━━━━━━━━━━━━━━─────
+2019        137 / 198  69.2%        78.0%           10  ━━━━━━━━━━━━━━──────
+2018        140 / 198  70.7%        76.8%           17  ━━━━━━━━━━━━━━──────
+2017        126 / 198  63.6%        76.0%            8  ━━━━━━━━━━━━━───────
 
-All     1,389 / 1,971  70.5%               ━━━━━━━━━━━━━━──────
+All     1,389 / 1,971  70.5%                        17  ━━━━━━━━━━━━━━──────
 
 Each round counts the consensus tip awful showed at the time, with the weights
 in force then. Draws count as correct. Best Tipper is the best tipping record we
-could find for the season, so it's approximate.
+could find for the season, so it's approximate. Best Streak is the most Streak
+tips awful got right in a row, free hits included.
 ```
 
 On the web page, **Tipping Results** in the menu shows the same table.
@@ -1217,6 +1224,7 @@ src/awful/
   venues.py     canonical ground names, time zones, home grounds and travel regions
   evaluation.py replays engines over past games to score them
   render.py     terminal views
+  streak_run.py  Streak's running total and free hits, season by season
   calendar_file.py  tipping reminders as an iCalendar file (awful calendar)
   social/       builds a post of a round's tips, draws its picture (card.py) and sends it (bluesky.py) (awful social)
   roundinfo.py  round data shared by the terminal views and the web page

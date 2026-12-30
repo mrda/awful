@@ -37,7 +37,8 @@ from awful.roundinfo import (
 from awful.rounds import Round
 from awful.social import Post, TippedGame
 from awful.squiggle import Game, Team
-from awful.streak import STREAK_SUPPORT, StreakRound, shown_percent
+from awful.streak import StreakRound
+from awful.streak_run import STREAK_SUPPORT, shown_percent
 from awful.team_results import TeamRound
 
 if TYPE_CHECKING:  # numpy is only loaded when `awful retune` runs
@@ -1133,15 +1134,23 @@ def results_view(
                 style="dim",
             ),
         )
-    # In a narrow terminal the bars go first, then the longer heading.
-    for bars, heading in ((True, "Best Tipper"), (False, "Best Tipper"), (False, "Best")):
-        table = _results_table(results, overall, best_tipping, heading, bars)
+    # In a narrow terminal the longer headings go first, then the bars, then the counts.
+    long, short = ("Best Tipper", "Best Streak"), ("Best", "Streak")
+    for (heading, streak), bars, counts in (
+        (long, True, True),
+        (short, True, True),
+        (long, False, True),
+        (short, False, True),
+        (short, False, False),
+    ):
+        table = _results_table(results, overall, best_tipping, heading, streak, bars, counts)
         if _fits(console, table):
             break
     note = Text(
         "Each round counts the consensus tip awful showed at the time, with the weights in "
         f"force then. Draws count as correct. {heading} is the best tipping record we could "
-        "find for the season, so it's approximate.",
+        f"find for the season, so it's approximate. {streak} is the most Streak tips awful got "
+        "right in a row, free hits included.",
         style="dim",
     )
     return Group(title, Text(), table, Text(), note)
@@ -1152,12 +1161,15 @@ def _results_table(
     overall: SeasonResult,
     best_tipping: dict[int, float],
     heading: str,
+    streak_heading: str,
     bars: bool,
+    counts: bool,
 ) -> Table:
     table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
     table.add_column("Season", no_wrap=True)
     table.add_column("awful", justify="right", no_wrap=True)
     table.add_column(heading, justify="right", no_wrap=True)
+    table.add_column(streak_heading, justify="right", no_wrap=True)
     if bars:
         table.add_column("", no_wrap=True)
 
@@ -1175,6 +1187,8 @@ def _results_table(
 
     def tipped(r: SeasonResult, style: str) -> Text:
         """Correct tips, games and percentage together, e.g. "150 / 207  72.5%"."""
+        if not counts:
+            return Text(f"{r.percentage:.1f}%", style=style)
         return Text.assemble(
             (f"{r.correct:,} / {r.games:,}", "dim"), "  ", (f"{r.percentage:.1f}%", style)
         )
@@ -1188,6 +1202,7 @@ def _results_table(
             season,
             tipped(r, style(r)),
             Text("–", style="dim") if top is None else f"{top:.1f}%",
+            str(r.best_streak),
             *([_bar(r.percentage / 100)] if bars else []),
         )
     table.add_row()
@@ -1195,6 +1210,7 @@ def _results_table(
         Text("All", style="bold"),
         tipped(overall, "bold"),
         "",
+        str(overall.best_streak),
         *([_bar(overall.percentage / 100)] if bars else []),
     )
     return table
@@ -1213,6 +1229,9 @@ def _streak_table(streak: StreakRound, *, short: bool) -> Table:
         table.add_column("Odds", justify="right", no_wrap=True)
     table.add_column("Sure", justify="right", no_wrap=True)
     table.add_column("", justify="center", no_wrap=True)
+    free_hits = any(s.free_hit for s in streak.games)
+    if free_hits:
+        table.add_column("", no_wrap=True)
     for s in streak.games:
         g = s.info
         match = (
@@ -1221,14 +1240,20 @@ def _streak_table(streak: StreakRound, *, short: bool) -> Table:
             + _streak_team(g.away, s.winner_id, short)
         )
         cells: list[Text] = [match]
-        if streak.with_odds and s.odds is not None:
-            cells.append(Text(f"${s.odds.home_price:.2f} v ${s.odds.away_price:.2f}", style="dim"))
+        if streak.with_odds:
+            o = s.odds
+            prices = f"${o.home_price:.2f} v ${o.away_price:.2f}" if o else "–"
+            cells.append(Text(prices, style="dim"))
         cells.append(Text(f"{s.sure}%", style="bold"))
         if s.correct is None:
             cells.append(Text())
         else:
             cells.append(
                 Text("✓", style=f"bold {GOOD}") if s.correct else Text("✗", style=f"bold {BAD}")
+            )
+        if free_hits:
+            cells.append(
+                Text(("free" if short else "free hit") if s.free_hit else "", style=f"bold {WARN}")
             )
         table.add_row(*cells)
     return table
@@ -1256,6 +1281,15 @@ def streak_view(streak: StreakRound, console: Console) -> RenderableType:
     title = Text(f"{streak.year} · {streak.name} · Streak", style=f"bold {ACCENT}")
     count = len(streak.games)
     title.append(f"   {count} game{'s' if count != 1 else ''}", style="dim")
+    if not streak.played:
+        when = "Current streak"
+    elif streak.played < streak.size:
+        when = f"Streak so far in {streak.name}"
+    else:
+        when = f"Streak after {streak.name}"
+    running = Text.assemble(
+        (f"{when}: ", "dim"), (str(streak.total), f"bold {GOOD if streak.total else 'dim'}")
+    )
     if streak.with_odds:
         rule = (
             f"Games awful is at least {STREAK_SUPPORT:.0%} sure of where the bookmakers' "
@@ -1267,8 +1301,14 @@ def streak_view(streak: StreakRound, console: Console) -> RenderableType:
             "Games awful is 100% sure of: every engine with a say backs the same team. "
             "awful's tip is in bold."
         )
-    if streak.odds_missing:
-        body: RenderableType = _missing_odds(streak.odds_timing)
+    rule += (
+        " A wrong tip resets the streak to zero, and the first game to start after its final "
+        "siren is a free hit, tipped however unsure awful is."
+    )
+    missing = [_missing_odds(streak.odds_timing), Text()] if streak.odds_missing else []
+    if streak.odds_missing and not streak.games:
+        body: RenderableType = missing.pop(0)
+        missing = []
     elif not streak.games:
         body = Text("No game this round is that safe. Maybe sit this one out.", style="dim")
     else:
@@ -1276,7 +1316,15 @@ def streak_view(streak: StreakRound, console: Console) -> RenderableType:
             body = _streak_table(streak, short=short)
             if _fits(console, body):
                 break
-    parts: list[RenderableType] = [title, Text(), body, Text(), Text(rule, style="dim italic")]
+    parts: list[RenderableType] = [
+        title,
+        running,
+        Text(),
+        *missing,
+        body,
+        Text(),
+        Text(rule, style="dim italic"),
+    ]
     if streak.odds_stale and not streak.odds_missing:
         warning = Text("⚠ ", style=f"bold {WARN}")
         warning.append("The odds for this round may be out of date. Run ")

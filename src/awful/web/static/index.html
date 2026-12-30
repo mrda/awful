@@ -207,7 +207,11 @@
     <dialog class="ladder-dialog streak-dialog" id="streak-dialog" aria-labelledby="streak-title" aria-describedby="streak-label">
       <div class="ladder-head">
         <h2 id="streak-title">Streak</h2>
-        <p id="streak-label" class="muted"></p>
+        <p id="streak-label" class="muted" role="status"></p>
+        <div class="stepper streak-stepper" role="group" aria-label="Step through rounds">
+          <button type="button" id="streak-prev" aria-label="Previous round">‹</button>
+          <button type="button" id="streak-next" aria-label="Next round">›</button>
+        </div>
         <button type="button" class="ladder-close" id="streak-close" aria-label="Close Streak">✕</button>
       </div>
       <div class="ladder-body" id="streak-body"></div>

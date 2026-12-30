@@ -6,12 +6,12 @@
 With betting odds, a game is listed when awful is at least STREAK_SUPPORT sure of it and
 the bookmakers' favourite is at SHORT_PRICE or shorter. Without odds, only games awful is
 100% sure of are listed. "Sure" is the consensus's share of the engine weight, as shown
-(rounded to a whole percentage), exactly as the web page's Streak pop-up decides.
+(rounded to a whole percentage), exactly as the web page's Streak pop-up decides. A free
+hit (awful.streak_run) is listed too, however unsure awful is of it.
 """
 
 from __future__ import annotations
 
-import math
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -20,17 +20,25 @@ from datetime import UTC, datetime, timedelta
 from awful import db, odds
 from awful.engines import (
     Matchup,
+    consensus,
     consensus_weights,
     load_engines,
     predict_games,
     round_start,
 )
-from awful.engines.tipping_odds import SHORT_PRICE, database_file, find_odds_engine
+from awful.engines.tipping_odds import database_file, find_odds_engine
 from awful.odds import GameOdds
+from awful.results import round_weights
 from awful.roundinfo import GameInfo, round_info
 from awful.rounds import Round
+from awful.streak_run import (
+    games_needed,
+    is_safe,
+    short_favourite,
+    shown_percent,
+    streak_run,
+)
 
-STREAK_SUPPORT = 0.9
 # Odds for a round under way, or starting within SOON, are out of date if odds.db hasn't
 # been updated within STALE, or has no odds for one of its games still to start.
 SOON = timedelta(days=7)
@@ -42,6 +50,7 @@ class StreakGame:
     info: GameInfo  # the game as the round view shows it, with awful's tip
     sure: int  # awful's share of the engine weight, as a whole percentage
     odds: GameOdds | None  # with odds: the prices Tipping Odds used
+    free_hit: bool = False  # tipped with the total at zero, so there was nothing to lose
 
     @property
     def winner_id(self) -> int | None:
@@ -59,6 +68,9 @@ class StreakRound:
     name: str
     with_odds: bool  # which rule picked the games (see the module docstring)
     games: list[StreakGame]
+    total: int = 0  # right in a row, after the round's latest played game (or as of now)
+    played: int = 0  # of the round's games
+    size: int = 0  # how many games the round has
     odds_stale: bool = False  # odds.db needs an `awful update-odds` (see odds_out_of_date)
     # With odds databases but no odds for any of the round's games, there's nothing to
     # judge the round by; odds_timing says whether `awful update-odds` could fetch some.
@@ -66,46 +78,44 @@ class StreakRound:
     odds_timing: str = "early"  # see odds_timing()
 
 
-def shown_percent(share: float | None) -> int:
-    """A share as the round view shows it: a whole percentage, halves rounded up."""
-    return math.floor((share or 0.0) * 100 + 0.5)
-
-
-def _short(home_price: float, away_price: float) -> bool:
-    """Whether the favourite's price, to the cent as shown, is SHORT_PRICE or shorter."""
-    return round(min(home_price, away_price), 2) <= SHORT_PRICE
-
-
 def streak(conn: sqlite3.Connection, rnd: Round) -> StreakRound:
     """The round's Streak games, by the rule that applies to this database."""
     engines = load_engines(conn)
     names = [e.name for e in engines]
-    predictions = predict_games(engines, rnd.games)
+    season = db.season_games(conn, rnd.year)
+    games = games_needed(season, rnd.games)
+    predictions = predict_games(engines, games)
     weights = consensus_weights(conn, at=round_start(rnd.games))
     teams = {t.id: t for t in db.teams(conn)}
     info = round_info(rnd, teams, predictions, names, weights)
     odds_engine = find_odds_engine(engines)
+    by_round = round_weights(conn, season)
+    run = streak_run(
+        games,
+        lambda g: consensus(g.hteam_id or 0, predictions.get(g.id, {}), by_round[g.round]),
+        odds_engine,
+    )
     picked = []
     priced = 0  # games with betting odds
     for g in info.games:
         if g.consensus is None or g.consensus.winner is None:
             continue
         sure = shown_percent(g.consensus_support)
-        if odds_engine is None:
-            if sure == 100:
-                picked.append(StreakGame(g, sure, None))
-            continue
-        o = odds_engine.odds_for(Matchup.from_game(g.game))
-        if o is None or not o.home_price or not o.away_price:
-            continue
-        priced += 1
-        if sure >= STREAK_SUPPORT * 100 and _short(o.home_price, o.away_price):
-            picked.append(StreakGame(g, sure, o))
+        o = odds_engine.odds_for(Matchup.from_game(g.game)) if odds_engine else None
+        if o is not None and not (o.home_price and o.away_price):
+            o = None
+        priced += o is not None
+        free = g.game.id in run.free_hits
+        if free or is_safe(sure, short_favourite(odds_engine, g.game), odds_engine is not None):
+            picked.append(StreakGame(g, sure, o, free))
     return StreakRound(
         info.year,
         info.name,
         odds_engine is not None,
         picked,
+        total=run.as_of(rnd.games),
+        played=info.played,
+        size=info.total,
         odds_stale=odds_out_of_date(conn, rnd),
         odds_missing=odds_engine is not None and priced == 0,
         odds_timing=odds_timing(rnd),

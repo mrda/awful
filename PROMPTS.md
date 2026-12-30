@@ -745,3 +745,15 @@ I think that's more consistent.
 359. Lower it to $1.20 (Streak's price limit, down from $1.35)
 
 360. No, we should only have one price limit - it should affect bolded values and the tips themselves.
+
+361. Let's keep a running total of awful predicted streaks that it got correct. Display the season's running total on the streak popup. When Streak gets a game wrong, we reset to zero and start over. For a round that hasn't started yet, display the current streak total (start a season at zero). If part way or after a round, display where we are currently at.
+
+Now for the secret sauce. If we get a tip wrong, the next game scheduled is a "free hit". i.e. if the current streak total is zero, we can freely streak tip the next game with no consequences. Add that capability in, tipping the next game, and indicate that it's a free hit.
+
+Let's also add in "best streak" for each year to awful's tipping record popup dialog box as a new column.
+
+362. I think you should change it so that "the next game" is the one that starts only after the final siren of the previous game.
+
+363. Let's add the < and > buttons for round advancement onto the streak popup as well.
+
+364. Let's investigate making the bettings odds margin for a streak win dynamic. What if we started at $1.35 for the first 10 rounds, then switched to the current $1.20 for the remaining rounds. Would that improve the number of streak wins?

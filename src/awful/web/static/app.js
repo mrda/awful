@@ -158,8 +158,8 @@ function fillControls() {
   select.disabled = rounds.length === 0;
 
   const index = rounds.findIndex((r) => r.number === state.number);
-  $("prev").disabled = index <= 0;
-  $("next").disabled = index < 0 || index >= rounds.length - 1;
+  $("prev").disabled = $("streak-prev").disabled = index <= 0;
+  $("next").disabled = $("streak-next").disabled = index < 0 || index >= rounds.length - 1;
 }
 
 function roundLabel(round) {
@@ -961,8 +961,9 @@ function withWeights(detail, weights) {
     return { ...view, consensus: tip, consensus_support: tip?.share ?? null };
   });
   const season = tipsData ? seasonTally(tipsData, weights, detail.year, detail.number) : detail.season;
+  const streak = tipsData ? roundStreak(tipsData, weights, detail) : null; // null until the tips arrive
   if (!tipsData) loadTipsThenRender();
-  return { ...detail, games, tally: tallyOf(games), season, custom_weights: true };
+  return { ...detail, games, tally: tallyOf(games), season, streak, custom_weights: true };
 }
 
 // --- every game's engine tips, for views that span many rounds (R47) ---------
@@ -995,7 +996,7 @@ function loadTipsThenRender() {
 }
 
 function shapeTips(body) {
-  const games = body.games.map(([id, year, round, homeId, awayId, hscore, ascore, played, tips]) => {
+  const games = body.games.map(([id, year, round, homeId, awayId, hscore, ascore, played, tips, short, start, minutes]) => {
     const draw = played && hscore === ascore;
     const winnerId = !played || draw ? null : hscore > ascore ? homeId : awayId;
     return {
@@ -1007,6 +1008,9 @@ function shapeTips(body) {
       hscore,
       ascore,
       played,
+      short: Boolean(short), // the bookmakers' favourite is short enough for Streak
+      start,
+      siren: start + minutes * 60, // when a played game finished
       status: played ? "played" : "upcoming",
       is_draw: draw,
       home: { id: homeId },
@@ -1051,6 +1055,50 @@ function seasonTally(tips, weights, year, number) {
   return { correct, tipped, so_far: season.in_progress || season.last_round > number };
 }
 
+// A season's running Streak total and free hits (R54), as awful.streak_run.streak_run.
+function streakRun(games, weights) {
+  const run = { total: 0, best: 0, freeHits: new Set(), totals: new Map() };
+  let waiting = false; // on a free hit that hasn't been played
+  let siren = 0; // the final siren of the last game it got wrong
+  for (const game of games) {
+    const free = run.total === 0 && !waiting && game.start >= siren;
+    if (!game.played) {
+      if (free) {
+        run.freeHits.add(game.id);
+        waiting = true;
+      }
+      continue;
+    }
+    const tip = combine(game, weights);
+    if (tip) {
+      if (free) run.freeHits.add(game.id);
+      if (free || isSafe(shownPercent(tip.share), game.short)) {
+        if (tip.correct) {
+          run.total += 1;
+          run.best = Math.max(run.best, run.total);
+        } else {
+          run.total = 0;
+          waiting = false;
+          siren = Math.max(siren, game.siren);
+        }
+      }
+    }
+    run.totals.set(game.id, run.total);
+  }
+  return run;
+}
+
+// The Streak total as of a round, and its free hits, shaped as the server sends them.
+function roundStreak(tips, weights, detail) {
+  const run = streakRun(tips.byYear.get(detail.year) ?? [], weights);
+  const here = (tips.byYear.get(detail.year) ?? []).filter((game) => game.round === detail.number);
+  const latest = here.filter((game) => game.played).at(-1);
+  return {
+    total: latest ? run.totals.get(latest.id) : run.total,
+    free_hits: here.filter((game) => run.freeHits.has(game.id)).map((game) => game.id),
+  };
+}
+
 // awful's tipping record with `weights` (as awful.results.season_results): the same
 // seasons as `server`, whose Best Team column doesn't depend on the weights.
 function customResults(tips, weights, server) {
@@ -1064,11 +1112,18 @@ function customResults(tips, weights, server) {
       games += 1;
       if (tip.correct) correct += 1;
     }
-    return { ...s, correct, games, percentage: games ? round1((100 * correct) / games) : 0 };
+    const best_streak = streakRun(tips.byYear.get(s.year) ?? [], weights).best;
+    return { ...s, correct, games, percentage: games ? round1((100 * correct) / games) : 0, best_streak };
   });
   const correct = seasons.reduce((sum, s) => sum + s.correct, 0);
   const games = seasons.reduce((sum, s) => sum + s.games, 0);
-  const total = server.total && { ...server.total, correct, games, percentage: games ? round1((100 * correct) / games) : 0 };
+  const total = server.total && {
+    ...server.total,
+    correct,
+    games,
+    percentage: games ? round1((100 * correct) / games) : 0,
+    best_streak: Math.max(0, ...seasons.map((s) => s.best_streak)),
+  };
   return { ...server, seasons, total };
 }
 
@@ -1457,9 +1512,10 @@ function resultsTable(data) {
         ),
       ),
       h("td", { class: "best-tipping" }, bestTipping(s.best_tipping)),
+      h("td", { class: "best-streak" }, String(s.best_streak)),
       h("td", { class: "bar-cell" }, bar(s.percentage, colour)),
     );
-  const labels = ["Season", "Best Team", "awful", "Best Tipper", ""];
+  const labels = ["Season", "Best Team", "awful", "Best Tipper", "Best Streak", ""];
   return h(
     "table",
     { class: "ladder-table results-table" },
@@ -1481,7 +1537,9 @@ function resultsTable(data) {
 
 const RESULTS_LABEL = $("results-label").textContent;
 const RESULTS_NOTE = $("results-note").textContent;
-const BEST_TIPPER_NOTE = "Best Tipper is the best tipping record we could find for the season, so it's approximate.";
+const BEST_NOTE =
+  "Best Tipper is the best tipping record we could find for the season, so it's approximate. " +
+  "Best Streak is the most Streak tips awful got right in a row, free hits included.";
 
 // --- Streak -----------------------------------------------------------------------
 
@@ -1491,17 +1549,20 @@ const BEST_TIPPER_NOTE = "Best Tipper is the best tipping record we could find f
 const STREAK_SUPPORT = 0.9;
 const streakDialog = $("streak-dialog");
 
-const shownSure = (game) => Math.round((game.consensus_support ?? 0) * 100);
+const shownPercent = (share) => Math.round((share ?? 0) * 100);
+
+// Whether Streak lists a game awful is `sure` percent of, by the rule in use.
+function isSafe(sure, short) {
+  return state.odds ? sure >= STREAK_SUPPORT * 100 && short : sure === 100;
+}
+
+const isFreeHit = (detail, game) => Boolean(detail.streak?.free_hits.includes(game.id));
 
 function streakGames(detail) {
   return detail.games.filter((game) => {
     if (!game.consensus?.winner) return false;
-    if (!state.odds) return shownSure(game) === 100;
-    return (
-      game.odds &&
-      shownSure(game) >= STREAK_SUPPORT * 100 &&
-      Math.min(game.odds.home, game.odds.away) <= state.shortPrice
-    );
+    const short = game.odds && Math.min(game.odds.home, game.odds.away) <= state.shortPrice;
+    return isFreeHit(detail, game) || isSafe(shownPercent(game.consensus_support), short);
   });
 }
 
@@ -1509,7 +1570,7 @@ function streakTeam(team, tipped) {
   return tipped ? h("strong", { class: "streak-tipped" }, team.display) : h("span", {}, team.display);
 }
 
-function streakRow(game) {
+function streakRow(game, freeHit) {
   const winner = game.consensus.winner.id;
   const correct = game.status === "played" ? game.consensus.correct : null;
   const price = (value) => `$${value.toFixed(2)}`;
@@ -1522,8 +1583,11 @@ function streakRow(game) {
       streakTeam(game.home, game.home.id === winner),
       h("span", { class: "streak-v" }, " v "),
       streakTeam(game.away, game.away.id === winner),
+      freeHit ? h("span", { class: "chip streak-free" }, "Free hit") : null,
     ),
-    state.odds ? h("span", { class: "streak-odds" }, `${price(game.odds.home)} v ${price(game.odds.away)}`) : null,
+    state.odds
+      ? h("span", { class: "streak-odds" }, game.odds ? `${price(game.odds.home)} v ${price(game.odds.away)}` : "–")
+      : null,
     h("span", { class: "streak-sure" }, pct(game.consensus_support)),
     correct === null
       ? h("span", { class: "streak-mark", "aria-hidden": "true" })
@@ -1558,9 +1622,52 @@ function missingOdds(timing) {
   );
 }
 
+// The season's running total as of this round: a big number and what it counts.
+function streakTotal(detail) {
+  const when = !detail.played
+    ? "Current streak"
+    : detail.played < detail.total
+      ? `So far in ${detail.name}`
+      : `After ${detail.name}`;
+  const total = detail.streak?.total; // unknown while the reader's weights are being scored
+  return h(
+    "div",
+    { class: `streak-total${total ? " is-running" : ""}` },
+    h("span", { class: "streak-count" }, total === undefined ? "…" : String(total)),
+    h(
+      "span",
+      { class: "streak-count-label" },
+      h("strong", {}, "right in a row"),
+      h("span", { class: "muted" }, when),
+    ),
+  );
+}
+
 function openStreak() {
-  const detail = state.view;
-  if (!detail) return; // still loading
+  if (!state.view) return; // still loading
+  showStreak(state.view);
+  streakDialog.showModal();
+}
+
+// The pop-up's own ‹ and ›: the page behind moves too, and render() redraws the pop-up.
+function stepStreak(delta) {
+  const [used, other] = delta < 0 ? ["streak-prev", "streak-next"] : ["streak-next", "streak-prev"];
+  const focused = document.activeElement === $(used);
+  step(delta);
+  // At either end the button just used is disabled, so hand its focus to the other one.
+  if (focused && $(used).disabled) $(other).focus();
+}
+
+function showStreak(detail) {
+  $("streak-body").removeAttribute("aria-busy");
+  if (!detail.streak) {
+    // The reader's weights are in use, and every game's tips are still on their way: the
+    // round is drawn again when they arrive.
+    allTips().catch(() => {
+      const count = streakDialog.querySelector(".streak-count");
+      if (count) count.textContent = "–";
+    });
+  }
   const games = streakGames(detail);
   const short = `$${state.shortPrice.toFixed(2)}`;
   $("streak-label").textContent = `${detail.name}, ${detail.year} · ${plural(games.length, "game")}`;
@@ -1583,8 +1690,10 @@ function openStreak() {
         )
       : null;
   $("streak-body").replaceChildren(
+    streakTotal(detail),
     ...(stale ? [stale] : []),
-    missing
+    ...(missing && games.length ? [missingOdds(detail.odds_timing)] : []),
+    missing && !games.length
       ? missingOdds(detail.odds_timing)
       : games.length
       ? h(
@@ -1598,19 +1707,23 @@ function openStreak() {
             h("span", {}, "Sure"),
             h("span", {}),
           ),
-          ...games.map(streakRow),
+          ...games.map((game) => streakRow(game, isFreeHit(detail, game))),
         )
       : h("p", { class: "streak-empty muted" }, "No game this round is that safe. Maybe sit this one out."),
   );
-  $("streak-note").textContent = state.odds
+  const rule = state.odds
     ? `Games awful is at least ${pct(STREAK_SUPPORT)} sure of where the bookmakers' favourite is ${short} or shorter. ` +
       "awful's tip is in bold. Odds are the latest fetched with awful update-odds."
     : "Games awful is 100% sure of: every engine with a say backs the same team. awful's tip is in bold.";
-  streakDialog.showModal();
+  $("streak-note").textContent =
+    `${rule} A wrong tip resets the streak to zero, and the first game to start after its final siren ` +
+    "is a free hit, tipped however unsure awful is.";
 }
 
 $("streak-open").addEventListener("click", openStreak);
 $("streak-close").addEventListener("click", () => streakDialog.close());
+$("streak-prev").addEventListener("click", () => stepStreak(-1));
+$("streak-next").addEventListener("click", () => stepStreak(1));
 streakDialog.addEventListener("click", (event) => {
   if (event.target === streakDialog) streakDialog.close(); // a click on the backdrop
 });
@@ -1626,7 +1739,7 @@ async function openResults() {
   const note = custom
     ? "Home-and-away games, tipped with your weights. Draws count as correct."
     : RESULTS_NOTE;
-  $("results-note").textContent = `${note} ${BEST_TIPPER_NOTE}`;
+  $("results-note").textContent = `${note} ${BEST_NOTE}`;
   if (!resultsData || custom) {
     $("results-body").replaceChildren(h("p", { class: "ladder-loading" }, "Counting the ticks…"));
   }
@@ -2153,6 +2266,7 @@ function render(source) {
   renderGames(detail.games);
   renderResting(detail);
   renderTally(detail.tally);
+  if (streakDialog.open) showStreak(detail);
   celebrate(detail);
 }
 
@@ -2169,6 +2283,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
   fillControls();
   setUrl(year, number, { replace });
   showLoading();
+  if (streakDialog.open) $("streak-body").setAttribute("aria-busy", "true"); // until render()
   try {
     const detail = await api(`api/rounds/${year}/${number}`);
     if (dataChanged) await refreshData();
@@ -2180,6 +2295,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
   } catch (error) {
     if (state.year !== year || state.number !== number) return; // moved on meanwhile
     showAlert(error.message, () => go(year, number, { replace: true }));
+    streakDialog.close(); // the page behind says what went wrong, and offers to try again
   }
   fillControls();
 }
@@ -2277,9 +2393,10 @@ window.addEventListener("resize", followEngine);
 
 document.addEventListener("keydown", (event) => {
   if (event.target.closest?.("select, input, textarea") || event.metaKey || event.ctrlKey || event.altKey) return;
-  if (!menu.hidden || document.querySelector("dialog[open]")) return; // the arrows are theirs
-  if (event.key === "ArrowLeft") step(-1);
-  if (event.key === "ArrowRight") step(1);
+  const move = streakDialog.open ? stepStreak : step; // Streak steps through the rounds too
+  if (!menu.hidden || (!streakDialog.open && document.querySelector("dialog[open]"))) return; // the arrows are theirs
+  if (event.key === "ArrowLeft") move(-1);
+  if (event.key === "ArrowRight") move(1);
 });
 
 window.addEventListener("popstate", () => {

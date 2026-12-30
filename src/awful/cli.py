@@ -478,7 +478,8 @@ def streak_(
 
     Without betting odds: the games awful is 100% sure of. With odds (see
     [bold]awful update-odds[/]): the games awful is at least 90% sure of where the
-    bookmakers' favourite is $1.20 or shorter.
+    bookmakers' favourite is $1.20 or shorter. It also keeps the season's running total
+    of tips right in a row; at zero, the next game to start is a free hit.
     [bold]awful streak 6[/] uses round 6 of the current season; [bold]awful streak 2021 6[/]
     round 6 of 2021.
     """

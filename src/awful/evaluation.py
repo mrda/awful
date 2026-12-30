@@ -10,7 +10,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from awful import db
-from awful.engines import Engine, Prediction, consensus, consensus_weights, load_engines
+from awful.engines import (
+    Consensus,
+    Engine,
+    Prediction,
+    consensus,
+    consensus_weights,
+    load_engines,
+)
 from awful.engines.base import Matchup
 from awful.squiggle import Game
 
@@ -80,6 +87,7 @@ def evaluate(
     walk_forward: bool = False,
     on_step: Callable[[str], None] | None = None,
     weights_for: Callable[[Game], dict[str, float]] | None = None,
+    on_consensus: Callable[[Game, Consensus | None], None] | None = None,
 ) -> Evaluation:
     """Replay every engine over every stored completed home-and-away game.
 
@@ -89,7 +97,8 @@ def evaluate(
     scores the consensus with each season's weights tuned on earlier seasons only
     (SPEC R39); `on_step` hears about that tuning. With `weights_for`, each game's
     consensus uses the weights it gives for that game instead (as `awful results` does,
-    with the weights in force when the game's round started, SPEC R44).
+    with the weights in force when the game's round started, SPEC R44). `on_consensus`
+    hears each game's consensus tip.
     """
     engines = engines if engines is not None else load_engines(conn)
     weights = weights if weights is not None else consensus_weights(conn)
@@ -115,7 +124,10 @@ def evaluate(
         made = {name: p for name, p in tips.items() if p is not None}
         made_by_game.append(made)
         game_weights = weights_for(game) if weights_for else weights
-        tips[CONSENSUS] = consensus(game.hteam_id, made, game_weights)
+        combined = consensus(game.hteam_id, made, game_weights)
+        tips[CONSENSUS] = combined
+        if on_consensus:
+            on_consensus(game, combined)
         for name in (CONSENSUS, *engine_names):
             result.overall[name].add(game, tips[name])
             result.by_season[game.year][name].add(game, tips[name])

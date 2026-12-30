@@ -370,7 +370,9 @@ def test_tips_carry_every_engines_tip_for_every_home_and_away_game(db_path, clie
     rows = {row[0]: row for row in body["games"]}
     assert len(rows) == 6  # home-and-away games only: no final
     for game_id, made in predictions.items():
-        _, year, rnd, home, away, hs, as_, played, tips = rows[game_id]
+        _, year, rnd, home, away, hs, as_, played, tips, short, start, minutes = rows[game_id]
+        assert start > 0 and minutes == (160 if played else None)
+        assert short == 0  # there are no betting odds here
         for name, tip in zip(body["engines"], tips, strict=True):
             p = made.get(name)
             if p is None:

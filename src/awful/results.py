@@ -16,9 +16,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from awful import db
-from awful.engines import Engine, consensus_weights
+from awful.engines import Consensus, Engine, consensus_weights, load_engines
+from awful.engines.tipping_odds import find_odds_engine
 from awful.evaluation import CONSENSUS, evaluate
 from awful.squiggle import Game
+from awful.streak_run import streak_run
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class SeasonResult:
     correct: int  # draws count as correct (standard tipping rules)
     games: int  # played home-and-away games the consensus tipped
     in_progress: bool  # the season still has home-and-away games to play
+    best_streak: int = 0  # the most Streak tips it got right in a row (R54)
 
     @property
     def percentage(self) -> float:
@@ -63,14 +66,21 @@ def season_results(
             by_round[game.year] = round_weights(conn, season(game.year))
         return by_round[game.year][game.round]
 
-    evaluation = evaluate(conn, engines, weights_for=weights_for)
+    if engines is None:
+        engines = load_engines(conn)
+    odds_engine = find_odds_engine(engines)
+    tips: dict[int, Consensus | None] = {}
+    evaluation = evaluate(
+        conn, engines, weights_for=weights_for, on_consensus=lambda g, tip: tips.update({g.id: tip})
+    )
     results = []
     for year in evaluation.seasons:  # newest first
         score = evaluation.by_season[year][CONSENSUS]
         if not score.tips:
             continue
         in_progress = any(not g.is_final and not g.is_complete for g in season(year))
-        results.append(SeasonResult(year, score.correct, score.tips, in_progress))
+        best = streak_run(season(year), lambda g: tips.get(g.id), odds_engine).best
+        results.append(SeasonResult(year, score.correct, score.tips, in_progress, best))
     return results
 
 
@@ -80,4 +90,5 @@ def total(results: list[SeasonResult]) -> SeasonResult | None:
         return None
     correct = sum(r.correct for r in results)
     games = sum(r.games for r in results)
-    return SeasonResult(0, correct, games, any(r.in_progress for r in results))
+    best = max(r.best_streak for r in results)
+    return SeasonResult(0, correct, games, any(r.in_progress for r in results), best)

@@ -17,6 +17,7 @@ from awful import db, teams
 from awful.engines import (
     Engine,
     Prediction,
+    consensus,
     consensus_weights,
     load_engines,
     predict_games,
@@ -45,6 +46,7 @@ from awful.roundinfo import (
 from awful.rounds import get_round, round_to_show
 from awful.squiggle import Game, Team
 from awful.streak import odds_out_of_date, odds_timing
+from awful.streak_run import game_minutes, games_needed, short_favourite, streak_run
 from awful.team_results import TeamRound
 from awful.team_results import team_results as team_season_rounds
 
@@ -261,6 +263,7 @@ def results(conn: sqlite3.Connection, engines: list[Engine] | None = None) -> di
             "games": r.games,
             "percentage": round(r.percentage, 1),
             "in_progress": r.in_progress,
+            "best_streak": r.best_streak,
         }
 
     def top(year: int) -> dict | None:
@@ -350,15 +353,19 @@ def tips(
 
     The page works out the consensus from these with the reader's own weights, for the
     season tally, the predicted ladder and Tipping Results. Each game is
-    [id, year, round, home id, away id, home score, away score, played, tips], with a tip
+    [id, year, round, home id, away id, home score, away score, played, tips, short,
+    start, minutes], with a tip
     per engine (in `engines` order): null if it abstained, else [1 if it tips the home
     team else 0, margin or null], with margins precise enough (to a millionth) that tied
-    votes are decided as awful decides them. `predictions` (year -> season_predictions) saves
-    predicting again.
+    votes are decided as awful decides them. `short` is 1 if the bookmakers' favourite is
+    short enough for Streak (R54), else 0. `start` is in Unix seconds and `minutes`
+    how long a played game took. Games are in start order. `predictions`
+    (year -> season_predictions) saves predicting again.
     """
     if engines is None:
         engines = load_engines(conn)
     names = [e.name for e in engines]
+    odds_engine = find_odds_engine(engines)
     games, seasons = [], {}
     for year in db.stored_years(conn):
         season = [g for g in db.season_games(conn, year) if not g.is_final]
@@ -389,6 +396,9 @@ def tips(
                     g.ascore,
                     g.is_complete,
                     row,
+                    int(short_favourite(odds_engine, g)),
+                    int(g.start.timestamp()),
+                    game_minutes(g) if g.is_complete else None,
                 ]
             )
     return {
@@ -511,7 +521,9 @@ def round_detail(
     teams = {t.id: t for t in db.teams(conn)}
     season = db.season_games(conn, year)
     known = predictions or {}
-    needed = [g for g in rnd.games + season_games_to(season, number) if g.id not in known]
+    streak_games = games_needed(season, rnd.games)
+    wanted = {g.id: g for g in rnd.games + season_games_to(season, number) + streak_games}
+    needed = [g for g in wanted.values() if g.id not in known]
     predictions = {**known, **predict_games(engines, needed)}
     info: RoundInfo = round_info(rnd, teams, predictions, names, weights, season_games=season)
     ladder_at = ladders(conn)
@@ -519,6 +531,11 @@ def round_detail(
     by_round = _round_weights(conn, season)
     score = season_score(
         season, number, teams, predictions, names, weights, round_weights=by_round.get
+    )
+    run = streak_run(
+        streak_games,
+        lambda g: consensus(g.hteam_id or 0, predictions.get(g.id, {}), by_round[g.round]),
+        find_odds_engine(engines),
     )
     return {
         "year": info.year,
@@ -535,6 +552,11 @@ def round_detail(
         "tally": [asdict(t) for t in info.tally],
         "resting": [_team(t) for t in info.resting],
         "season": asdict(score) if score else None,
+        # Streak's running total as of this round, and its free hits here (R54).
+        "streak": {
+            "total": run.as_of(rnd.games),
+            "free_hits": [g.id for g in rnd.games if g.id in run.free_hits],
+        },
         "explanations": explanations(engines),
         # odds.db needs `awful update-odds` for this round (the Streak pop-up says so).
         "odds_stale": odds_out_of_date(conn, rnd),

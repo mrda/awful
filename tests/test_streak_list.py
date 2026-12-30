@@ -15,12 +15,12 @@ from awful.rounds import get_round
 from awful.streak import (
     SOON,
     STALE,
-    _short,
     odds_out_of_date,
     odds_timing,
     shown_percent,
     streak,
 )
+from awful.streak_run import _short
 
 runner = CliRunner()
 NAMES = {ANTS: "Ants", BEES: "Bees", CATS: "Cats", DOGS: "Dogs"}
