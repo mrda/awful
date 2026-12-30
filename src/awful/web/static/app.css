@@ -1388,19 +1388,53 @@ h1 .brand-home:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .tip-share { font-size: 0.8rem; color: var(--muted); }
 .tip-none { color: var(--muted); }
 
-.stamp {
-  display: inline-grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 50%;
-  border: 3px solid currentColor;
-  font: 800 1.2rem/1 var(--sans);
+/* A played tip is marked by hand, like homework (R58). Caveat (SIL Open Font License, see
+   caveat-OFL.txt) is the handwriting; the pen strokes are drawn shapes. */
+@font-face {
+  font-family: "Handwriting";
+  src: url("caveat-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+.tip.is-right { --pen: var(--good); }
+.tip.is-wrong { --pen: var(--bad); }
+.tip-crossed { position: relative; display: inline-block; text-decoration: none; color: var(--muted); }
+.tip-crossed::after {
+  content: "";
+  position: absolute;
+  inset: 0.1em -0.3em 0.1em -0.1em;
+  background: var(--pen);
+  --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 18' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 14C30 12 62 9 98 4'/%3E%3C/svg%3E");
+  -webkit-mask: var(--stroke) center / 100% 100% no-repeat;
+  mask: var(--stroke) center / 100% 100% no-repeat;
+}
+.tip-written {
+  display: inline-block;
+  margin-left: 0.3rem;
+  font: 700 1.65rem/0.8 "Handwriting", "Bradley Hand", "Segoe Print", cursive;
+  color: var(--pen);
+  text-decoration: none;
+  transform: rotate(-3deg);
+}
+
+.stamp-draw {
+  flex: none;
+  color: var(--good);
+  font: 700 1.9rem/1 "Handwriting", "Bradley Hand", "Segoe Print", cursive;
   transform: rotate(-8deg);
 }
-.stamp { animation: stamp-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-.stamp-right { color: var(--good); }
-.stamp-wrong { color: var(--bad); }
+.stamp {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: currentColor;
+  -webkit-mask: var(--stroke) center / contain no-repeat;
+  mask: var(--stroke) center / contain no-repeat;
+  transform: rotate(-8deg);
+}
+.stamp, .stamp-draw { animation: stamp-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.stamp-right { color: var(--good); --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23000' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 23C10 27 13 32 15 35C19 24 26 13 36 5'/%3E%3C/svg%3E"); }
+.stamp-wrong { color: var(--bad); --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23000' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7C16 15 25 25 33 34M33 6C25 14 15 25 7 35'/%3E%3C/svg%3E"); }
 @keyframes stamp-in {
   from { transform: rotate(-8deg) scale(1.9); opacity: 0; }
   to { transform: rotate(-8deg) scale(1); opacity: 1; }

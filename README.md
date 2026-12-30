@@ -576,7 +576,7 @@ Open that address in a browser. Pick a season and round, step through rounds wit
 For each round you'll see:
 
 - **Round score:** how many tips the consensus got right, e.g. "awful got 6 of 9 right!" A round still in play says "so far". Underneath, a running tally for the season up to that round, e.g. "40 of 45 tips right this season so far", for past seasons as well as this one. It's drawn as a scoreboard in the style of the Adelaide Oval's, with number tiles, a lamp for each game (gold for a right tip, dark red for a wrong one) and a clock set to the start of the round's next game.
-- **Game cards:** the teams in their club colours (as stripes, with no logos), the score written the standard way, goals.behinds (points), e.g. `9.11 (65)`, and the consensus tip with its margin and how sure it is. A ✓ or ✗ shows whether the consensus was right.
+- **Game cards:** the teams in their club colours (as stripes, with no logos), the score written the standard way, goals.behinds (points), e.g. `9.11 (65)`, and the consensus tip with its margin and how sure it is. Once the game is played, the tip is marked by hand: a tick or cross, with the tipped margin crossed out and the real one written beside it.
 - **Why did we predict this?:** an expandable section on each card, listing every engine's tip, its weighting in the consensus, and whether it was right.
 - **Menu:** the menu button at the top right (☰) holds Ladder, Team Results, Tipping Results and Consensus; the theme switch sits beside it.
 - **Streak:** a Streak button beside the round's title lists the round's safest games, with awful's tip in bold. Without betting odds, these are the games awful is 100% sure of. With odds in your own copy (see [Add betting odds to your own copy](#add-betting-odds-to-your-own-copy)), they're the games awful is at least 90% sure of where the bookmakers' favourite is $1.35 or shorter, shown with the odds.
@@ -785,7 +785,32 @@ bluesky:
 
 Use an app password, not your main one: in Bluesky, go to Settings → Privacy and security → App passwords. You can revoke it there at any time. Git ignores `socials.yaml`; never commit or share it.
 
-Then `awful social post bluesky 2027 1` posts it **straight away**, publicly, and prints a link to the post. It won't post a round that has started. It doesn't remember what it has posted, so running it twice posts twice.
+Then `awful social predict 2027 1 --post bluesky` posts it **straight away**, publicly, and prints a link to the post. It won't post predictions for a round that has started. It doesn't remember what it has posted, so running it twice posts twice.
+
+Once games are played, `awful social score [YEAR] ROUND` shows a post of how the tips went. Its picture, `awful-2026-round-12-results.png`, is the same card marked by hand: a tick or cross for each game, the margin awful tipped crossed out and the real one written beside it. A draw says "draw" in place of the tick, and counts as right. Nothing is sent:
+
+```
+$ awful social score 2026 12
+╭──────────────────────────────────────────────────────╮
+│                                                      │
+│  🏉 Footy Tip Results for Round 12, 2026             │
+│                                                      │
+│  awful got 5 of 7 right                              │
+│                                                      │
+│  Brought to you by Awful mrda.github.io/awful        │
+│                                                      │
+│  ╭─ Picture ──────────────────────────────────────╮  │
+│  │ ✓  STK v HAW  Hawthorn by 6 → 52               │  │
+│  │ ✗  CAR v GEE  Geelong by 25 → Carlton by 4     │  │
+│  │ ...                                            │  │
+│  ╰────────────────────────────────────────────────╯  │
+│                                                      │
+╰──────────────────────────────────────────────────────╯
+```
+
+In a round still being played, it marks the finished games and says "so far". To post it, run `awful social score 2026 12 --post bluesky`.
+
+The web page marks played games the same way, in the same handwriting, using your own weights if you've set them.
 
 ### See awful's tipping record
 

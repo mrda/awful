@@ -294,6 +294,14 @@ def test_the_scoreboard_and_its_font_are_published(db_path, tmp_path):
     assert 'url("barlow-condensed-700.woff2")' in css
 
 
+def test_the_handwriting_on_marked_tips_is_published(db_path, tmp_path):
+    build(db_path, tmp_path / "site", "/awful/")
+    static = tmp_path / "site" / "static"
+    assert (static / "caveat-700.woff2").read_bytes()[:4] == b"wOF2"
+    assert "SIL Open Font License" in (static / "caveat-OFL.txt").read_text()
+    assert 'url("caveat-700.woff2")' in (static / "app.css").read_text()
+
+
 def test_the_konami_code_has_six_poles_to_raise_its_flags_on(db_path, tmp_path):
     build(db_path, tmp_path / "site", "/awful/")
     html = (tmp_path / "site" / "index.html").read_text()

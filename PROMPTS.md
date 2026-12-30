@@ -725,3 +725,19 @@ And let's also do a detection, if a file exists, for example "awful-2027.ics", a
 352. Build the picture card
 
 353. one small update, use the SVG football we already have been using.
+
+354. Now let's build the mirror to "awful social predict" called "awful social score". Now we want to build a post that compares awful's prediction with the actual results. We want a tick or cross against each game, and the predicted margin crossed out and the actual margin recorded. This should be in a handwritten-style font on the web. We should support this in the cli and the web version.
+
+355. Can you give me an example of "spot on" and a draw?
+
+356. For the draw case, instead of a tick on the right hand side, write draw in green. Still count it as a correct tip.
+
+357. That's great! Let's examine the apis I just asked for. Please show me the social predict and score, and the way of posting both.
+
+358. How about if we went with:
+awful social predict 2027 1  # for previewing a prediction
+awful social predict 2027 1 --post bluesky # for posting a round's predictions to bluesky
+awful social score 2027 1  # for previewing a scored round
+awful social score 2027 1 --post bluesky # for posting a scored round to bluesky
+
+I think that's more consistent.

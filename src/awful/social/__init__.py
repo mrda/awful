@@ -36,11 +36,39 @@ class SocialError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class Outcome:
+    """How a game went, beside awful's tip for it."""
+
+    winner: TeamInfo | None  # None for a draw
+    margin: int
+    correct: bool  # a draw counts as correct, as everywhere in awful
+
+
+@dataclass(frozen=True, slots=True)
 class TippedGame:
     home: TeamInfo
     away: TeamInfo
     winner: TeamInfo
     margin: int  # in points, at least 1
+    outcome: Outcome | None = None  # once it's played
+
+    @property
+    def spot_on(self) -> bool:
+        """The right winner by exactly the right margin."""
+        result = self.outcome
+        return result is not None and result.winner == self.winner and result.margin == self.margin
+
+    @property
+    def correction(self) -> str:
+        """What the marker writes beside the tipped margin: "20", or "GEE 20" if the other
+        team won. The tick, cross or "draw" says the rest."""
+        result = self.outcome
+        assert result is not None, "only a played game is marked"
+        if self.spot_on:
+            return "spot on!"
+        if result.correct or result.winner is None:
+            return str(result.margin)
+        return f"{result.winner.abbrev} {result.margin}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +90,13 @@ class Post:
 def tipped_games(info: RoundInfo) -> list[TippedGame]:
     """The consensus's tip for each game of a round."""
     return [
-        TippedGame(game.home, game.away, tip.winner, max(1, round(tip.margin or 0)))
+        TippedGame(
+            game.home,
+            game.away,
+            tip.winner,
+            max(1, round(tip.margin or 0)),
+            None if tip.correct is None else Outcome(game.winner, game.margin, tip.correct),
+        )
         for game in info.games
         if game.home and game.away and (tip := game.consensus) and tip.winner
     ]
@@ -70,8 +104,25 @@ def tipped_games(info: RoundInfo) -> list[TippedGame]:
 
 def _in_words(game: TippedGame) -> str:
     loser = game.away if game.winner == game.home else game.home
-    points = f"{game.margin} point{'s' if game.margin != 1 else ''}"
-    return f"{display_name(game.winner.name)} to beat {display_name(loser.name)} by {points}."
+    return (
+        f"{display_name(game.winner.name)} to beat {display_name(loser.name)} "
+        f"by {_points(game.margin)}."
+    )
+
+
+def _points(margin: int) -> str:
+    return f"{margin} point{'s' if margin != 1 else ''}"
+
+
+def _marked_in_words(game: TippedGame) -> str:
+    result = game.outcome
+    assert result is not None, "only a played game is marked"
+    if result.winner is None:
+        how = "It was a draw, which counts as right."
+    else:
+        verdict = "Spot on" if game.spot_on else "Right" if result.correct else "Wrong"
+        how = f"{verdict}: {display_name(result.winner.name)} won by {_points(result.margin)}."
+    return f"{_in_words(game)} {how}"
 
 
 def predictions_post(info: RoundInfo) -> Post:
@@ -92,6 +143,34 @@ def predictions_post(info: RoundInfo) -> Post:
         SITE_URL,
         Picture(png, width, height, description),
     )
+
+
+def score_post(info: RoundInfo) -> tuple[Post, list[TippedGame]]:
+    """A post marking awful's tips against the results, and the games it marks: those of
+    the round that have been played."""
+    from awful.social.card import draw_card
+
+    games = [game for game in tipped_games(info) if game.outcome]
+    title = f"{info.name}, {info.year}"
+    if not games:
+        raise SocialError(
+            f"No results to mark for {title} yet.",
+            "If it has been played, awful update fetches the results.",
+        )
+    so_far = " so far" if info.played < info.total else ""
+    right = sum(game.outcome.correct for game in games if game.outcome)
+    score = f"awful got {right} of {len(games)} right{so_far}"
+    png, width, height = draw_card(title + so_far, games, marked=True)
+    description = "\n".join(
+        [f"Awful's footy tips for {title}, marked: {score}.", *(_marked_in_words(g) for g in games)]
+    )
+    post = Post(
+        f"🏉 Footy Tip Results for {title}\n\n{score}\n\nBrought to you by Awful {SITE_LABEL}",
+        SITE_LABEL,
+        SITE_URL,
+        Picture(png, width, height, description),
+    )
+    return post, games
 
 
 # --- accounts -------------------------------------------------------------------------

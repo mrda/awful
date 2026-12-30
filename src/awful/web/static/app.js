@@ -591,6 +591,26 @@ function gameScore(game, live, decided) {
   );
 }
 
+// A played game's tip is marked by hand (R58): the tipped margin crossed out and the real
+// one written beside it, with the winner's name if the tip was wrong.
+function markedMargin(game, tip) {
+  const tipped = Math.round(tip.margin);
+  const right = tip.correct;
+  const spotOn = right && !game.is_draw && tipped === game.margin;
+  const correction = spotOn
+    ? "spot on!"
+    : right
+      ? String(game.margin) // 0 for a draw: the stamp says so
+      : `${game.winner.display} by\u00a0${game.margin}`;
+  return [
+    spotOn
+      ? h("span", {}, plural(tipped, "point"))
+      : h("del", { class: "tip-crossed" }, h("span", { class: "sr-only" }, "tipped "), plural(tipped, "point"), h("span", { class: "sr-only" }, ", actually")),
+    " ",
+    h("ins", { class: "tip-written" }, correction),
+  ];
+}
+
 function gameCard(game) {
   const played = game.status === "played";
   const live = game.status === "live";
@@ -611,13 +631,16 @@ function gameCard(game) {
   const centre = game.score ? gameScore(game, live, decided) : h("div", { class: "vs" }, "v");
 
   const tip = game.consensus;
+  const marked = played && tip?.correct != null && tip.margin !== null;
   const pill = tip
     ? h(
         "div",
-        { class: "tip" },
+        { class: `tip${marked ? ` is-marked ${tip.correct ? "is-right" : "is-wrong"}` : ""}` },
         h("span", { class: "tip-label" }, "Consensus"),
         // The team's name in full, in capitals: "SYDNEY", not "SYD".
-        h("strong", {}, tip.winner.display.toUpperCase(), tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : ""),
+        marked
+          ? h("strong", {}, tip.winner.display.toUpperCase(), " by ", ...markedMargin(game, tip))
+          : h("strong", {}, tip.winner.display.toUpperCase(), tip.margin !== null ? ` by ${plural(Math.round(tip.margin), "point")}` : ""),
         tip.share !== null && game.consensus_support !== null
           ? h("span", { class: "tip-share" }, `(${pct(tip.share)} certain)`)
           : null,
@@ -626,9 +649,11 @@ function gameCard(game) {
 
   let stamp = null;
   if (played && tip && tip.correct !== null) {
-    stamp = tip.correct
-      ? h("span", { class: "stamp stamp-right", "aria-label": "right" }, "✓")
-      : h("span", { class: "stamp stamp-wrong", "aria-label": "wrong" }, "✗");
+    stamp = game.is_draw // counts as right, so it's in green too
+      ? h("span", { class: "stamp-draw" }, "draw", h("span", { class: "sr-only" }, ", counted as right"))
+      : tip.correct
+      ? h("span", { class: "stamp stamp-right", role: "img", "aria-label": "right" })
+      : h("span", { class: "stamp stamp-wrong", role: "img", "aria-label": "wrong" });
   }
 
   // Every engine that tipped picks the consensus side: say so.

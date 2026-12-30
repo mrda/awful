@@ -35,7 +35,7 @@ from awful.roundinfo import (
     time_parts,
 )
 from awful.rounds import Round
-from awful.social import Post
+from awful.social import Post, TippedGame
 from awful.squiggle import Game, Team
 from awful.streak import STREAK_SUPPORT, StreakRound, shown_percent
 from awful.team_results import TeamRound
@@ -1035,12 +1035,46 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
     return Group(*parts)
 
 
-def post_view(post: Post) -> RenderableType:
-    """A social media post, as it will read, with its picture's description (R57)."""
+def _marked_tips(games: list[TippedGame]) -> Table:
+    """awful's tips gone over with a pen: ticks, crosses and corrected margins (R58)."""
+    table = Table.grid(padding=(0, 2))
+    table.add_column()
+    table.add_column(no_wrap=True)
+    table.add_column()
+    for game in games:
+        result = game.outcome
+        assert result is not None, "only a played game is marked"
+        pen = "green" if result.correct else "red"
+        tip = Text(f"{display_name(game.winner.name)} by ")
+        if game.spot_on:
+            tip.append(str(game.margin))
+        else:
+            # The arrow is for terminals that can't cross text out.
+            tip.append(str(game.margin), style="strike dim")
+            tip.append(" → ", style="dim")
+        if game.spot_on or result.winner is None or result.correct:
+            written = f" {game.correction}" if game.spot_on else game.correction
+        else:
+            written = f"{display_name(result.winner.name)} by {result.margin}"
+        tip.append(written, style=f"bold italic {pen}")
+        table.add_row(
+            Text(
+                "draw" if result.winner is None else "✓" if result.correct else "✗",
+                style=f"bold {pen}",
+            ),
+            Text(f"{game.home.abbrev} v {game.away.abbrev}", style="dim"),
+            tip,
+        )
+    return table
+
+
+def post_view(post: Post, marked: list[TippedGame] | None = None) -> RenderableType:
+    """A social media post, as it will read (R57), with its picture's description or, for
+    how a round's tips went (R58), the `marked` games the picture shows."""
     before, link, after = post.text.rpartition(post.link_text)
     text = Text.assemble(before, (link, f"underline {ACCENT}"), after)
     picture = Panel(
-        Text(post.picture.description),
+        Text(post.picture.description) if marked is None else _marked_tips(marked),
         box=ROUNDED,
         border_style="dim",
         padding=(0, 1),

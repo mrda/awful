@@ -7,17 +7,19 @@ import hashlib
 import json
 from dataclasses import replace
 from datetime import UTC, datetime
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
 
 import httpx
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, game, store
 from PIL import Image
+from rich.console import Console
 from typer.testing import CliRunner
 
 from awful import config, db, social
 from awful.cli import app
+from awful.render import post_view
 from awful.roundinfo import RoundInfo, TeamInfo, Tip, round_info
 from awful.rounds import Round, season_year
 from awful.social import (
@@ -29,6 +31,7 @@ from awful.social import (
     account,
     bluesky,
     predictions_post,
+    score_post,
 )
 
 runner = CliRunner()
@@ -105,6 +108,82 @@ def test_football_is_a_render_of_the_current_svg():
     assert hashlib.sha256(svg.read_bytes()).hexdigest() == (
         "56a3c07d07f2b0353af7dfd6e2c7d635e98abcf72e950360e2997d4d975751c2"
     ), "favicon.svg changed: render it again as social/football.png (600 x 600, transparent)"
+
+
+SYD, GEE = TeamInfo(1, "Sydney", "SYD"), TeamInfo(2, "Geelong", "GEE")
+
+
+def marked(*results: tuple[TeamInfo | None, int, bool | None], total: int = 0) -> RoundInfo:
+    """A round tipping Sydney to beat Geelong by 11 each time, with (winner, margin, right?)
+    results; None for right? is a game still to be played."""
+    base = info(*[("Sydney", "Geelong", "Sydney", 11)] * len(results))
+    games = [
+        replace(
+            row, home=SYD, away=GEE, winner=winner, margin=margin, consensus=Tip(SYD, 11, right)
+        )
+        for row, (winner, margin, right) in zip(base.games, results, strict=True)
+    ]
+    played = sum(right is not None for *_, right in results)
+    return replace(base, games=games, played=played, total=total or len(games))
+
+
+def test_score_post_marks_every_kind_of_result():
+    post, games = score_post(
+        marked((SYD, 20, True), (GEE, 1, False), (None, 0, True), (SYD, 11, True), (GEE, 11, False))
+    )
+    assert [g.correction for g in games] == ["20", "GEE 1", "0", "spot on!", "GEE 11"]
+    assert post.text == (
+        "🏉 Footy Tip Results for Round 1, 2027\n\nawful got 3 of 5 right\n\n"
+        "Brought to you by Awful mrda.github.io/awful"
+    )
+    tip = "Sydney to beat Geelong by 11 points."
+    assert post.picture.description.splitlines() == [
+        "Awful's footy tips for Round 1, 2027, marked: awful got 3 of 5 right.",
+        f"{tip} Right: Sydney won by 20 points.",
+        f"{tip} Wrong: Geelong won by 1 point.",
+        f"{tip} It was a draw, which counts as right.",
+        f"{tip} Spot on: Sydney won by 11 points.",
+        f"{tip} Wrong: Geelong won by 11 points.",
+    ]
+    assert len(post.picture.png) < bluesky.PICTURE_LIMIT
+
+
+def test_score_post_marks_only_played_games():
+    post, games = score_post(marked((SYD, 20, True), (None, 0, None)))
+    assert len(games) == 1
+    assert "awful got 1 of 1 right so far" in post.text
+    assert post.picture.height == 356 + 110
+
+
+def test_score_post_needs_a_result():
+    with pytest.raises(SocialError, match="No results to mark"):
+        score_post(marked((None, 0, None)))
+
+
+def test_marked_picture_is_green_for_right_and_red_for_wrong():
+    def margin_colours(result) -> set:
+        picture = score_post(marked(result))[0].picture
+        with Image.open(BytesIO(picture.png)) as image:
+            strip = image.convert("RGB").crop((1060, 270, 1160, 370))  # where the tick goes
+        colours = strip.getcolors(100_000)
+        assert colours is not None
+        return {colour for _, colour in colours}
+
+    green, red = (0x6F, 0xE3, 0x9B), (0xFF, 0x6B, 0x5E)
+    right, wrong = margin_colours((SYD, 20, True)), margin_colours((GEE, 5, False))
+    assert green in right and red not in right
+    assert red in wrong and green not in wrong
+    drawn = margin_colours((None, 0, True))
+    assert green in drawn and red not in drawn
+
+
+def test_a_draw_says_draw_instead_of_a_tick():
+    post, games = score_post(marked((None, 0, True)))
+    console = Console(width=80, record=True, file=StringIO())
+    console.print(post_view(post, games))
+    text = console.export_text()
+    assert "draw  SYD v GEE  Sydney by 11 → 0" in text and "✓" not in text
+    assert "awful got 1 of 1 right" in text
 
 
 def test_no_tips_is_an_error():
@@ -301,7 +380,7 @@ def test_predict_shows_the_post_and_sends_nothing(run, folder):
 
 def test_post_sends_what_predict_shows(run, folder):
     (folder / "socials.yaml").write_text("bluesky:\n  username: me\n  password: secret\n")
-    result = run("post", "Bluesky", run.year + 1, 1)
+    result = run("predict", run.year + 1, 1, "--post", "Bluesky")
     assert result.exit_code == 0, result.output
     assert "Posted to Bluesky as me" in result.output and "/post/1" in result.output
     assert "secret" not in result.output
@@ -314,13 +393,42 @@ def test_post_sends_what_predict_shows(run, folder):
 
 
 def test_post_refusals(run, folder):
-    result = run("post", "bluesky", run.year + 1, 1)
+    result = run("predict", run.year + 1, 1, "--post", "bluesky")
     assert result.exit_code == 1 and "No socials.yaml" in result.output
     (folder / "socials.yaml").write_text("bluesky:\n  username: me\n  password: secret\n")
-    result = run("post", "bluesky", run.year - 1, 1)
+    result = run("predict", run.year - 1, 1, "--post", "bluesky")
     assert result.exit_code == 1 and "has started" in result.output
-    result = run("post", "myspace", run.year + 1, 1)
+    result = run("predict", run.year + 1, 1, "--post", "myspace")
     assert result.exit_code == 1 and "can't post to 'myspace'" in result.output
-    assert run("post", "bluesky").exit_code == 2  # no round
+    assert run("predict", "--post", "bluesky").exit_code == 2  # no round
     assert run.sent == []
     assert "won't post it" in run("predict", run.year - 1, 1).output
+
+
+def test_score_shows_the_marked_tips_and_sends_nothing(run, folder):
+    result = run("score", run.year - 1, 1)
+    assert result.exit_code == 0, result.output
+    assert f"Footy Tip Results for Round 1, {run.year - 1}" in result.output
+    assert "awful got " in result.output and " of 1 right" in result.output
+    assert "ANT v BEE" in result.output and "Not posted" in result.output
+    assert ("✓" if "got 1 of 1" in result.output else "✗") in result.output
+    assert (folder / f"awful-{run.year - 1}-round-1-results.png").exists()
+    result = run("score", run.year + 1, 1)
+    assert result.exit_code == 1 and "No results to mark" in result.output
+    assert run.sent == []
+
+
+def test_post_score_sends_what_score_shows(run, folder):
+    (folder / "socials.yaml").write_text("bluesky:\n  username: me\n  password: secret\n")
+    result = run("score", run.year + 1, 1, "--post", "bluesky")
+    assert result.exit_code == 1 and "No results to mark" in result.output and run.sent == []
+    assert f"awful social score {run.year - 1} 1 --post bluesky" in " ".join(
+        run("predict", run.year - 1, 1, "--post", "bluesky").output.split()
+    )
+    result = run("score", run.year - 1, 1, "--post", "bluesky")
+    assert result.exit_code == 0, result.output
+    [(_, post)] = run.sent
+    assert "Footy Tip Results" in post.text
+    run("score", run.year - 1, 1)
+    saved = folder / f"awful-{run.year - 1}-round-1-results.png"
+    assert saved.read_bytes() == post.picture.png
