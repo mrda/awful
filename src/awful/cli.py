@@ -606,6 +606,11 @@ class _SocialCommand(_Command):
         return ["[YEAR] ROUND [--post PLATFORM]"]
 
 
+class _PredictCommand(_SocialCommand):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:
+        return ["[YEAR] ROUND [--post PLATFORM [--force]]"]
+
+
 PostOption = Annotated[
     str | None,
     typer.Option(
@@ -626,32 +631,39 @@ def _platform(name: str | None) -> str | None:
     raise typer.Exit(1)
 
 
-@social_app.command("predict", cls=_SocialCommand)
+@social_app.command("predict", cls=_PredictCommand)
 def social_predict(
     ctx: typer.Context,
     first: RoundYearArg = None,
     second: RoundNumberArg = None,
     post_to: PostOption = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Post it even if the round has started.")
+    ] = False,
 ) -> None:
     """Show the post of awful's tips for a round, or post it with --post.
 
     [bold]awful social predict 2027 1[/] shows the post for round 1 of 2027, and saves
     its picture as awful-2027-round-1.png in the current folder for you to check.
     [bold]awful social predict 2027 1 --post bluesky[/] posts it, with the account in
-    socials.yaml in the current folder.
+    socials.yaml in the current folder. Once the round has started, that needs
+    [bold]--force[/] too.
     """
     platform = _platform(post_to)
     with _open(ctx) as conn:
         rnd = _find_round(ctx, conn, first, second)
         started = _has_started(rnd)
-        if platform and started:
+        if platform and started and not force:
             err_console.print(
                 f"[bold red]✗[/] {escape(rnd.name)}, {rnd.year} has started, "
-                "so it's too late to post predictions."
+                "so awful won't post predictions for it."
             )
             err_console.print(
                 f"[dim]  To post how the tips went: [bold]awful social score {rnd.year} "
                 f"{rnd.number} --post {platform}[/bold][/dim]"
+            )
+            err_console.print(
+                "[dim]  To post the predictions anyway, add [bold]--force[/bold].[/dim]"
             )
             raise typer.Exit(1)
         info = _tipped_round(conn, rnd)
@@ -664,9 +676,8 @@ def social_predict(
         return
     _preview(post, f"awful-{rnd.year}-round-{rnd.number}.png")
     if started:
-        console.print("[yellow]![/] This round has started, so awful won't post it.")
-    else:
-        _say_how_to_post("predict", rnd)
+        console.print("[yellow]![/] This round has started, so posting it needs --force.")
+    _say_how_to_post("predict", rnd, " --force" if started else "")
 
 
 @social_app.command("score", cls=_SocialCommand)
@@ -712,10 +723,10 @@ def _preview(post: Post, name: str, marked: list[TippedGame] | None = None) -> N
     console.print(f"[green]✓[/] Saved the picture as [bold]{_home_relative(path)}[/bold].")
 
 
-def _say_how_to_post(command: str, rnd: Round) -> None:
+def _say_how_to_post(command: str, rnd: Round, extra: str = "") -> None:
     console.print(
         f"[dim]  Not posted. To post it: [bold]awful social {command} {rnd.year} {rnd.number} "
-        f"--post {DEFAULT_PLATFORM}[/bold][/dim]"
+        f"--post {DEFAULT_PLATFORM}{extra}[/bold][/dim]"
     )
 
 

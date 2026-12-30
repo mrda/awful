@@ -757,3 +757,5 @@ Let's also add in "best streak" for each year to awful's tipping record popup di
 363. Let's add the < and > buttons for round advancement onto the streak popup as well.
 
 364. Let's investigate making the bettings odds margin for a streak win dynamic. What if we started at $1.35 for the first 10 rounds, then switched to the current $1.20 for the remaining rounds. Would that improve the number of streak wins?
+
+365. Let's add a --force which enables "awful social predict" to be posted even if the round has started.

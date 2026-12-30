@@ -402,7 +402,18 @@ def test_post_refusals(run, folder):
     assert result.exit_code == 1 and "can't post to 'myspace'" in result.output
     assert run("predict", "--post", "bluesky").exit_code == 2  # no round
     assert run.sent == []
-    assert "won't post it" in run("predict", run.year - 1, 1).output
+    assert "needs --force" in run("predict", run.year - 1, 1).output
+
+
+def test_force_posts_predictions_for_a_round_that_has_started(run, folder):
+    (folder / "socials.yaml").write_text("bluesky:\n  username: me\n  password: secret\n")
+    result = run("predict", run.year - 1, 1, "--force")
+    assert result.exit_code == 0 and "Not posted" in result.output  # still only a preview
+    assert run.sent == []
+    result = run("predict", run.year - 1, 1, "--post", "bluesky", "--force")
+    assert result.exit_code == 0, result.output
+    assert "Posted to Bluesky" in result.output
+    assert len(run.sent) == 1
 
 
 def test_score_shows_the_marked_tips_and_sends_nothing(run, folder):

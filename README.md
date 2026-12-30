@@ -791,7 +791,7 @@ bluesky:
 
 Use an app password, not your main one: in Bluesky, go to Settings → Privacy and security → App passwords. You can revoke it there at any time. Git ignores `socials.yaml`; never commit or share it.
 
-Then `awful social predict 2027 1 --post bluesky` posts it **straight away**, publicly, and prints a link to the post. It won't post predictions for a round that has started. It doesn't remember what it has posted, so running it twice posts twice.
+Then `awful social predict 2027 1 --post bluesky` posts it **straight away**, publicly, and prints a link to the post. It won't post predictions for a round that has started unless you add `--force`; the post doesn't say it was late. It doesn't remember what it has posted, so running it twice posts twice.
 
 Once games are played, `awful social score [YEAR] ROUND` shows a post of how the tips went. Its picture, `awful-2026-round-12-results.png`, is the same card marked by hand: a tick or cross for each game, the margin awful tipped crossed out and the real one written beside it. A draw says "draw" in place of the tick, and counts as right. Nothing is sent:
 
