@@ -10,8 +10,10 @@ from dataclasses import replace
 import pytest
 from builders import ANTS, BEES, CATS, DOGS, TEAMS, game, known, store
 from rich.console import Console
+from typer.testing import CliRunner
 
 from awful import db, gauntlet
+from awful.cli import app
 from awful.gauntlet import Fixture, GauntletRound, Pick, Season, assign, plan, run, survived
 from awful.render import gauntlet_view
 from awful.web import api
@@ -187,3 +189,22 @@ def test_the_api_sends_what_the_page_needs(conn):
     assert body["rounds"][5]["games"][0]["scores"] is None
     with pytest.raises(ApiError):
         api.gauntlet_season(conn, 1999)
+
+
+def test_a_year_alone_shows_the_round_the_season_is_up_to(conn, tmp_path):
+    conn.commit()  # the command opens the database for itself
+
+    def awful(*args):
+        return CliRunner().invoke(app, ["--db", str(tmp_path / "awful.db"), *args])
+
+    result = awful("gauntlet", "2026")
+    assert result.exit_code == 0, result.output
+    assert "2026 · Round 4 · Gauntlet" in result.output
+    assert "2026 · Round 3 · Gauntlet" in awful("gauntlet", "2026", "3").output
+    missing = awful("gauntlet", "1999")
+    assert missing.exit_code == 1
+    assert "No 1999 season in the local data" in missing.output
+    for command in (["round"], ["streak"], ["social", "predict"], ["social", "score"]):
+        result = awful(*command, "2026")
+        assert result.exit_code == 2
+        assert "2026 is a year, so add a round" in result.output

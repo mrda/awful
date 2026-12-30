@@ -410,6 +410,13 @@ class _RoundCommand(_Command):
         return ["[YEAR] ROUND"]
 
 
+class _GauntletCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return ["YEAR | [YEAR] ROUND"]
+
+
+MAX_ROUND = 99  # a lone number above this is a year
+
 # `[YEAR] ROUND`: one number is the round, two are the year and the round. Both are
 # optional to click, which fills them in order (so a lone number lands in the first);
 # _find_round reports a missing ROUND itself, so the error names the right argument.
@@ -429,7 +436,7 @@ RoundNumberArg = Annotated[
         metavar="ROUND",
         show_default=False,
         min=0,
-        max=99,
+        max=MAX_ROUND,
         help="Round number [dim](required; 0 is the Opening Round)[/]",
     ),
 ]
@@ -459,6 +466,8 @@ def _find_round(
         ctx.fail("Missing argument 'ROUND'.")
     if second is not None:
         year, number = first, second
+    elif first > MAX_ROUND:
+        ctx.fail(f"{first} is a year, so add a round, e.g. '{ctx.command_path} {first} 1'.")
     else:
         number = first
         showing = round_to_show(conn)
@@ -489,7 +498,7 @@ def streak_(
         console.print(streak_view(streak(conn, rnd), console))
 
 
-@app.command("gauntlet", cls=_RoundCommand)
+@app.command("gauntlet", cls=_GauntletCommand)
 def gauntlet_(
     ctx: typer.Context,
     first: RoundYearArg = None,
@@ -501,23 +510,32 @@ def gauntlet_(
     that doesn't win knocks you out. It covers the last rounds of the season, one for each
     team. awful plans every round left at once, so good teams aren't used up too early.
     [bold]awful gauntlet 9[/] uses round 9 of the current season; [bold]awful gauntlet 2026 9[/]
-    round 9 of 2026.
+    round 9 of 2026; and [bold]awful gauntlet 2027[/] the round 2027 is up to.
     """
     with _open(ctx) as conn:
-        rnd = _find_round(ctx, conn, first, second)
-        season = gauntlet.season(conn, rnd.year)
-        view = season and next(
-            (i for i, r in enumerate(season.rounds) if r.number == rnd.number), None
-        )
+        if first is not None and first > MAX_ROUND and second is None:  # a year alone
+            season = gauntlet.season(conn, first)
+            if season is None:
+                _report_missing_round(conn, first)
+            view = max(season.start, season.current)
+        else:
+            rnd = _find_round(ctx, conn, first, second)
+            season = gauntlet.season(conn, rnd.year)
+            view = season and next(
+                (i for i, r in enumerate(season.rounds) if r.number == rnd.number), None
+            )
         if season is None or view is None:
             err_console.print("[bold red]✗[/] A Gauntlet has only home-and-away rounds.")
             raise typer.Exit(1)
         console.print(gauntlet_view(season, view, _teams(conn)))
 
 
-def _report_missing_round(conn: sqlite3.Connection, year: int, number: int) -> NoReturn:
+def _report_missing_round(
+    conn: sqlite3.Connection, year: int, number: int | None = None
+) -> NoReturn:
     years = db.stored_years(conn)
-    err_console.print(f"[bold red]✗[/] No {year} round {number} in the local data.")
+    what = "season" if number is None else f"round {number}"
+    err_console.print(f"[bold red]✗[/] No {year} {what} in the local data.")
     if years and year not in years:
         err_console.print(
             f"[dim]  awful keeps the last 10 completed seasons; "

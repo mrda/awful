@@ -53,7 +53,7 @@ _Numbered R1, R2, R3, …_
   - `awful ladder [<year> [<round>]]` — show the premiership ladder for `<year>`, by default the current year (R25).
   - `awful team <team> [<year>]` — show one team's season round by round, by default the current year (R51).
   - `awful streak [<year>] <round>` — list a round's safest games for streak tipping (R54).
-  - `awful gauntlet [<year>] <round>` — the team to pick when each can be used once, and the plan ahead (R56).
+  - `awful gauntlet <year>` or `awful gauntlet [<year>] <round>` — the team to pick when each can be used once, and the plan ahead (R56). A year alone means the round that season is up to, but never one before the Gauntlet starts. (The other commands that take a round ask for one if given only a year.)
 - **R15 — Testing.** pytest, using saved Squiggle responses so tests never hit the network.
 - **R16 — Historical rounds.** Display any stored round from history, e.g. `awful round 2021 6` shows Round 6 of 2021, in the same format as a current round. Completed games also show the result (which team won, or a draw, and by how much) and the final scores.
 - **R17 — Named engines.** Every prediction engine has a unique, human-readable name (e.g. "Ladder"). The name is used wherever an engine's predictions or results are displayed.

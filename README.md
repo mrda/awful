@@ -706,7 +706,7 @@ is.
 
 ### Run the Gauntlet
 
-In a Gauntlet you pick one team to win each round, and you can use each team only once. A loss or a draw knocks you out. `awful gauntlet [YEAR] ROUND` shows the team to pick, and the plan for every round after it, the same way as the web page's Gauntlet button.
+In a Gauntlet you pick one team to win each round, and you can use each team only once. A loss or a draw knocks you out. `awful gauntlet [YEAR] ROUND` shows the team to pick, and the plan for every round after it, the same way as the web page's Gauntlet button. Give just a year, as in `awful gauntlet 2027`, for the round that season is up to (its Gauntlet's first round if that hasn't come yet, or the last once it's over).
 
 ```
 $ awful gauntlet 2026 14

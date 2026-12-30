@@ -773,3 +773,7 @@ Let's also add in "best streak" for each year to awful's tipping record popup di
 371. What's you've got for "use my own" isn't very intuitive, so let's just remove it completely. Only use awful's gauntlet pick.
 
 372. Apply these 4 code-review findings with the minimal edits. Don't re-run the review. (The four were: a postponed game holding up the next Gauntlet pick; planned teams shown as used; narrow terminals losing the round number and results; and importing past odds changing earlier picks.)
+
+373. If I run uv run awful gauntlet 2027 I get
+✗ No 2027 round 2027 in the local data.
+That's clearly not correct
