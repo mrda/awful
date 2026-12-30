@@ -710,3 +710,10 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 345. Let's investigate MAE as mentioned on https://squiggle.com.au Let's calculate MAE using the predicted margins that awful came up with against actual game results for the past seasons we have data for. Generate a table of MAE for each season.
 
 346. Should we use MAE to either adjust tips or margins for future predictions?
+
+347. Let's add another feature. "awful calendar 2027" should create calendar entries in Google Calendar for the whole 2027 season. The entry should be for 8am on the last workday (Monday to Friday) before the first game of the round. (Chose: write a calendar file to import, rather than signing in to Google; for a Thursday night game the entry is on Wednesday, the day before; skip rounds until the AFL sets their dates.)
+
+348. this should work for future years too, i.e. 2028 and beyond
+
+349. Let's make sure those ics files don't get committed accidentally. 
+And let's also do a detection, if a file exists, for example "awful-2027.ics", and we run "awful calendar 2027" again, create another calendar file "awful-2027-2.ics" with the confirmed later rounds.

@@ -11,6 +11,9 @@ wheels/
 
 site/
 
+# Calendar files from awful calendar, whatever they are called (never commit)
+*.ics
+
 # Local API keys and cached API responses (never commit)
 .apisports-key
 .apisports-cache/

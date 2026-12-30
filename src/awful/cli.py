@@ -33,7 +33,9 @@ from awful.evaluation import evaluate
 from awful.ladder import ladder
 from awful.predicted import ladder_after
 from awful.render import (
+    calendar_view,
     consensus_view,
+    day_and_time,
     engines_view,
     explain_view,
     grounds_view,
@@ -836,6 +838,145 @@ def retune(
             _report_dropped(dropped)
             console.print()
             _show_consensus(conn)
+
+
+class _CalendarCommand(_Command):
+    def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return ["[YEAR] [--output FILE]"]
+
+
+@app.command("calendar", cls=_CalendarCommand)
+def calendar_command(
+    ctx: typer.Context,
+    year: Annotated[
+        int | None, typer.Argument(metavar="YEAR", show_default=False, min=0, max=9999)
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output",
+            "-o",
+            metavar="FILE",
+            show_default=False,
+            help="File to write (default: awful-YEAR.ics in the current folder).",
+        ),
+    ] = None,
+) -> None:
+    """Make a calendar file of tipping reminders, to import into Google Calendar.
+
+    There's one entry for each round still to come, at 8am on the last workday
+    (Monday to Friday) before the day of its first game, in this computer's time
+    zone. Rounds are left out until the AFL sets their dates.
+
+    [bold]awful calendar 2027[/] writes awful-2027.ics. Run it again once more dates are
+    set and it writes awful-2027-2.ics, with only the rounds added since. Apple
+    Calendar and Outlook can import them too.
+    """
+    from awful.calendar_file import (
+        calendar_text,
+        earlier_files,
+        next_file,
+        rounds_in,
+        season_reminders,
+    )
+
+    now = datetime.now(UTC)
+    with _open(ctx) as conn:
+        if year is None:
+            upcoming = round_to_show(conn, now)
+            year = upcoming.year if upcoming else season_year(now)
+        if year not in db.stored_years(conn):
+            if year >= season_year(now):
+                _report_no_fixture(year, season_year(now))
+            _report_missing_season(conn, year)
+        found = season_reminders(conn, year, now)
+        teams = _teams(conn)
+    again = f"[bold]awful update[/bold], then [bold]awful calendar {year}[/bold] again"
+    if not found.reminders:
+        console.print(f"No {year} rounds to add to your calendar.")
+        if found.undated:
+            console.print(
+                f"[dim]  No dates yet: {escape(_round_list(found.undated))}. "
+                f"Once they're set, run {again}.[/dim]"
+            )
+        return
+    path = output or Path(f"awful-{year}.ics")
+    try:
+        earlier = earlier_files(path)
+        have = rounds_in(earlier, year)
+        new = [r for r in found.reminders if r.number not in have]
+        moved = [r for r in found.reminders if have.get(r.number, r.start) != r.start]
+        if new:
+            path = next_file(path, earlier)
+            with path.open("x", encoding="utf-8", newline="") as file:  # never overwrite
+                file.write(calendar_text(new, teams, now))
+    except OSError as exc:
+        err_console.print(f"[bold red]✗[/] Couldn't write {_home_relative(path)}.")
+        err_console.print(f"[dim]  {_reason(exc)}[/dim]")
+        raise typer.Exit(1) from None
+    if new:
+        console.print(calendar_view(year, new, console))
+        entries = f"{len(new)} entr{'ies' if len(new) != 1 else 'y'}"
+        console.print(f"\n[green]✓[/] Wrote {entries} to [bold]{_home_relative(path)}[/bold].")
+    else:
+        console.print(f"No more {year} rounds to add to your calendar.")
+    if before := [r.name for r in found.reminders if r.number in have]:
+        files = ", ".join(_home_relative(file) for file in earlier)
+        console.print(f"[dim]  Already in {files}: {escape(_round_list(before))}.[/dim]")
+    for r in moved:
+        console.print(
+            f"[yellow]![/] {escape(r.name)} has moved, so change its entry in your calendar: "
+            f"[bold]{day_and_time(r.start)}[/bold], not "
+            f"{day_and_time(have[r.number].astimezone(r.start.tzinfo))}."
+        )
+    if found.undated:
+        console.print(
+            f"[yellow]![/] No dates yet, so left out: {escape(_round_list(found.undated))}."
+        )
+        console.print(f"[dim]  Once they're set, run {again}.[/dim]")
+    if not new:
+        return
+    console.print(
+        "[dim]  To add them to Google Calendar, on a computer: Settings → Import & export → "
+        "Import. A calendar of their own keeps them easy to manage.[/dim]"
+    )
+
+
+def _report_no_fixture(year: int, this_year: int) -> NoReturn:
+    """A season still to come that isn't stored. awful update fetches this year's fixture
+    and next year's, so anything later has to wait."""
+    err_console.print(f"[bold red]✗[/] No {year} fixture in the local data yet.")
+    if year <= this_year + 1:
+        hint = "If the AFL has released it, [bold]awful update[/bold] will fetch it."
+    else:
+        hint = f"[bold]awful update[/bold] can fetch it from {year - 1}, once the AFL releases it."
+    err_console.print(f"[dim]  {hint}[/dim]")
+    raise typer.Exit(1)
+
+
+def _round_list(names: list[str]) -> str:
+    """Round names in order, with runs of numbered rounds shortened: "Rounds 17–24"."""
+    parts: list[str] = []
+    run: list[int] = []
+
+    def flush() -> None:
+        if len(run) == 1:
+            parts.append(f"Round {run[0]}")
+        elif run:
+            parts.append(f"Rounds {run[0]}–{run[-1]}")
+        run.clear()
+
+    for name in names:
+        word, _, number = name.partition(" ")
+        if word == "Round" and number.isdigit():
+            if run and int(number) != run[-1] + 1:
+                flush()
+            run.append(int(number))
+        else:
+            flush()
+            parts.append(name)
+    flush()
+    return ", ".join(parts)
 
 
 class _GroundsCommand(_Command):

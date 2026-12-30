@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from rich.console import Console, Group, RenderableType
@@ -15,6 +16,7 @@ from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
+from awful.calendar_file import Reminder
 from awful.engines import Prediction
 from awful.engines.tipping_odds import SHORT_PRICE, note_parts
 from awful.evaluation import CONSENSUS, WALK_FORWARD, Evaluation, Score
@@ -1028,6 +1030,33 @@ def retune_view(outcome: Outcome, saved: bool = False) -> RenderableType:
             )
         )
     return Group(*parts)
+
+
+def day_and_time(moment: datetime) -> str:
+    """A day and time in its own zone, e.g. "Wed 17 Mar, 7:30pm" or "Tue 16 Mar, 8am"."""
+    clock = f"{moment:%I:%M%p}".lstrip("0").lower().replace(":00", "")
+    return f"{moment:%a} {moment.day} {moment:%b}, {clock}"
+
+
+def calendar_view(year: int, reminders: list[Reminder], console: Console) -> RenderableType:
+    """The reminders written by `awful calendar` (SPEC R56)."""
+    title = Text(f"{year} tipping reminders", style=f"bold {ACCENT}")
+
+    for first_game in (True, False):  # the first game goes in a narrow terminal
+        table = Table(box=None, pad_edge=False, padding=(0, 1), header_style="dim")
+        table.add_column("Round", no_wrap=True)
+        table.add_column("Reminder", no_wrap=True)
+        if first_game:
+            table.add_column("First game", style="dim", no_wrap=True)
+        for r in reminders:
+            table.add_row(
+                Text(r.name, style="bold"),
+                day_and_time(r.start),
+                *([day_and_time(r.bounce)] if first_game else []),
+            )
+        if _fits(console, table):
+            break
+    return Group(title, Text(), table)
 
 
 def results_view(

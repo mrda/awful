@@ -25,6 +25,7 @@ awful downloads men's AFL fixtures and results from the [Squiggle API](https://a
   - [See the premiership table](#see-the-premiership-table)
   - [Pick your streak games](#pick-your-streak-games)
   - [Follow one team's season](#follow-one-teams-season)
+  - [Put tipping reminders in your calendar](#put-tipping-reminders-in-your-calendar)
   - [See awful's tipping record](#see-awfuls-tipping-record)
   - [See how the engines have done](#see-how-the-engines-have-done)
   - [Find out how an engine works](#find-out-how-an-engine-works)
@@ -106,6 +107,8 @@ $ awful --help
 │ results      Show how often awful tipped the winner, season by season.       │
 │ retune       Search for the consensus weights that tip the most games right. │
 │ team         Show one team's season, round by round.                         │
+│ calendar     Make a calendar file of tipping reminders, to import into       │
+│              Google Calendar.                                                │
 │ grounds      Show what each club's home grounds are worth, as awful measures │
 │              them now.                                                       │
 │ serve        Serve the web front end on this machine (read-only; never       │
@@ -714,6 +717,37 @@ Rd  Home              Away                   Score                  Tip         
 …
 ```
 
+### Put tipping reminders in your calendar
+
+`awful calendar [YEAR]` makes a calendar file with a reminder to get your tips in for each round still to come: 8am on the last workday (Monday to Friday) before the day of the round's first game, so Wednesday for a Thursday night game. Leave out the year for the coming season. It works for any season once the AFL has released its fixture and `awful update` has fetched it, which it can do from the year before. Times are in your computer's time zone, and public holidays count as workdays.
+
+```
+$ awful calendar 2027
+2027 tipping reminders
+
+Round     Reminder         First game
+Round 1   Tue 16 Mar, 8am  Wed 17 Mar, 7pm
+Round 2   Wed 24 Mar, 8am  Thu 25 Mar, 7:20pm
+...
+Round 16  Wed 30 Jun, 8am  Thu 1 Jul, 7pm
+
+✓ Wrote 16 entries to awful-2027.ics.
+! No dates yet, so left out: Rounds 17–24, Wildcard Finals, Finals Week 1,
+Semi-Finals, Preliminary Finals, Grand Final.
+```
+
+To add them to Google Calendar, open it on a computer:
+
+1. Beside **Other calendars**, choose **+**, then **Create new calendar**, and call it something like "AFL tips".
+2. Go to **Settings**, then **Import & export**, and choose `awful-2027.ics`.
+3. Under **Add to calendar**, pick the new calendar, then **Import**.
+
+Rounds are left out until the AFL sets their dates. Once it does, run `awful update` and `awful calendar 2027` again, in the same folder. awful sees `awful-2027.ics` and writes `awful-2027-2.ics` (then `-3`, and so on) with only the rounds added since, so you can import it without doubling up. It never overwrites a file. If a round in an earlier file has moved, awful tells you its new day and time so you can change that entry yourself.
+
+To start afresh, delete the calendar in Google Calendar and the `.ics` files, then run `awful calendar 2027` again. Git ignores `.ics` files, so they can't be committed by accident.
+
+`--output FILE` (or `-o`) writes the file somewhere else. Apple Calendar and Outlook can import it too.
+
 ### See awful's tipping record
 
 `awful results` shows how often awful tipped the winner in each season it knows about, and in all. It counts the consensus tip in every played home-and-away game, using the consensus weights in force when each round started, so it's the record awful would have shown at the time. Draws count as correct. Best Tipper is the best tipping percentage we could find for each season, gathered by hand from web searches, so it's approximate.
@@ -1108,7 +1142,7 @@ Project layout:
 
 ```
 src/awful/
-  cli.py        commands: awful, update, round, ladder, engines, consensus, retune, serve, static
+  cli.py        commands: awful, update, round, ladder, calendar, engines, consensus, retune, serve, static
   squiggle.py   Squiggle API client
   db.py         SQLite schema, migrations and storage
   sync.py       initial load and incremental updates
@@ -1119,6 +1153,7 @@ src/awful/
   venues.py     canonical ground names, time zones, home grounds and travel regions
   evaluation.py replays engines over past games to score them
   render.py     terminal views
+  calendar_file.py  tipping reminders as an iCalendar file (awful calendar)
   roundinfo.py  round data shared by the terminal views and the web page
   web/          the web page (static/) and its read-only JSON API, for awful serve
   static.py     builds the static site (awful static)
