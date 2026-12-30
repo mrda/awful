@@ -491,6 +491,45 @@ All 2,063 played games, finals included, using each game's closing odds (AusSpor
   - Follow the bookmakers when the favourite is $1.40 or shorter: 1,447 / 1,127. At most 4 more games: within chance, and flattered by hindsight weights and closing odds.
 - **Decision:** no engine change for now.
 
+## Analysis: awful's margin error (MAE) against Squiggle's models (2017–2026)
+
+MAE (mean absolute error) is the average gap between predicted and actual margins; lower is better. Consensus margins, replayed with the weights in force each round, against the year-end [Squiggle leaderboards](https://squiggle.com.au/leaderboard/) (read 2026-12-30). Finals are included, as Squiggle does. Ranks count awful, and leave out models that missed games or have no MAE, and Squiggle's combined entries (Punters, Aggregate, s10).
+
+| Season | Games | awful | Best model | Median model | awful's rank | awful, home-and-away only |
+|---|---|---|---|---|---|---|
+| 2026 | 218 | 24.88 | 24.62 | 25.51 | 3rd of 22 | 25.03 |
+| 2025 | 216 | 27.15 | 25.84 | 26.57 | 17th of 21 | 26.76 |
+| 2024 | 216 | 26.90 | 26.36 | 27.13 | 9th of 21 | 26.88 |
+| 2023 | 216 | 26.00 | 24.91 | 26.02 | 12th of 25 | 26.50 |
+| 2022 | 207 | 24.34 | 24.13 | 25.25 | 5th of 24 | 24.21 |
+| 2021 | 207 | 27.57 | 26.83 | 27.43 | 12th of 16 | 26.81 |
+| 2020 | 162 | 23.75 | 22.35 | 23.89 | 7th of 15 | 23.72 |
+| 2019 | 207 | 26.88 | 26.39 | 27.30 | 3rd of 16 | 26.83 |
+| 2018 | 207 | 26.90 | 26.55 | 27.23 | 4th of 12 | 26.73 |
+| 2017 | 207 | 29.89 | 29.18 | 29.48 | 5th of 7 | 29.59 |
+| All | 2,063 | 26.48 | | | | 26.36 |
+
+- **Reading:** awful beats the median model in 7 of 10 seasons and never the best one. 2017 has no earlier season to learn from, and 2020's games were shorter, so its margins were smaller.
+- **Caveat:** awful's constants, weights and margin scaling were chosen on these same seasons, while Squiggle's models tipped live, so awful's ranks are flattering. 2027 is the first fair comparison.
+
+## Investigation: using MAE to adjust tips or margins — no change
+
+Can past margin errors improve future tips or margins? Home-and-away games 2019–2026 (1,575), each adjustment fitted on earlier seasons only, against today's consensus and weights. "Margin decides" tips whichever team the adjusted margin favours; otherwise the vote still picks the winner. Gain is the MAE improvement per game, with its 95% interval.
+
+| | Correct | MAE | Gain | Correct if margin decides |
+|---|---|---|---|---|
+| Today's consensus | **1,123** | 25.91 | | |
+| Margin scale and home adjustment refitted yearly | 1,123 | 25.93 | −0.02 ± 0.17 | 1,099 |
+| Blend of engine margins fitted to minimise MAE | 1,123 | **25.88** | +0.03 ± 0.23 | 1,103 |
+| Votes weighted towards engines with low MAE | 1,110 | 25.92 | −0.01 ± 0.17 | |
+| Corrected for each team's last 8 misses, shrunk by 15 games | 1,123 | 26.09 | −0.18 ± 0.25 | 1,081 |
+| Corrected for each team's last 8 misses, shrunk by 5 games | 1,123 | 26.72 | −0.81 ± 0.42 | 1,058 |
+
+- **Tips:** letting margins or MAE influence the winner costs 13 to 65 correct tips, in line with the failed experiment on combining margins above.
+- **Margins:** nothing gains more than noise. A team's recent misses are mostly luck, so correcting for them makes margins worse.
+- **Caveat:** today's weights were chosen on these same seasons, which slightly favours the baseline and could hide a small gain.
+- **Outcome:** no change. MAE stays a yardstick: it's steadier than counting tips, so check new engines against it as well as correct tips.
+
 ## Future investigation: follow short-priced favourites (once 2027 is well under way)
 
 - **Idea:** when the bookmakers' favourite is at or under a short price (try $1.25–$1.40), tip the favourite whatever the consensus says, perhaps only when the consensus vote is split.

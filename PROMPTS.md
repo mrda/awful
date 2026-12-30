@@ -706,3 +706,7 @@ While we're here, can we increase the width of the dialog on a desktop browser (
 343. I just noticed when running 'awful results' that the worst season is not displayed in red. i.e. 2022 is in green, so 2017 should be in read because that is the lowest percentage
 
 344. Bump the version as well. No push.
+
+345. Let's investigate MAE as mentioned on https://squiggle.com.au Let's calculate MAE using the predicted margins that awful came up with against actual game results for the past seasons we have data for. Generate a table of MAE for each season.
+
+346. Should we use MAE to either adjust tips or margins for future predictions?
