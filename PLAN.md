@@ -548,6 +548,46 @@ The idea: let Streak (SPEC R54) take favourites up to $1.35 in rounds up to 10, 
 
 **Decision:** keep $1.20 all year. A looser limit only makes sense if the aim is the most right tips in total, whatever the resets.
 
+## Investigation: Squiggle's power rankings — not adopted
+
+Would the [power rankings](https://api.squiggle.com.au/#section_power) in Squiggle's API help, as an engine or alongside one? Up to 22 models rate every team each week, and Squiggle averages them into an "Aggregate". They go back only to Round 8, 2022. The ranking labelled round *r* already includes round *r*'s results, so each round was tipped from the one before. Tested on 2023–2026 (828 home-and-away games), with home advantage and scaling fitted on earlier seasons only.
+
+| | Correct | Accuracy | MAE |
+|---|---|---|---|
+| awful's consensus (weights in force then) | 588 | 71.0% | 26.29 |
+| Scoring Shots | 588 | 71.0% | 26.21 |
+| **Power rankings (Aggregate)** | 582 | 70.3% | 26.18 |
+| Elo | 581 | 70.2% | 26.42 |
+
+- **Mostly a repeat:** it backs the same team as Scoring Shots in 92% of games and Elo in 90%. In the 80 decided games where it differed from the consensus, it was right in 37.
+- **In the consensus:** at a 5% share, the total changed by one tip at most; at 20% it lost 6 (weights in force then) or 8 (current weights).
+- **With weights retuned walk-forward (2024–2026):** 439 correct with it, 444 without.
+- **In place of an engine:** the best swap, for Travel, gained 3 tips, which is within luck; replacing Streak lost 10.
+- **For margins:** a walk-forward blend with the consensus cut MAE by 0.06 ± 0.38, and tipping from the blend lost 15 tips.
+- **Early season:** its preseason ratings didn't help. In rounds 0–5 it got 123 of 180, against the consensus's 131.
+- **Single models:** all 17 with enough games got fewer correct than the consensus over the same games.
+
+**Decision:** leave them out. They add nothing measurable, awful would depend on other models being updated each week, and idea 7 above keeps Squiggle's models as a benchmark, not an input.
+
+## Investigation: strength of draw and close games — not adopted
+
+Does a run of tough opponents make a team less likely to win a close game, or an easy run more likely? Tested on 1,697 home-and-away games from 2017–2026 in which both teams had already played at least three that season; 461 were close (12 points or less). "Expected" is the close-game win rate implied by the consensus margin, and draws count as half a win.
+
+| Last three opponents | Close games won | Expected |
+|---|---|---|
+| None in the top 6 | 47.9% of 261 | 49.9% |
+| Two in the top 6 | 46.6% of 208 | 49.6% |
+| None in the bottom 6 | 55.9% of 230 | 51.5% |
+| Two in the bottom 6 | 48.8% of 202 | 49.5% |
+
+- **Close games:** every gap is within luck (about ±6 to 7 points), though a small effect could be hidden. Close-game records don't carry over to the next season (correlation 0.04). The consensus favourite won 266 of the 444 that weren't drawn (60%).
+- **Whole season:** for equally strong teams, the hardest draw costs roughly 6 percentage points of win rate compared with the easiest, or a bit over one win.
+- **Metrics tried:** ten, from opponents' Elo (last 3, last 5, season), opponents' ladder positions, top-6 and bottom-6 counts, expected margins, how close recent games were, and close-game record. None had a clear effect on close games. The strongest signal over all games (t = 2.3) ran the other way, with teams doing slightly better than expected after facing top-6 sides; with ten tried, that could easily be chance.
+- **Tipping (walk-forward, 2020–2026):** none reduced MAE. The best got 842 of 1,184 correct, against the consensus's 856.
+- **Pressure data (not tested):** [Wheelo Ratings](https://www.wheeloratings.com/afl_match_stats.html) lists pressure acts per player per match, with a CSV download. Its match pages go back to 2012, but pressure was only checked for the 2026 Grand Final. No reuse terms were seen, so ask the owner first. The official pressure rating is Champion Data's, which is commercial.
+
+**Decision:** no draw-strength engine or adjustment. awful's engines already seem to cover it.
+
 ## Future investigation: follow short-priced favourites (once 2027 is well under way)
 
 - **Idea:** when the bookmakers' favourite is at or under a short price (try $1.25–$1.40), tip the favourite whatever the consensus says, perhaps only when the consensus vote is split.

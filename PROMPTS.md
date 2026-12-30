@@ -761,3 +761,7 @@ Let's also add in "best streak" for each year to awful's tipping record popup di
 365. Let's add a --force which enables "awful social predict" to be posted even if the round has started.
 
 366. Fix the "small known bug" you mentioned. (2026 Round 23 scrolls sideways on very narrow phones.)
+
+367. Investigate the power rankings available at https://api.squiggle.com.au/#section_power and consider whether there's any value incoporating that into awful, either as a new prediction engine, or to augment another engine.
+
+368. Investigate whether the strength of a team's draw impacts their win-loss ration. i.e. if a team plays many tough teams in a row, does that mean it's less likely to win a close game this week? Is there publicly available pressure data for games? Does playing weaker teams mean you are more likely to win close games? Can we derive a metric from ladder position, closeness of previous week's scorelines, or ELO comparisons?
