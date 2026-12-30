@@ -392,6 +392,10 @@ function renderRoundScore(detail) {
     lamps(games),
     ...(season ? scoreRow("season", season.so_far ? "so far" : "tips right", season.correct, season.tipped) : []),
   ];
+  // Digits in the longest count and percentage on show, so the tiles can fit a phone.
+  const shown = [started ? consensus : { correct: 0, tipped: detail.total }, ...(season ? [season] : [])];
+  const digits = Math.max(...shown.map((s) => `${s.correct}${s.tipped}`.length));
+  const pctDigits = Math.max(2, ...shown.map((s) => String(Math.round((s.correct / s.tipped) * 100)).length));
   const headline = started
     ? [h("span", { class: "sb-big" }, `awful got ${consensus.correct} of ${consensus.tipped} right!`), h("span", { class: "sb-note" }, seasonText)]
     : [h("span", { class: "sb-big" }, "no results yet"), h("span", { class: "sb-note" }, "The round score appears after the first game")];
@@ -414,8 +418,7 @@ function renderRoundScore(detail) {
         h("span", { class: "sb-dot" }, "·"),
         h("span", { class: "sb-tab navy" }, String(detail.year)),
       ),
-      // Three-digit season totals need smaller tiles to fit a phone.
-      h("div", { class: `sb-rows${season?.tipped >= 100 ? " is-wide" : ""}` }, rows),
+      h("div", { class: "sb-rows", style: { "--tally": digits, "--pct": pctDigits } }, rows),
       h("div", { class: "sb-headline" }, headline),
     ),
   );
