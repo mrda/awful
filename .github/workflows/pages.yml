@@ -81,8 +81,13 @@ jobs:
       - name: Install awful
         run: uv sync --locked --no-dev
 
+      # Page views are counted at https://awful.goatcounter.com/, but not a fork's.
       - name: Build the site
-        run: uv run --locked --no-dev awful --db "$DB" static site --base-url /awful/
+        env:
+          GOATCOUNTER: ${{ github.repository == 'mrda/awful' && 'https://awful.goatcounter.com/' || '' }}
+        run: |
+          uv run --locked --no-dev awful --db "$DB" static site \
+            --base-url /awful/ --goatcounter "$GOATCOUNTER"
 
       - uses: actions/configure-pages@v6
 

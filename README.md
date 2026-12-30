@@ -620,9 +620,15 @@ If the site won't be served from the root of its host, give its path with `--bas
 $ awful static --base-url /awful/
 ```
 
+To count page views with [GoatCounter](https://www.goatcounter.com/), give your GoatCounter site's address with `--goatcounter`. Each round is counted under its own address, including when a visitor steps between rounds. Without it the site has no analytics and loads nothing from elsewhere; `awful serve` never has any. GoatCounter ignores views on localhost, so previews aren't counted. To leave out your own visits, open the live site once with `#toggle-goatcounter` on the end of its address.
+
+```
+$ awful static --goatcounter https://example.goatcounter.com/
+```
+
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
-This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` brings a database other than the one the live site was built from (its hash is in the site's `data/build.json`) or a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
+This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` brings a database other than the one the live site was built from (its hash is in the site's `data/build.json`) or a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. Page views are counted at https://awful.goatcounter.com/ (forks aren't counted). It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
 
 ### See the premiership table
 

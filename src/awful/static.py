@@ -37,6 +37,14 @@ _BASE = '<base href="/" />'
 _DATA = '<meta name="awful-data" content="api" />'
 _NOSCRIPT = re.compile(r'(<p class="alert alert-plain" id="noscript">).*?(</p>)', re.S)
 _NOSCRIPT_TEXT = "This page needs JavaScript to show awful's tips. Please turn it on and reload."
+# GoatCounter's script, at a fixed version so the browser can check it's unchanged
+# (https://www.goatcounter.com/help/countjs-versions). app.js counts the views.
+_GOATCOUNTER = """\
+    <script data-goatcounter="{site}count" data-goatcounter-settings='{{"no_onload": true}}'
+            async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous"
+            integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+  </head>"""
+_GOATCOUNTER_URL = re.compile(r"https://[A-Za-z0-9.-]+(?::\d+)?/")
 _BASE_URL = re.compile(r"/(?:(?!\.+/)[A-Za-z0-9._~-]+/)*")  # no "." or ".." parts
 
 
@@ -63,6 +71,18 @@ def normalise_base_url(text: str) -> str:
     return base
 
 
+def normalise_goatcounter(text: str) -> str | None:
+    """A GoatCounter site's address, ending in a slash; None (no analytics) if it's empty."""
+    if not text.strip():
+        return None
+    url = text.strip().rstrip("/") + "/"
+    if not _GOATCOUNTER_URL.fullmatch(url):
+        raise StaticError(
+            f"{text!r} isn't a GoatCounter address. Use one such as https://example.goatcounter.com/."
+        )
+    return url
+
+
 def check_target(out: Path, db_path: Path) -> None:
     """Refuse a target that holds anything other than an earlier build."""
     here = Path.cwd().resolve()
@@ -84,13 +104,16 @@ def _json(obj: object) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
 
 
-def page(base_url: str, now: datetime | None = None) -> str:
-    """The web page, set to read saved files under `base_url`; `now` is the build time."""
+def page(base_url: str, now: datetime | None = None, goatcounter: str | None = None) -> str:
+    """The web page, set to read saved files under `base_url`; `now` is the build time.
+    With `goatcounter` (a GoatCounter site's address), its page views are counted there."""
     html = index_html(now)  # asset links carry a version, so updates are never half-cached
     if _BASE not in html or _DATA not in html or not _NOSCRIPT.search(html):
         # the page and this module must agree
         raise RuntimeError("index.html is missing its <base>, awful-data or noscript tag")
     html = _NOSCRIPT.sub(lambda m: m[1] + _NOSCRIPT_TEXT + m[2], html)  # not the CLI hint
+    if goatcounter:
+        html = html.replace("  </head>", _GOATCOUNTER.format(site=goatcounter), 1)
     return html.replace(_BASE, f'<base href="{base_url}" />').replace(
         _DATA, '<meta name="awful-data" content="static" />'
     )
@@ -101,11 +124,13 @@ def build(
     out: Path,
     base_url: str = "/",
     *,
+    goatcounter: str = "",
     now: datetime | None = None,
     on_round: Callable[[int, int], None] | None = None,
 ) -> BuildResult:
     """Build the site into `out`, replacing an earlier build there. Never writes the database."""
     base_url = normalise_base_url(base_url)
+    counter = normalise_goatcounter(goatcounter)
     check_target(out, db_path)  # messages name the folder as it was given
     out = Path(os.path.abspath(out))
     try:
@@ -117,7 +142,8 @@ def build(
         work = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
         try:
             digest = hashlib.sha256(db_path.read_bytes()).hexdigest()
-            result = _write(conn, work, digest, base_url, now or datetime.now(UTC), on_round)
+            now = now or datetime.now(UTC)
+            result = _write(conn, work, digest, page(base_url, now, counter), now, on_round)
             _swap(work, out)
         except BaseException:
             shutil.rmtree(work, ignore_errors=True)
@@ -127,13 +153,12 @@ def build(
     return BuildResult(out, result.seasons, result.rounds, result.bytes)
 
 
-def _write(conn, site: Path, database: str, base_url: str, now: datetime, on_round) -> BuildResult:
+def _write(conn, site: Path, database: str, html: str, now: datetime, on_round) -> BuildResult:
     def write(relative: str, text: str) -> None:
         path = site / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    html = page(base_url, now)
     engines = load_engines(conn)
     seasons = api.seasons(conn)
     write(MARKER, "Made by awful static. awful static may replace this whole folder.\n")

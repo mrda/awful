@@ -108,6 +108,33 @@ function setUrl(year, number, { replace = false } = {}) {
   history[replace ? "replaceState" : "pushState"]({ year, number }, "", path);
 }
 
+// --- page views (R38): only a site built with awful static --goatcounter ---------
+
+// The page moves between rounds without reloading, so each address is counted from here
+// rather than by GoatCounter's script as it loads.
+const counter = document.querySelector("script[data-goatcounter]");
+let countedPath = null;
+
+function countView() {
+  const path = pagePath();
+  if (!counter || path === countedPath) return;
+  const view = { path, title: document.title };
+  // Later views came from the round before, not from the site that led here.
+  if (countedPath !== null) view.referrer = location.origin + countedPath;
+  countedPath = path;
+  const send = () => {
+    if (document.visibilityState === "hidden") {
+      document.addEventListener("visibilitychange", send, { once: true }); // opened in the background
+      return;
+    }
+    try {
+      window.goatcounter.count(view);
+    } catch {} // counting must never get in the way of the tips
+  };
+  if (window.goatcounter?.count) send();
+  else counter.addEventListener("load", send, { once: true }); // never, if it's blocked
+}
+
 function seasonFor(year) {
   return state.seasons.find((s) => s.year === year) || null;
 }
@@ -233,6 +260,7 @@ function showNotFound() {
     fillControls();
   }
   $("not-found-home").hidden = !home;
+  countView();
 }
 
 $("not-found-home").addEventListener("click", () => {
@@ -2579,6 +2607,7 @@ async function go(year, number, { replace = false, hold = 0 } = {}) {
   fillControls();
   setUrl(year, number, { replace });
   showLoading();
+  countView();
   for (const name of ["streak", "gauntlet"]) {
     if ($(`${name}-dialog`).open) $(`${name}-body`).setAttribute("aria-busy", "true"); // until render()
   }

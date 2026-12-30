@@ -777,3 +777,7 @@ Let's also add in "best streak" for each year to awful's tipping record popup di
 373. If I run uv run awful gauntlet 2027 I get
 ✗ No 2027 round 2027 in the local data.
 That's clearly not correct
+
+374. Let's add GoatCounter analytics to the public static deploy of awful. My GoatCounter site is https://awful.goatcounter.com/
+
+375. Will GoatCounter get included for all new deployments to GitHub Pages?

@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 
 from awful import __version__, db
 from awful.cli import app
-from awful.static import MARKER, StaticError, build, normalise_base_url
+from awful.static import MARKER, StaticError, build, normalise_base_url, normalise_goatcounter
 from awful.web import api
 from awful.web.page import asset_version
 
@@ -134,6 +134,40 @@ def test_base_url_is_normalised(given, expected):
 def test_base_url_must_be_a_plain_path(given):
     with pytest.raises(StaticError):
         normalise_base_url(given)
+
+
+@pytest.mark.parametrize("given", ["https://a.goatcounter.com", " https://a.goatcounter.com/ "])
+def test_goatcounter_address_is_normalised(given):
+    assert normalise_goatcounter(given) == "https://a.goatcounter.com/"
+
+
+@pytest.mark.parametrize(
+    "given", ["awful", "http://a.goatcounter.com/", "https://a.com/count", 'https://a"x/']
+)
+def test_goatcounter_must_be_a_site_address(given):
+    with pytest.raises(StaticError):
+        normalise_goatcounter(given)
+
+
+def test_page_views_are_counted_only_when_asked(db_path, tmp_path):
+    for name, options in (("off", []), ("empty", ["--goatcounter", ""])):
+        site = tmp_path / name
+        result = runner.invoke(app, ["--db", str(db_path), "static", str(site), *options])
+        assert result.exit_code == 0, result.output
+        assert "goatcounter" not in (site / "index.html").read_text()
+    site = tmp_path / "on"
+    result = runner.invoke(
+        app,
+        ["--db", str(db_path), "static", str(site), "--goatcounter", "https://a.goatcounter.com"],
+    )
+    assert result.exit_code == 0, result.output
+    for page in ("index.html", "404.html", "2026/2/index.html"):
+        html = (site / page).read_text()
+        head = html[: html.index("</head>")]
+        assert head.count('data-goatcounter="https://a.goatcounter.com/count"') == 1
+        # app.js counts each round, so the script mustn't count the first one as well.
+        assert """data-goatcounter-settings='{"no_onload": true}'""" in head
+        assert 'integrity="sha384-' in head
 
 
 def test_the_same_database_gives_the_same_files(db_path, tmp_path):

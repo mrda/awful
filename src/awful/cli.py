@@ -1364,7 +1364,7 @@ def serve(
 
 class _StaticCommand(_Command):
     def collect_usage_pieces(self, ctx: typer.Context) -> list[str]:  # pyright: ignore[reportIncompatibleMethodOverride]
-        return ["[DIR] [--base-url PATH]"]
+        return ["[DIR] [--base-url PATH] [--goatcounter URL]"]
 
 
 @app.command("static", cls=_StaticCommand)
@@ -1384,6 +1384,16 @@ def static_command(
             help="Path the site is served under, e.g. /awful/ for a GitHub Pages project site.",
         ),
     ] = "/",
+    goatcounter: Annotated[
+        str,
+        typer.Option(
+            "--goatcounter",
+            metavar="URL",
+            help="Count page views with GoatCounter, e.g. https://example.goatcounter.com/"
+            " (default: no analytics).",
+            show_default=False,
+        ),
+    ] = "",
 ) -> None:
     """Build a static copy of the web app for hosting (read-only; never downloads data).
 
@@ -1410,6 +1420,7 @@ def static_command(
                 state.db_path,
                 folder,
                 base_url,
+                goatcounter=goatcounter,
                 on_round=lambda year, number: status.update(f"Building {year} round {number}…"),
             )
     except StaticError as exc:

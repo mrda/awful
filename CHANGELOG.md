@@ -4,6 +4,7 @@ Each version of awful, newest first, with the reason for the change.
 
 | Version | Date       | Why                                                                                                                 |
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.99.33 | 2026-12-31 | Count the public site's page views with GoatCounter: awful static --goatcounter, used by the publishing workflow.   |
 | 0.99.32 | 2026-12-30 | awful gauntlet takes a year alone, showing the round it's up to; other commands given only a year ask for a round.  |
 | 0.99.31 | 2026-12-30 | Gauntlet: a team to win each round, each used once, with a plan for the season; awful gauntlet and a web pop-up.    |
 | 0.99.30 | 2026-12-30 | Stop the page scrolling sideways on phones; awful social predict can post a started round with --force.             |
