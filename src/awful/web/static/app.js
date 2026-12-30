@@ -507,10 +507,11 @@ function hideEngine() {
   popover.hidden = true;
 }
 
-// Prices at or under this are short, and shown in bold (SHORT_PRICE in tipping_odds.py).
-const SHORT_PRICE = 1.35;
+// Prices at or under this are short: shown in bold, and the longest favourite Streak lists
+// (SHORT_PRICE in tipping_odds.py).
+const SHORT_PRICE = 1.2;
 
-// A note's text, with each short price ($1.35 or less, as shown) in bold.
+// A note's text, with each short price ($1.20 or less, as shown) in bold.
 function noteParts(note) {
   return note.split(/(\$\d+\.\d\d)/).filter(Boolean).map((part) =>
     /^\$\d+\.\d\d$/.test(part) && Number(part.slice(1)) <= SHORT_PRICE

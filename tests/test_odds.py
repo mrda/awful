@@ -335,9 +335,9 @@ def test_engine_reads_both_databases(conn, odds_conn, live_conn, game_db):
 def test_short_prices_are_picked_out():
     from awful.engines.tipping_odds import note_parts
 
-    assert note_parts("$1.35 v $3.20") == [("$1.35", True), (" v $3.20", False)]
-    assert note_parts("$3.80 v $1.28") == [("$3.80 v ", False), ("$1.28", True)]
-    assert note_parts("$1.36 v $3.10") == [("$1.36 v $3.10", False)]
+    assert note_parts("$1.20 v $5.20") == [("$1.20", True), (" v $5.20", False)]
+    assert note_parts("$6.80 v $1.12") == [("$6.80 v ", False), ("$1.12", True)]
+    assert note_parts("$1.21 v $5.10") == [("$1.21 v $5.10", False)]
     assert note_parts("line −9.5") == [("line −9.5", False)]
 
 
@@ -419,7 +419,7 @@ def test_api_gives_each_game_its_odds_for_the_streak_list(conn, odds_conn, game_
     conn.commit()
     seasons = api.seasons(conn)
     assert seasons["odds"] is False  # no Streak button without odds
-    assert seasons["short_price"] == 1.35
+    assert seasons["short_price"] == 1.20
     assert api.round_detail(conn, 2026, 1)["games"][0]["odds"] is None
     _history(
         conn, odds_conn, game_db, [g], [sheet_row(g, "Ants", "Bees", close=(1.123, 6.5, -40.5))]

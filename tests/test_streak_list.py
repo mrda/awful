@@ -230,5 +230,5 @@ def test_odds_but_none_for_the_round_says_so(conn, game_db):
 
 
 def test_short_prices_are_judged_to_the_cent_as_shown():
-    assert _short(1.3533, 3.2)  # shown as $1.35, as on the web page
-    assert not _short(1.356, 3.2)
+    assert _short(1.2033, 5.2)  # shown as $1.20, as on the web page
+    assert not _short(1.206, 5.2)

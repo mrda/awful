@@ -741,3 +741,7 @@ awful social score 2027 1  # for previewing a scored round
 awful social score 2027 1 --post bluesky # for posting a scored round to bluesky
 
 I think that's more consistent.
+
+359. Lower it to $1.20 (Streak's price limit, down from $1.35)
+
+360. No, we should only have one price limit - it should affect bolded values and the tips themselves.

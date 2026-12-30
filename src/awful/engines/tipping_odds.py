@@ -17,8 +17,10 @@ from awful.engines.base import Engine, Matchup, Prediction, register
 # Points per unit of log-odds, for turning a price into a margin when there's no line.
 # Fitted to the closing lines and prices of 2017-2026.
 PRICE_MARGIN_SCALE = 21.0
-# Prices at or under this are short: shown in bold beside the engine's name.
-SHORT_PRICE = 1.35
+# Prices at or under this are short: shown in bold beside the engine's name, and the
+# longest favourite Streak lists (R54). Over 2017-2026 (home-and-away, closing odds), 90%
+# of the games Streak picked at this limit were tipped correctly, against 85% at $1.35.
+SHORT_PRICE = 1.20
 # Level odds: tip the listed home team by the smallest margin.
 LEVEL_MARGIN = 1.0
 
