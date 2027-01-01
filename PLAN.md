@@ -252,7 +252,7 @@ tests/
 3. **Ladder included:** the ladder pop-up (R36) comes along, so the site matches the app.
 4. **Seasons:** every stored season, plus the current season's upcoming rounds.
 5. **Output folder:** `site/` by default (any folder can be given). With the GitHub Action (S7) the folder name doesn't matter to Pages.
-6. **Address:** https://awful.michaeldavies.org/, served from the root, so built with `--base-url /` (originally https://mrda.github.io/awful/, which redirects there). The Action deploys the build directly, so `site/` stays out of git and needs no `CNAME` file.
+6. **Address:** https://awful.michaeldavies.org/, served from the root, so built with `--base-url /`. The Action deploys the build directly, so `site/` stays out of git and needs no `CNAME` file.
 
 ## Notes
 
