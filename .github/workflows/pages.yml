@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Michael Davies
 
-# Publish the static site (SPEC R38, F8) to https://mrda.github.io/awful/.
+# Publish the static site (SPEC R38, F8) to https://awful.michaeldavies.org/.
 #
 # Builds the site from the committed database (data/awful.db) as it is, with no awful
 # update and so no requests to Squiggle, and deploys it to GitHub Pages.
@@ -34,7 +34,7 @@ concurrency:
 
 env:
   DB: data/awful.db
-  SITE_URL: https://mrda.github.io/awful/
+  SITE_URL: https://awful.michaeldavies.org/
 
 jobs:
   # Decide whether this run has anything new to publish.
@@ -81,15 +81,18 @@ jobs:
       - name: Install awful
         run: uv sync --locked --no-dev
 
+      # Says which path the site is served under: / with a custom domain, else /<repo>.
+      - id: pages
+        uses: actions/configure-pages@v6
+
       # Page views are counted at https://awful.goatcounter.com/, but not a fork's.
       - name: Build the site
         env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
           GOATCOUNTER: ${{ github.repository == 'mrda/awful' && 'https://awful.goatcounter.com/' || '' }}
         run: |
           uv run --locked --no-dev awful --db "$DB" static site \
-            --base-url /awful/ --goatcounter "$GOATCOUNTER"
-
-      - uses: actions/configure-pages@v6
+            --base-url "${BASE_PATH:-/}" --goatcounter "$GOATCOUNTER"
 
       - uses: actions/upload-pages-artifact@v5
         with:

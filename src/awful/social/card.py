@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from PIL import Image, ImageDraw, ImageFont
 
 from awful.roundinfo import TeamInfo, display_name
+from awful.social import SITE_LABEL
 from awful.teams import colours
 
 if TYPE_CHECKING:
@@ -121,7 +122,7 @@ def draw_card(
     draw.text((70 * SCALE, line), note, DIM, plain, anchor="ls")
     right = (WIDTH - 70) * SCALE
     for text, colour, font in (
-        ("  ·  mrda.github.io/awful", DIM, plain),
+        (f"  ·  {SITE_LABEL}", DIM, plain),
         ("Awful", CREAM, bold),
         ("Brought to you by ", DIM, plain),
     ):  # right to left

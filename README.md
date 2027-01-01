@@ -4,7 +4,7 @@ A small app for predicting Australian Football League (AFL) game results.
 
 awful downloads men's AFL fixtures and results from the [Squiggle API](https://api.squiggle.com.au/), keeps them in a local SQLite database, and shows you the round that matters right now, in the terminal. Pluggable prediction engines tip the winner and margin of every game, and awful combines them into a consensus tip. Ten engines are built in: **Margin Rating**, **Elo**, **Percentage**, **Form**, **Ladder**, **Home Ground**, **Travel**, **Streak**, **Head to Head** and **Break**. Replayed over 2017–2026, the consensus tips 70.1% of games correctly, better than any single engine. Two more, **Ground Advantage** (each team's winning percentage at the ground) and **Scoring Shots** (Margin Rating learning from shots at goal as well as points), are shown and scored but carry no weight in the consensus yet.
 
-> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`), live at https://mrda.github.io/awful/. Further tipping ideas and a PyPI release are planned. See [What's coming](#whats-coming).
+> **Status:** the CLI is complete: data, round views, the premiership table, ten prediction engines, a weighted consensus and engine scoring all work today. There's also a local web page (`awful serve`) and a static copy of it for hosting (`awful static`), live at https://awful.michaeldavies.org/. Further tipping ideas and a PyPI release are planned. See [What's coming](#whats-coming).
 
 > **Contributing:** bug reports, ideas and pull requests are welcome. Report issues on [GitHub](https://github.com/mrda/awful/issues), and read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
@@ -628,7 +628,7 @@ $ awful static --goatcounter https://example.goatcounter.com/
 
 Give a folder to build somewhere other than `./site`. To keep a rebuild safe, awful builds in a temporary folder and only swaps it in once it's complete, and it only ever replaces an empty folder or one an earlier `awful static` made. Like `awful serve`, it never downloads data or changes your database: run `awful update` first to bring the tips up to date. The same data always gives the same files (apart from the build time), so rebuilds change only what's new.
 
-This repository publishes its own copy at https://mrda.github.io/awful/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` brings a database other than the one the live site was built from (its hash is in the site's `data/build.json`) or a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static --base-url /awful/` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. Page views are counted at https://awful.goatcounter.com/ (forks aren't counted). It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions".
+This repository publishes its own copy at https://awful.michaeldavies.org/ with a GitHub Action ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)). Whenever a push to `main` brings a database other than the one the live site was built from (its hash is in the site's `data/build.json`) or a new version of awful (one that differs from the version in the live site's footer), and whenever it's run by hand, it runs `awful static` on the committed database (`data/awful.db`) and deploys the site to GitHub Pages. Page views are counted at https://awful.goatcounter.com/ (forks aren't counted). It doesn't run `awful update`, so it never contacts Squiggle: to publish new results, run `awful update` against that database, then commit and push it. Code changes alone don't publish the site: bump the version in `pyproject.toml` to release them. To publish your own fork, set the source in your repository's Settings → Pages to "GitHub Actions"; the workflow builds for whatever path Pages serves it from, such as `/awful/`, or `/` with a custom domain.
 
 ### See the premiership table
 
@@ -819,7 +819,7 @@ $ awful social predict 2027 1
 │                                                           │
 │  🏉 Footy Tip Predictions for Round 1, 2027               │
 │                                                           │
-│  Brought to you by Awful mrda.github.io/awful             │
+│  Brought to you by Awful awful.michaeldavies.org          │
 │                                                           │
 │  ╭─ Picture ───────────────────────────────────────────╮  │
 │  │ Awful's footy tip predictions for Round 1, 2027.    │  │
@@ -856,7 +856,7 @@ $ awful social score 2026 12
 │                                                      │
 │  awful got 5 of 7 right                              │
 │                                                      │
-│  Brought to you by Awful mrda.github.io/awful        │
+│  Brought to you by Awful awful.michaeldavies.org     │
 │                                                      │
 │  ╭─ Picture ──────────────────────────────────────╮  │
 │  │ ✓  STK v HAW  Hawthorn by 6 → 52               │  │
@@ -1224,7 +1224,7 @@ The CLI is being built in milestones (see [PLAN.md](PLAN.md)):
 | 7. Engine evaluation (`awful engines`) | Done |
 | 8. CLI polish | Done |
 
-All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`), the static site (`awful static`) published on GitHub Pages at https://mrda.github.io/awful/, walk-forward scoring, a history of consensus weights and measured ground advantage (`awful grounds`).
+All eight CLI milestones are done. Since then awful has gained the premiership ladder (`awful ladder`), four more engines (Elo, Margin Rating, Form and Percentage), retuned consensus weights, a better consensus margin, `awful engines explain`, `awful retune`, the web page (`awful serve`), the static site (`awful static`) published on GitHub Pages at https://awful.michaeldavies.org/, walk-forward scoring, a history of consensus weights and measured ground advantage (`awful grounds`).
 
 Ideas for later are listed under Future Work in [SPEC.md](SPEC.md):
 

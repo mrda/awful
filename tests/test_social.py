@@ -38,7 +38,7 @@ runner = CliRunner()
 PASSWORD = "sw0rdfish: #1"
 PICTURE = Picture(b"a png", 1200, 1346, "Sydney to beat Geelong.")
 POST = Post(
-    "Tips – café\n\nBy Awful mrda.github.io/awful", social.SITE_LABEL, social.SITE_URL, PICTURE
+    "Tips – café\n\nBy Awful awful.michaeldavies.org", social.SITE_LABEL, social.SITE_URL, PICTURE
 )
 ME = Account("tips.bsky.social", PASSWORD)
 
@@ -69,10 +69,11 @@ def test_post_has_the_heading_link_and_picture():
         info(("Sydney", "Geelong", "Sydney", 11.4), ("Carlton", "Essendon", "Essendon", 0.2))
     )
     assert post.text == (
-        "🏉 Footy Tip Predictions for Round 1, 2027\n\nBrought to you by Awful mrda.github.io/awful"
+        "🏉 Footy Tip Predictions for Round 1, 2027\n\n"
+        "Brought to you by Awful awful.michaeldavies.org"
     )
     assert len(post.text) <= bluesky.LIMIT
-    assert post.link_url == "https://mrda.github.io/awful/"
+    assert post.link_url == "https://awful.michaeldavies.org/"
     assert post.picture.description == (
         "Awful's footy tip predictions for Round 1, 2027.\n"
         "Sydney to beat Geelong by 11 points.\n"
@@ -134,7 +135,7 @@ def test_score_post_marks_every_kind_of_result():
     assert [g.correction for g in games] == ["20", "GEE 1", "0", "spot on!", "GEE 11"]
     assert post.text == (
         "🏉 Footy Tip Results for Round 1, 2027\n\nawful got 3 of 5 right\n\n"
-        "Brought to you by Awful mrda.github.io/awful"
+        "Brought to you by Awful awful.michaeldavies.org"
     )
     tip = "Sydney to beat Geelong by 11 points."
     assert post.picture.description.splitlines() == [
@@ -289,8 +290,8 @@ def test_link_positions_are_utf8_bytes():
     made = bluesky.record(POST, BLOB, datetime(2027, 3, 16, tzinfo=UTC))
     index = made["facets"][0]["index"]
     linked = POST.text.encode()[index["byteStart"] : index["byteEnd"]]
-    assert linked == b"mrda.github.io/awful"
-    assert made["facets"][0]["features"][0]["uri"] == "https://mrda.github.io/awful/"
+    assert linked == b"awful.michaeldavies.org"
+    assert made["facets"][0]["features"][0]["uri"] == "https://awful.michaeldavies.org/"
     assert made["createdAt"] == "2027-03-16T00:00:00.000Z"
 
 

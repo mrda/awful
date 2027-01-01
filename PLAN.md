@@ -239,7 +239,7 @@ tests/
 - **S4 — Static-only polish (done).** The build note; visitor-friendly wording; the styled 404 page; games in progress at build time shown with their score at that moment.
 - **S5 — Visual and link check (done).** Serve `site/` locally under a sub-path (as GitHub Pages would) with Python's `http.server`; follow every round link; screenshots at desktop (1280 px) and mobile (390 px), light and dark, extending `scripts/screenshots.py`. Run with `uv run python scripts/screenshots.py site DIR`; it checks 774 addresses.
 - **S6 — Docs (done).** README section for `awful static`; SPEC and PLAN status updated; `site/` added to `.gitignore`.
-- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful static site --base-url /awful/` on the committed database, then deploys `site/` to GitHub Pages at https://mrda.github.io/awful/ (no custom domain, so no `CNAME`; `site/` is never committed). Nothing is pushed or enabled on GitHub without your approval.
+- **S7 — GitHub Pages via GitHub Action.** A scheduled workflow (weekly during the season, plus a manual run button) that runs `awful static site` on the committed database, then deploys `site/` to GitHub Pages at https://awful.michaeldavies.org/ (the custom domain is set in the Pages settings, so no `CNAME` file; `site/` is never committed). Nothing is pushed or enabled on GitHub without your approval.
   - **Written** as `.github/workflows/pages.yml`: Sundays 23:00 UTC (Monday 9am AEST, 10am AEDT), March to September, plus a manual run button.
   - **Database:** the committed `data/awful.db`, as it is: the Action doesn't run `awful update`, so new results are published by updating and committing the database.
   - **Squiggle:** never contacted by the Action.
@@ -252,7 +252,7 @@ tests/
 3. **Ladder included:** the ladder pop-up (R36) comes along, so the site matches the app.
 4. **Seasons:** every stored season, plus the current season's upcoming rounds.
 5. **Output folder:** `site/` by default (any folder can be given). With the GitHub Action (S7) the folder name doesn't matter to Pages.
-6. **Address:** https://mrda.github.io/awful/, built with `--base-url /awful/`. The Action deploys the build directly, so `site/` stays out of git and needs no `CNAME` file.
+6. **Address:** https://awful.michaeldavies.org/, served from the root, so built with `--base-url /` (originally https://mrda.github.io/awful/, which redirects there). The Action deploys the build directly, so `site/` stays out of git and needs no `CNAME` file.
 
 ## Notes
 

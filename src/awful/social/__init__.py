@@ -18,8 +18,8 @@ import yaml
 from awful import config
 from awful.roundinfo import RoundInfo, TeamInfo, display_name
 
-SITE_URL = "https://mrda.github.io/awful/"
-SITE_LABEL = "mrda.github.io/awful"  # as shown in the post, linked to SITE_URL
+SITE_URL = "https://awful.michaeldavies.org/"
+SITE_LABEL = "awful.michaeldavies.org"  # as shown in the post, linked to SITE_URL
 CREDENTIALS_FILE = "socials.yaml"
 
 
